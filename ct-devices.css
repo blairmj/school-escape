@@ -133,16 +133,6 @@ dialog[data-panel="ct-device"],dialog[data-panel="ct-clue"]{--panel-width:clamp(
   #musicGame.using-rail{grid-template-columns:minmax(0,1fr) minmax(16rem,39vw)}
   #railWorkbench{padding:.45rem .65rem}
 }
-.pad-log{width:100%;table-layout:fixed;border-collapse:collapse;text-align:center;color:#263e51}
-.pad-log th,.pad-log td{width:50%;padding:.55rem .35rem;border-bottom:1px solid #c9d3da}
-.pad-log th{background:#eef3f6;font-size:.87rem}
-.pad-log td{font-size:1.25rem;letter-spacing:.08em;white-space:nowrap}
-.pad-log th+th,.pad-log td+td{border-left:1px solid #c9d3da}
-.recovery-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;padding:.65rem .45rem;background:#c79b68;border:1px solid #916945;border-radius:.25rem}
-.recovery-cards button{min-width:0;min-height:2.75rem;aspect-ratio:1.55;padding:.4rem .1rem 0;border:2px solid #ad9374;border-radius:.3rem;background:linear-gradient(to bottom,#faf4e3 9%,#b9783c 9% 17%,#faf4e3 17%);color:#233f51;font-size:clamp(.9rem,4cqw,1.35rem);line-height:1;white-space:nowrap}
-.recovery-cards button[aria-pressed=true]{border-color:#204d60;box-shadow:0 0 0 2px #204d60}
-.recovery-screen{display:grid;justify-items:center;gap:.45rem;padding:.7rem;background:#183544;color:#e2f4ee;border:3px solid #53656a;border-radius:.3rem}
-.recovery-screen span{font-size:.8rem}.recovery-screen output{font-size:1.65rem;font-weight:650}
 .folded-envelope{position:relative;isolation:isolate;width:min(12rem,60%);aspect-ratio:1.6;margin:1.2rem auto 1.7rem;background:#f0d6a6;border:1px solid #b69767;border-radius:3px;box-shadow:0 3px 6px #46371f26;overflow:hidden}
 .folded-envelope::before,.folded-envelope::after{content:"";position:absolute;inset:0;clip-path:polygon(0 0,100% 0,50% 68%);background:#b99c70}
 .folded-envelope::after{bottom:3px;background:#ffebc3}

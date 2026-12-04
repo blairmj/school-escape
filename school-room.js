@@ -247,16 +247,12 @@ function inspectClue(id,command){
   if(CT.clues[id]){
     modal(clue.name,'<div class="ct-clue" id="clueDetail"></div>','ct-clue');
     CTDeviceUI.clue(id,byId('clueDetail'));
+    if(id==='photoDesk')action(actions(),'문 옆 제어판으로 가기',()=>{close();world.inspectTarget('lock')},true);
   }else modal(clue.name,'<div class="school-clue">'+schoolClueSvg(id)+'</div>');
 }
 function inventory(){
   modal('찾은 단서','<div class="collected-clues" id="collectedClues"></div>');
   if(run.envelopePicked&&!run.found.includes('powerNote'))action(byId('collectedClues'),'봉투',()=>inspectClue('powerNote'));
-  if(room.kind==='computer'&&run.device.card){
-    const carried=document.createElement('p');
-    carried.textContent='가져온 카드　'+[...run.device.card].join(' ');
-    byId('collectedClues').append(carried);
-  }
   for(const clue of room.clues.filter(clue=>run.found.includes(clue.id))){
     action(byId('collectedClues'),clue.id==='powerNote'?'봉투 속 점검 쪽지':clue.name,()=>{
       inspectClue(clue.id);
@@ -427,18 +423,13 @@ function sportsPinPanel(){
 }
 
 function devicePanel(kind,title,command){
-  const inDrawer=kind==='cardDrawer';
-  modal(title,deviceInstructions(inDrawer?'출입 패드에 꽂을 카드를 한 장 고르세요.':puzzle.instructions)+
-    '<div id="deviceSurface"></div>',inDrawer?'card-drawer':'ct-device');
+  modal(title,deviceInstructions()+'<div id="deviceSurface"></div>',kind==='computer'?'hallway-photos':'ct-device');
   const host=byId('deviceSurface');
   CTDeviceUI.open(kind,run.device,host,{
-    save,solve,record:logPlay,hasSample:run.found.includes('printSamples'),hasNote:run.found.includes('powerNote'),
+    save,solve,record:logPlay,hasSample:run.found.includes('printSamples'),hasNote:run.found.includes('powerNote'),hasPhotos:run.found.includes('photoDesk'),
     walkToDevice:id=>{close();world.inspectTarget(id)},
     active:()=>dialog.open&&!countdown.check(),
-    update:()=>{
-      world.setDigits(deviceEntry());
-      if(inDrawer&&run.device.card)byId('bag').hidden=false;
-    }
+    update:()=>world.setDigits(deviceEntry())
   },command);
 }
 function inspectLock(command){
@@ -543,7 +534,6 @@ async function loadRoomWorld(){
     onInspect:(id,command)=>{
       if(!countdown||countdown.check())return;
       if(id===(room.lock?.id??'lock'))inspectLock(command);
-      else if(id==='cardDrawer')devicePanel(id,'책상 서랍');
       else if(id==='ballLine')ballLockerPanel();
       else if(id==='doorGuide')modal(puzzle.doorTitle??(room.place+' 탈출'),deviceInstructions(),'door-question');
       else inspectClue(id,command);
@@ -621,7 +611,7 @@ async function start(){
     if(event.target!==dialog||mandatoryDialog())return;
     const r=dialog.getBoundingClientRect();
     if(event.clientX>=r.left&&event.clientX<=r.right&&event.clientY>=r.top&&event.clientY<=r.bottom)return;
-    const command=['mixer','shelf','ball-locker','card-drawer'].includes(dialog.dataset.panel)&&world.commandAt?.(event.clientX,event.clientY);
+    const command=['mixer','shelf','ball-locker'].includes(dialog.dataset.panel)&&world.commandAt?.(event.clientX,event.clientY);
     if(command){
       content.querySelector('[data-command="'+command+'"]')?.click();
       return;
@@ -634,7 +624,7 @@ async function start(){
     await loadRoomWorld();
     // Loading a room can outlast the last few seconds of a saved attempt.
     if(story&&schoolEntryProgress(book()).status==='expired'){location.replace(schoolStartLink());return}
-    resetWorld();byId('bag').hidden=!run.found.length&&!run.envelopePicked&&!(room.kind==='computer'&&run.device.card);
+    resetWorld();byId('bag').hidden=!run.found.length&&!run.envelopePicked;
     if(!beginTimer())return;
     if(run.solved){
       if(story||history.state?.clearedReviewRoom===room.kind)showExit();

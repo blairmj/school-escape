@@ -1,0 +1,29 @@
+dialog[data-panel=hallway-photos]{--panel-width:clamp(26rem,65vw,40rem)}
+.hallway-editor{min-width:0}
+.hallway-ends{display:flex;justify-content:space-between;align-items:center;margin:0 0 .3rem;color:#375458;font-size:.83rem;font-weight:700}
+.hallway-strip,.hallway-tray,.photo-archive,.photo-example{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.hallway-strip{padding:.3rem;background:#284651;border-radius:5px}
+.hallway-strip img,.hallway-tray img,.photo-archive img,.photo-example img{display:block;width:100%;height:auto}
+.hallway-strip .photo-slot,.hallway-tray button{position:relative;display:block;min-width:0;padding:0;overflow:hidden}
+.hallway-strip .photo-slot{aspect-ratio:160/132;border:0;border-radius:0;background:#385762;align-content:center;text-align:center;font-size:.8rem;color:#d8e7e5}
+.hallway-strip span.photo-slot+span.photo-slot{border-left:1px dashed #8da6a9}
+.hallway-strip button:disabled{opacity:1}
+.hallway-strip .broken-seam{box-shadow:inset 4px 0 #a84629}
+.hallway-strip .broken-seam::after{content:"";position:absolute;inset:0 auto 0 0;border-left:3px dashed #a84629}
+.hallway-strip[data-complete=true]{background:#2c785a}
+.hallway-strip .drop-here,.hallway-strip button:focus-visible,.hallway-tray button:focus-visible{outline:3px solid #226b9b;outline-offset:-3px;z-index:1}
+.hallway-editor .hallway-tip{margin:.7rem 0 .45rem;font-size:.83rem;color:#3b555b;line-height:1.4}
+.hallway-tray{gap:.4rem}
+.hallway-tray button{border:1px solid #a3ada7;border-radius:4px;background:#fffcf6;cursor:grab}
+.hallway-tray button:disabled{cursor:default;opacity:.38}
+.photo-letter{position:absolute;top:2px;left:50%;transform:translateX(-50%);padding:1px .3em;border-radius:2px;background:#fffaf0;color:#384e51;font-weight:700;font-size:clamp(12px,.65rem,17px);line-height:1.25}
+.hallway-strip .photo-letter{display:none}
+.photo-example{grid-template-columns:repeat(2,minmax(0,1fr));max-width:19rem;margin:0 auto .6rem}
+.photo-example img+img{border-left:1px dashed #715e44}
+.photo-archive{gap:.25rem;margin-bottom:.65rem}
+.photo-archive img{border:1px solid #a3ada7;border-radius:2px}
+@media(max-width:540px){
+  .hallway-tray,.photo-archive{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hallway-tray{gap:.3rem}
+  .hallway-editor .hallway-tip{margin:.48rem 0 .35rem}
+}

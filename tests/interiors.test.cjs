@@ -82,11 +82,12 @@ for(const kind of ['classroom','music','art','sports','computer','library','scie
  if(kind==='computer'){
   const {rows}=room.layout;
   assert.equal(rows.length,4);
-  const {drawer,rearStation}=room.layout;
-  assert.deepEqual(Array.from(room.targets,t=>t.id),['lock','recordA','recordB','cardDrawer']);
+  const {rearStation}=room.layout;
+  assert.deepEqual(Array.from(room.targets,t=>t.id),['lock','joinGuide','photoDesk']);
   assert.equal(rearStation,rows.at(-1)[0]);
-  assert.ok(drawer.xyz[0]<rearStation.x&&drawer.xyz[1]<.72&&drawer.xyz[2]===rearStation.z,'drawer is under the back left desk');
-  assert.ok(drawer.approach.x<drawer.xyz[0]&&Math.hypot(drawer.xyz[0]-device.xyz[0],drawer.xyz[2]-device.xyz[2])>6);
+  const archive=room.clues.find(c=>c.id==='photoDesk');
+  assert.equal(archive.xyz[0],rearStation.x);
+  assert.ok(Math.hypot(archive.xyz[0]-device.xyz[0],archive.xyz[2]-device.xyz[2])>6);
   assert.ok(rows.every(row=>row.length===6&&row.filter(seat=>seat.x<0).length===3));
   assert.ok(Array.from({length:40},(_,i)=>i*.20+1).every(z=>open(0,z)),'central aisle is unobstructed');
  }
@@ -443,18 +444,13 @@ test('signal codewords are prefix-free',()=>{
  for(const a of words)for(const b of words){if(a!==b)assert.ok(!a.every((v,i)=>v===b[i]))}
  assert.equal(['weather','meal','song'].map(id=>commands[id].code).join(' '),ct.signal.join(' '));
 });
-test('exactly one drawer card produces the recovery signal on the single pad',()=>{
- const ct=layoutContext.ct,goal=vm.runInContext('schoolQuestion.code',layoutContext);
- for(const pair of ct.clues.recordA.slice(2)){
-  const [input,reading]=pair.replace(/\s/g,'').split('→');
-  assert.equal(ct.readCard(input),reading);
- }
- assert.deepEqual(Array.from(ct.cards).filter(c=>ct.readCard(c)===goal),['★★●']);
+test('the photo console restores a partial arrangement and ignores earlier card-reader saves',()=>{
+ const ct=layoutContext.ct;
  const restore=s=>ct.restore('computer',s,ct.fresh('computer'));
- assert.equal(restore({card:'★★●',wasRead:true}).wasRead,true);
- assert.equal(restore({card:'★●★'}).card,'★●★');
- assert.equal(restore({test:'★★●',seen:['A','B'],fault:'A'}).card,null);
- assert.equal(restore({card:'absent',wasRead:true}).wasRead,false);
+ assert.deepEqual(Array.from(restore({photos:[2,4,1]}).photos),[2,4,1]);
+ for(const s of [{photos:[2,2]},{photos:[5]},{photos:['1']},{card:'★★●',wasRead:true}]){
+  assert.deepEqual(Array.from(restore(s).photos),[]);
+ }
 });
 test('the four displayed move counts agree with the surviving balls that changed slots',()=>{
  const {ballRowAfter}=layoutContext;

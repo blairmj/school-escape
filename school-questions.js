@@ -3,7 +3,6 @@
 // Keep the original 22 boards readable for games already in progress.
 const SchoolQuestions = (() => {
   const originalArt=['#.#.','###.','.##.','###.','####','#.##'];
-  const drawerCards=['★●★','●★●','★★●'];
   // Clock hands, paint columns (left to right), ball pickup, loan number.
   const forms=[
     [4,12,'0123','DBAE',61], [3,7,'1032','BDEA',54], [8,5,'2301','CAEF',57],
@@ -19,12 +18,19 @@ const SchoolQuestions = (() => {
     [[9,6],[12,3],[2,4],[7,11]], [[8,5],[1,4],[3,8],[6,10]],
     [[7,10],[2,5],[4,9],[1,3]], [[8,11],[4,7],[2,6],[3,5]]
   ];
-  // Each reader rule moves three positions. Two logs with three distinct marks expose the order.
-  const readers=[
-    {order:[2,1,0],card:2},{order:[1,2,0],card:0},{order:[2,0,1],card:1},
-    {order:[1,0,2],card:0},{order:[0,2,1],card:1},{order:[2,0,1],card:2}
-  ];
-  function read(card,order){return order.map(index=>card[index]).join('')}
+  const motifs=arrangements(['clock','plant','globe','umbrella','trophy'],3);
+  // A repeated object gives two possible neighbours. Only one leaves a path to the entrance.
+  const seamPatterns=[[0,1,0,2],[0,1,2,0],[2,0,1,0]];
+  const photoForms=arrangements([0,1,2,3,4])
+    .filter(order=>order.filter((id,position)=>id!==position).length>=4)
+    .flatMap(photoOrder=>seamPatterns.map((_,pattern)=>({photoOrder,pattern})));
+  function hallway(form,random){
+    const items=pick(motifs,random);
+    const seams=['classroom',...seamPatterns[form.pattern].map(i=>items[i]),'exit'];
+    const photos=[];
+    form.photoOrder.forEach((id,i)=>{photos[id]={left:seams[i],right:seams[i+1]}});
+    return {...form,photos};
+  }
   const sets=forms.map(([hour,minuteMark,columns,pickup,loan],id)=>{
     const error=(9+7*id)%16,correct=['1100','0110','0011','1001'];
     const lights=correct.map((_,row)=>Array.from({length:4},(_,col)=>{
@@ -37,9 +43,8 @@ const SchoolQuestions = (() => {
     const score=scoreSets.slice(id%4).concat(scoreSets.slice(0,id%4))
       .find(pairs=>pairs.every(([a,b])=>a*b!==hour*minuteMark)).map(([a,b])=>({a,b,value:a*b}));
     const top=id%3===2?'right':'left',lower=id%3===1?'right':'left';
-    const reader=readers[id%readers.length];
-    const card=drawerCards[reader.card],code=read(card,reader.order);
-    return {id,error,lights,clock,score,art,pickup:[...pickup],loan,top,lower,reader,card,code};
+    const album=hallway(photoForms[id*7%photoForms.length],randomFrom(id+1));
+    return {id,error,lights,clock,score,art,pickup:[...pickup],loan,top,lower,...album};
   });
   function get(id){return Number.isInteger(id)&&sets[id]?sets[id]:sets[0]}
 
@@ -67,9 +72,6 @@ const SchoolQuestions = (() => {
       paintings.set(art.join(''), {art});
     }
   }
-  const cardReaders = arrangements([0, 1, 2])
-    .filter(order => order.some((source, i) => source !== i))
-    .flatMap(order => drawerCards.map((card, i) => ({reader:{order, card:i}, card, code:read(card, order)})));
   const banks = {
     classroom:Array.from({length:16}, (_, error) => ({error})),
     music:clocks,
@@ -77,7 +79,7 @@ const SchoolQuestions = (() => {
     sports:arrangements([...'ABCDEF'], 4).filter(balls => balls.join('') !== 'FEDC').map(pickup => ({pickup})),
     library:Array.from({length:18}, (_, i) => ({loan:46 + i})),
     science:['left', 'right'].flatMap(top => ['left', 'right'].map(lower => ({top, lower}))),
-    computer:cardReaders
+    computer:photoForms
   };
 
   function differentAnswer(room, a, b) {
@@ -88,7 +90,7 @@ const SchoolQuestions = (() => {
       case 'sports': return a.pickup.join('') !== b.pickup.join('');
       case 'library': return a.loan !== b.loan;
       case 'science': return a.top !== b.top || a.lower !== b.lower;
-      case 'computer': return a.card !== b.card && a.code !== b.code;
+      case 'computer': return a.photoOrder.join('')!==b.photoOrder.join('') && a.pattern!==b.pattern;
     }
   }
   function drawRoom(room, previous, random = Math.random) {
@@ -120,6 +122,7 @@ const SchoolQuestions = (() => {
         choice.detail < 0 || choice.detail >= 0x100000000 || !banks[room]?.[variant]) return get(legacyId);
     const question = {...banks[room][variant]};
     const random = randomFrom(choice.detail);
+    if (room === 'computer') return hallway(question, random);
     if (room === 'classroom') {
       const rows = pick(columns, random), cols = pick(columns, random);
       const base = ['1100','0110','0011','1001'];
@@ -145,6 +148,6 @@ const SchoolQuestions = (() => {
     }
     return choices;
   }
-  return {get, drawRoom, sharedRoom, drawRooms, forRoom, randomFrom, read, drawerCards, count:sets.length};
+  return {get, drawRoom, sharedRoom, drawRooms, forRoom, randomFrom, count:sets.length};
 })();
 let schoolQuestion=SchoolQuestions.get(0);

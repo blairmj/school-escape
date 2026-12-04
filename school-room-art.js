@@ -49,6 +49,7 @@ function schoolClueSvg(id){
 }
 
 async function clueBoardArt(clue){
+  if(clue.id==='joinGuide'||clue.id==='photoDesk')return HallwayPhotos.monitor(clue.id);
   if(clue.placement==='notebook'){
     const canvas=document.createElement('canvas');canvas.width=420;canvas.height=450;
     const g=canvas.getContext('2d');
@@ -113,11 +114,7 @@ function schoolLockArt(room,values){
       if(drops.includes(i)){g.fillStyle='#163854';g.beginPath();g.arc(x+16,y+11,5,0,Math.PI*2);g.fill()}
     }));
   }else if(room.kind==='computer'){
-    const reading=values?.wasRead?CT.readCard(values.card):null;
-    g.fillStyle=reading&&reading!==schoolQuestion.code?'#f2d4a4':'#c4e5db';g.fillRect(46,45,328,125);
-    g.fillStyle='#1e3943';g.font='bold 32px sans-serif';g.fillText('출입 패드',210,80);
-    g.font='bold 30px sans-serif';
-    g.fillText((reading?'읽은 기호　':'복구 신호　')+[...(reading??schoolQuestion.code)].join(' '),210,131);
+    g.drawImage(HallwayPhotos.monitor('pad',values?.photos),38,39,344,158);
   }else if(room.kind==='print'){
     g.fillStyle='#b4d4c3';g.font='bold 22px Malgun Gothic,sans-serif';
     g.fillText('차례',100,63);g.fillText('스캔',210,63);g.fillText('인쇄',313,63);

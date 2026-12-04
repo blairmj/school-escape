@@ -70,16 +70,8 @@ const CTDeviceUI=(()=>{
       element(host,'p',lines[1]);
       const demo=element(host,'div',undefined,'ink-demo');
       for(let i=0;i<3;i++)element(demo,'span',i===1?'●':'');
-    }else if(id==='recordA'){
-      const table=element(host,'table',undefined,'pad-log');
-      table.setAttribute('aria-label',lines[0]);
-      const headings=table.createTHead().insertRow();
-      for(const label of CT.padLog[0])element(headings,'th',label).scope='col';
-      const body=table.createTBody();
-      for(const pair of CT.padLog.slice(1)){
-        const row=body.insertRow();
-        for(const signs of pair)element(row,'td',signs);
-      }
+    }else if(id==='joinGuide'||id==='photoDesk'){
+      HallwayPhotos.clue(id,host);
     }else if(id==='broadcastLog')lamps(host);
     else if(id==='broadcastRules'){
       const list=element(host,'div',undefined,'ct-codebook');
@@ -160,7 +152,7 @@ const CTDeviceUI=(()=>{
     }
     refresh();
   }
-  function open(kind,state,host,{save,solve,active,update,record,hasSample,hasNote,hasRailLog,walkToDevice,spendRailMiss,rig},command){
+  function open(kind,state,host,{save,solve,active,update,record,hasSample,hasNote,hasPhotos,hasRailLog,walkToDevice,spendRailMiss,rig},command){
     const controls=element(host,'div',undefined,'ct-controls');
     const status=element(host,'p','', 'ct-feedback');
     status.setAttribute('role','status');
@@ -172,38 +164,11 @@ const CTDeviceUI=(()=>{
     const confirm=(label,fn)=>button(group(),label,()=>{if(alive())fn()},{cls:'primary'});
     const again=(label,fn)=>button(group(),label,()=>{if(alive()){fn();message('');change();draw()}});
     if(kind==='science'){railWorkbench(controls,state,{hasRailLog,change,record,alive,solve,message,spendRailMiss,rig});return}
-    if(kind==='cardDrawer'){
-      const tray=element(controls,'div',undefined,'recovery-cards');
-      tray.setAttribute('role','group');tray.setAttribute('aria-label','서랍 속 카드');
-      for(const card of CT.cards){
-        const chip=button(tray,[...card].join(' '),()=>{
-          if(!alive())return;
-          state.card=card;state.wasRead=false;change();
-          for(const other of tray.children)other.setAttribute('aria-pressed',String(other===chip));
-          insert.parentElement.hidden=false;message([...card].join(' ')+' 카드를 챙겼어요.');
-        },{label:card+' 카드 가져가기',pressed:card===state.card});
-        chip.dataset.command=card;
-      }
-      const insert=confirm('출입 패드에 꽂기',()=>walkToDevice('lock'));
-      insert.parentElement.hidden=!state.card;
-      return;
-    }
     if(kind==='computer'){
-      const display=element(controls,'div',undefined,'recovery-screen');
-      element(display,'span','패드 화면');
-      if(!state.card){
-        element(display,'strong','카드를 기다리는 중');
-        element(controls,'p','교실 뒤쪽 컴퓨터에 카드를 어디에 두었는지 적혀 있어요.');
-        return;
-      }
-      const reading=CT.readCard(state.card);
-      element(display,'output',[...reading].join(' '));
-      state.wasRead=true;record('test',state.card);
-      if(reading===schoolQuestion.code){
-        update();message('복구 신호가 맞아요. 문이 열립니다!');solve(700);
-      }else{
-        change();incorrect('복구 신호와 달라요. 다른 카드를 골라 보세요.');
-        confirm('서랍으로 돌아가기',()=>walkToDevice('cardDrawer'));
+      if(hasPhotos)HallwayPhotos.assemble(controls,state,{change,alive,record,message,solve});
+      else{
+        element(controls,'p','사진은 교실 맨 뒤 왼쪽, 사진부 컴퓨터에 있어요.');
+        confirm('사진부 컴퓨터로 가기',()=>walkToDevice('photoDesk'));
       }
       return;
     }

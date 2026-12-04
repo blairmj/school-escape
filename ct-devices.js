@@ -8,11 +8,6 @@ const CT = (() => {
     {name:'민준',class:'5-2',id:'B24',time:'14:25'}
   ];
   const fields={name:'이름',class:'반',id:'접수번호',time:'입장 시각'};
-  const cards=SchoolQuestions.drawerCards;
-  function padLog(){return [
-    ['넣은 카드','패드에 뜬 기호'],
-    ...['▲●★','★▲●'].map(card=>[card,readCard(card)].map(signs=>[...signs].join(' ')))
-  ]}
   const posters=['별','달'];
   const cups=['왼쪽','가운데','오른쪽'];
   const clues={
@@ -25,8 +20,8 @@ const CT = (() => {
     },
     broadcastRules:['방송 암호표','짧은 빛 하나 · 급식 안내','긴 빛 + 짧은 빛 · 날씨','긴 빛 + 긴 빛 · 신청곡'],
     broadcastLog:['신호등 수신 기록','긴 빛 · 짧은 빛 · 짧은 빛 · 긴 빛 · 긴 빛'],
-    get recordA(){return ['출입 패드 점검 기록',...padLog().map(row=>row.join('　→　'))]},
-    recordB:['카드 보관 메모','카드는 이 책상의 옆 서랍에 있어요.'],
+    joinGuide:['사진부 게시판','사진 두 장을 맞대면 가장자리에서 잘렸던 물건이 하나로 이어져요.'],
+    photoDesk:['사진부 컴퓨터','복도 사진 다섯 장을 찾았어요. 문 옆 제어판으로 보냈어요.'],
     printJobs:['오늘의 주문서','별 포스터 한 장, 달 포스터 한 장.','세 번째 차례가 끝날 때 두 장 모두 인쇄되어야 합니다.'],
     printManual:['기계 안내','한 기계는 한 차례에 한 장을 처리합니다.','스캔이 끝난 포스터는 다음 차례부터 인쇄할 수 있습니다.'],
     councilTickets:['나눠 준 접수증','윤서 · 5-2 · A17','민준 · 5-2 · B24'],
@@ -40,7 +35,7 @@ const CT = (() => {
       case 'art':return {drops:[]};
       case 'science':return {top:null,lower:null};
       case 'broadcast':return {channels:[]};
-      case 'computer':return {card:null,wasRead:false};
+      case 'computer':return {photos:[]};
       case 'print':return {jobs:Array(6).fill('')};
       case 'council':return {columns:[]};
     }
@@ -75,8 +70,17 @@ const CT = (() => {
   function recordedCups(){
     return experiment(schoolQuestion.top,schoolQuestion.lower).map(step=>step.cup);
   }
-  function readCard(card){
-    return SchoolQuestions.read(card,schoolQuestion.reader.order);
+  // The boundaries are numbered from the classroom (0) to the entrance (5).
+  function photoBreak(order){
+    const photos=schoolQuestion.photos;
+    if(order.length!==photos.length||new Set(order).size!==photos.length||
+       order.some(id=>!Number.isInteger(id)||!photos[id]))return 0;
+    let edge='classroom';
+    for(const [i,id] of order.entries()){
+      if(photos[id].left!==edge)return i;
+      edge=photos[id].right;
+    }
+    return edge==='exit'?-1:photos.length;
   }
   function schedule(jobs){
     const scanned=new Set(),printed=new Set();
@@ -110,16 +114,13 @@ const CT = (() => {
         break;
       case 'broadcast':if(validList(s.channels,Object.keys(BROADCAST_COMMANDS),3))base.channels=s.channels.slice();break;
       case 'computer':
-        if(cards.includes(s.card)){
-          base.card=s.card;
-          base.wasRead=s.wasRead===true;
-        }
+        if(validList(s.photos,[0,1,2,3,4],5)&&new Set(s.photos).size===s.photos.length)base.photos=s.photos.slice();
         break;
       case 'print':if(validList(s.jobs,['',...posters],6)&&s.jobs.length===6)base.jobs=s.jobs.slice();break;
       case 'council':if(validList(s.columns,Object.keys(fields),2)&&new Set(s.columns).size===s.columns.length)base.columns=s.columns.slice();break;
     }
     return base;
   }
-  return {get lights(){return schoolQuestion.lights},get artRows(){return schoolQuestion.art},get padLog(){return padLog()},
-    artWidth,inkLimit,paintCells,artSolved,signal,tickets,fields,cards,posters,cups,clues,fresh,restore,parity,experiment,recordedCups,readCard,schedule};
+  return {get lights(){return schoolQuestion.lights},get artRows(){return schoolQuestion.art},
+    artWidth,inkLimit,paintCells,artSolved,signal,tickets,fields,posters,cups,clues,fresh,restore,parity,experiment,recordedCups,photoBreak,schedule};
 })();
