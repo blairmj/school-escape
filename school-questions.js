@@ -87,7 +87,7 @@ const SchoolQuestions = (() => {
       case 'art': return a.art.join('') !== b.art.join('');
       case 'sports': return a.pickup.join('') !== b.pickup.join('');
       case 'library': return a.loan !== b.loan;
-      case 'science': return a.top !== b.top || (a.top === 'left' && a.lower !== b.lower);
+      case 'science': return a.top !== b.top || a.lower !== b.lower;
       case 'computer': return a.card !== b.card && a.code !== b.code;
     }
   }

@@ -81,27 +81,102 @@ const CTDeviceUI=(()=>{
       for(const {label,code} of Object.values(BROADCAST_COMMANDS)){element(list,'b',code.split(' ').map(v=>v==='길'?'━':'•').join(' '));element(list,'span',label+' ('+code+')')}
     }else for(const text of lines.slice(1))element(host,'p',text);
   }
-  const rollTime=2100,restTime=950;
-  function railSvg(top,lower,ball,cup){
+  const rollTime=2100,restTime=650;
+  function railSvg(top,lower,ball=0,cup=null){
     const towards=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
     const above=[150,43],below=[98,87],ends=[[36,151],[145,151],[254,151]];
     const line=(a,b,color,width,extra='')=>'<path d="M'+a.join(' ')+' L'+b.join(' ')+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" '+extra+'/>';
-    function fork(at,left,right,side){
+    function fork(gate,at,left,right,side){
+      const tracks=line(at,left,'#a2b1c1',10)+line(at,right,'#a2b1c1',10);
+      const hits=[['left',left],['right',right]].map(([dir,end])=>line(towards(at,end,.20),towards(at,end,.85),'transparent',19,
+        'data-rail-gate="'+gate+'" data-side="'+dir+'"')).join('');
+      const hinge='<circle data-rail-gate="'+gate+'" cx="'+at[0]+'" cy="'+at[1]+'" r="7" fill="#fff" stroke="#344e65" stroke-width="2.5"/>';
+      if(!side)return tracks+hits+hinge;
       const go=side==='left'?left:right,stop=side==='left'?right:left;
       const arrow=towards(at,go,.48),bar=towards(at,stop,.32);
       const rot=Math.atan2(go[1]-at[1],go[0]-at[0])*180/Math.PI;
       const blockAngle=Math.atan2(stop[1]-at[1],stop[0]-at[0])*180/Math.PI;
-      return line(at,left,'#a2b1c1',10)+line(at,right,'#a2b1c1',10)+line(at,go,'#126e72',7)+
+      return tracks+line(at,go,'#126e72',7)+
         '<path d="M-7 -6 L4 0 L-7 6" fill="none" stroke="white" stroke-width="3" transform="translate('+arrow+') rotate('+rot+')"/>'+
         '<g transform="translate('+bar+') rotate('+blockAngle+')"><path d="M0 -8V8" stroke="#fff" stroke-width="8"/><path d="M0 -8V8" stroke="#b63438" stroke-width="5"/></g>'+
-        '<circle cx="'+at[0]+'" cy="'+at[1]+'" r="4" fill="#244251"/>';
+        hits+hinge;
     }
     const chute=ends.map(([x,y],i)=>'<path d="M'+(x-16)+' '+(y-3)+'l3 12h26l3-12" fill="'+(cup===CT.cups[i]?'#f9ca65':'#e8ecee')+'" stroke="#44596b" stroke-width="2"/><text x="'+x+'" y="177" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#21384a">'+CT.cups[i]+'</text>').join('');
     const travel='M150 9 L'+above.join(' ')+' '+(top==='right'?'L'+ends[2].join(' '):'L'+below.join(' ')+' L'+ends[lower==='left'?0:1].join(' '));
-    const moving=ball?'<circle r="7.5" fill="'+(ball==='blue'?'#215edf':'#fff')+'" stroke="#1f3557" stroke-width="2.2"><animateMotion dur="'+rollTime+'ms" fill="freeze" path="'+travel+'"/></circle>':'';
-    return '<svg xmlns="http://www.w3.org/2000/svg" class="ct-rail" viewBox="0 0 300 187" role="img" aria-label="위 갈림길 '+(top==='left'?'왼쪽':'오른쪽')+' 열림, 아래 갈림길 '+(lower==='left'?'왼쪽':'오른쪽')+' 열림"><rect width="300" height="187" rx="8" fill="#edf4f8"/>'+line([150,9],above,'#52697c',7)+fork(above,below,ends[2],top)+fork(below,ends[0],ends[1],lower)+chute+moving+'</svg>';
+    const moving=ball?'<g><animateMotion dur="'+rollTime+'ms" fill="freeze" path="'+travel+'"/><circle r="8" fill="'+(ball===1?'#fff':'#c0dbff')+'" stroke="#1f3557" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#182e48" font-family="sans-serif" font-size="10">'+ball+'</text></g>':'';
+    const direction=dir=>dir==='left'?'왼쪽 열림':dir==='right'?'오른쪽 열림':'미설정';
+    return '<svg xmlns="http://www.w3.org/2000/svg" class="ct-rail" viewBox="0 0 300 187" role="img" aria-label="위 갈림판 '+direction(top)+', 아래 갈림판 '+direction(lower)+'"><rect width="300" height="187" rx="8" fill="#edf4f8"/>'+line([150,9],above,'#52697c',7)+fork('top',above,below,ends[2],top)+fork('lower',below,ends[0],ends[1],lower)+
+      '<g fill="#334b60" font-size="12" font-family="sans-serif" text-anchor="end"><text x="138" y="35">위</text><text x="87" y="80">아래</text></g>'+chute+moving+'</svg>';
   }
-  function open(kind,state,host,{save,solve,active,update,record,hasSample,hasNote,walkToDevice},command){
+  function railWorkbench(host,state,{hasRailLog,change,record,alive,solve,message,incorrect}){
+    const diagram=element(host,'div',undefined,'rail-diagram');
+    diagram.innerHTML=railSvg(state.top,state.lower);
+    if(!hasRailLog){
+      element(host,'p','교실 앞쪽 벽에 지난 실험의 기록이 걸려 있어요.','rail-legend');return;
+    }
+    const target=CT.recordedCups();
+    const table=element(host,'table',undefined,'rail-results');
+    table.setAttribute('aria-label','구슬이 도착한 컵 비교');
+    const head=table.createTHead().insertRow();
+    for(const label of ['도착한 컵','첫 번째 구슬','두 번째 구슬'])element(head,'th',label).scope='col';
+    const body=table.createTBody();
+    function resultRow(label,values){
+      const row=body.insertRow();element(row,'th',label).scope='row';
+      return values.map(v=>element(row,'td',v));
+    }
+    resultRow('실험 기록',target);
+    const observed=resultRow('이번 실험',['—','—']);
+    const controls=element(host,'div',undefined,'rail-gates'),switches=[];
+    let busy=false;
+    for(const [gate,name] of [['top','위 갈림판'],['lower','아래 갈림판']]){
+      const field=element(controls,'fieldset');element(field,'legend',name);
+      for(const [side,label] of [['left','왼쪽'],['right','오른쪽']]){
+        const choice=button(field,label,()=>select(gate,side),{pressed:state[gate]===side});
+        switches.push({gate,side,choice});
+      }
+    }
+    const roll=button(element(host,'div',undefined,'ct-buttons'),'구슬 두 개 굴리기',test,{cls:'primary'});
+    function refresh(){
+      for(const {gate,side,choice} of switches){
+        choice.setAttribute('aria-pressed',String(state[gate]===side));choice.disabled=busy;
+      }
+      roll.disabled=busy||!state.top||!state.lower;
+    }
+    function clearResults(){
+      for(const cell of observed){cell.textContent='—';delete cell.dataset.match}
+    }
+    function select(gate,side){
+      if(busy||!alive()||state[gate]===side)return;
+      state[gate]=side;change();clearResults();message('');
+      diagram.innerHTML=railSvg(state.top,state.lower);refresh();
+    }
+    diagram.addEventListener('click',event=>{
+      const part=event.target.closest('[data-rail-gate]');
+      if(part){const gate=part.dataset.railGate;select(gate,part.dataset.side||(state[gate]==='left'?'right':'left'))}
+    });
+    async function test(){
+      if(busy||!alive()||!state.top||!state.lower)return;
+      busy=true;clearResults();refresh();
+      let {top,lower}=state;
+      const steps=CT.experiment(top,lower);
+      record('rail',top+','+lower);
+      for(const [i,step] of steps.entries()){
+        diagram.innerHTML=railSvg(top,lower,i+1);message((i+1)+'번 구슬을 굴려요.');
+        await new Promise(done=>setTimeout(done,rollTime+90));if(!alive())return;
+        top=step.nextTop;lower=step.nextLower;
+        diagram.innerHTML=railSvg(top,lower,0,step.cup);
+        observed[i].textContent=step.cup;observed[i].dataset.match=String(step.cup===target[i]);
+        message((i+1)+'번 구슬이 '+step.cup+' 컵에 도착했어요.');
+        await new Promise(done=>setTimeout(done,restTime));if(!alive())return;
+      }
+      const mismatch=steps.findIndex((step,i)=>step.cup!==target[i]);
+      if(mismatch<0){message('두 구슬 모두 실험 기록과 같아요. 문이 열립니다!');solve(700);return}
+      busy=false;diagram.innerHTML=railSvg(state.top,state.lower);refresh();
+      incorrect((mismatch+1)+'번 구슬의 컵이 기록과 달라요. 처음 방향을 바꿔 다시 굴려 보세요.');
+    }
+    refresh();
+  }
+  function open(kind,state,host,{save,solve,active,update,record,hasSample,hasNote,hasRailLog,walkToDevice},command){
     const controls=element(host,'div',undefined,'ct-controls');
     const status=element(host,'p','', 'ct-feedback');
     status.setAttribute('role','status');
@@ -112,6 +187,7 @@ const CTDeviceUI=(()=>{
     const group=()=>element(controls,'div',undefined,'ct-buttons');
     const confirm=(label,fn)=>button(group(),label,()=>{if(alive())fn()},{cls:'primary'});
     const again=(label,fn)=>button(group(),label,()=>{if(alive()){fn();message('');change();draw()}});
+    if(kind==='science'){railWorkbench(controls,state,{hasRailLog,change,record,alive,solve,message,incorrect});return}
     if(kind==='cardDrawer'){
       const tray=element(controls,'div',undefined,'recovery-cards');
       tray.setAttribute('role','group');tray.setAttribute('aria-label','서랍 속 카드');
@@ -147,7 +223,6 @@ const CTDeviceUI=(()=>{
       }
       return;
     }
-    let busy=false;
     function draw(){
       controls.replaceChildren();
       if(kind==='classroom'){
@@ -179,31 +254,6 @@ const CTDeviceUI=(()=>{
         element(controls,'p','남은 물감 '+(CT.inkLimit-state.drops.length)+'방울');
         if(!hasSample)element(controls,'p','작업대에서 완성 견본을 찾아보세요.');
         if(state.drops.length)again('마지막 방울 지우기',()=>state.drops.pop());
-      }else if(kind==='science'){
-        let top=schoolQuestion.top,lower=state.lower;
-        const view=element(controls,'div');view.innerHTML=railSvg(top,lower,null,state.cup);
-        element(controls,'p','구슬은 화살표를 따라가요. 빨간 막대가 있는 쪽은 막혀 있어요.','rail-legend');
-        const choices=group();
-        for(const cup of CT.cups)button(choices,cup+' 컵',()=>{if(!busy&&alive()){state.cup=cup;change();message('');draw()}},{pressed:state.cup===cup});
-        confirm('세 구슬 굴리기',async()=>{
-          if(busy)return;
-          if(!state.cup){message('파란 구슬이 떨어질 컵을 먼저 골라 보세요.');return}
-          busy=true;controls.querySelectorAll('button').forEach(b=>{b.disabled=true});record('prediction',state.cup);
-          const steps=CT.experiment(lower);
-          for(const [i,step] of steps.entries()){
-            if(!alive())return;
-            view.innerHTML=railSvg(top,lower,i===2?'blue':'white',state.cup);
-            message(['첫 번째 흰 구슬','두 번째 흰 구슬','마지막 파란 구슬'][i]);
-            await new Promise(done=>setTimeout(done,rollTime+90));if(!alive())return;
-            top=step.nextTop;lower=step.nextLower;view.innerHTML=railSvg(top,lower,null,state.cup);
-            message((i===2?'파란 구슬':'흰 구슬')+'이 '+step.cup+' 컵에 도착했어요.');
-            await new Promise(done=>setTimeout(done,restTime));
-          }
-          if(!alive())return;
-          busy=false;
-          if(steps[2].cup===state.cup)solve(350);
-          else{draw();incorrect('파란 구슬은 '+steps[2].cup+' 컵에 도착했어요. 처음 위치에서 다시 살펴보세요.')}
-        });
       }else if(kind==='broadcast'){
         const order=element(controls,'ol',undefined,'ct-seq ct-broadcast-order');
         order.setAttribute('aria-label','방송 순서');

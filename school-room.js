@@ -433,6 +433,7 @@ function devicePanel(kind,title,command){
   const host=byId('deviceSurface');
   CTDeviceUI.open(kind,run.device,host,{
     save,solve,record:logPlay,hasSample:run.found.includes('printSamples'),hasNote:run.found.includes('powerNote'),
+    hasRailLog:run.found.includes('railNote'),
     walkToDevice:id=>{close();world.inspectTarget(id)},
     active:()=>dialog.open&&!countdown.check(),
     update:()=>{

@@ -19,7 +19,10 @@ const CT = (() => {
     powerNote:['봉투 속 점검 쪽지','출입 패드에서 각 가로줄과 세로줄에 켜진 불이 짝수 개여야 합니다.','불 하나가 반대로 표시되고 있어요.'],
     printSamples:['작업대의 완성 견본','파란 칸을 견본과 똑같이 칠하세요. 흰 칸은 그대로 두세요.'],
     printRule:['물감 번짐 견본','물감 한 방울은 떨어뜨린 칸과 바로 위·아래 한 칸씩을 칠해요.'],
-    railNote:['실험 순서','흰 구슬 → 흰 구슬 → 파란 구슬','구슬이 지나간 갈림판만 반대쪽으로 돌아갑니다.'],
+    get railNote(){
+      const [first,second]=recordedCups();
+      return ['구슬 실험 기록','첫 번째 구슬: '+first+' 컵','두 번째 구슬: '+second+' 컵','구슬이 지나간 갈림판만 반대쪽으로 돌아갑니다.'];
+    },
     broadcastRules:['방송 암호표','짧은 빛 하나 · 급식 안내','긴 빛 + 짧은 빛 · 날씨','긴 빛 + 긴 빛 · 신청곡'],
     broadcastLog:['신호등 수신 기록','긴 빛 · 짧은 빛 · 짧은 빛 · 긴 빛 · 긴 빛'],
     get recordA(){return ['출입 패드 점검 기록',...padLog().map(row=>row.join('　→　'))]},
@@ -35,7 +38,7 @@ const CT = (() => {
       case 'classroom':return {cell:null};
       case 'music':return {digits:[0,0],overlay:false};
       case 'art':return {drops:[]};
-      case 'science':return {lower:schoolQuestion.lower,cup:''};
+      case 'science':return {top:null,lower:null};
       case 'broadcast':return {channels:[]};
       case 'computer':return {card:null,wasRead:false};
       case 'print':return {jobs:Array(6).fill('')};
@@ -65,8 +68,12 @@ const CT = (() => {
     if(top==='right')return {cup:cups[2],nextTop:'left',nextLower:lower,lowerVisited:false};
     return {cup:cups[lower==='left'?0:1],nextTop:'right',nextLower:lower==='left'?'right':'left',lowerVisited:true};
   }
-  function experiment(lower){
-    let top=schoolQuestion.top;return [0,1,2].map(()=>{const step=marblePath(top,lower);top=step.nextTop;lower=step.nextLower;return step});
+  function experiment(top,lower){
+    const first=marblePath(top,lower);
+    return [first,marblePath(first.nextTop,first.nextLower)];
+  }
+  function recordedCups(){
+    return experiment(schoolQuestion.top,schoolQuestion.lower).map(step=>step.cup);
   }
   function readCard(card){
     return SchoolQuestions.read(card,schoolQuestion.reader.order);
@@ -97,8 +104,10 @@ const CT = (() => {
         if(Array.isArray(s.drops)&&s.drops.length<=inkLimit&&new Set(s.drops).size===s.drops.length&&s.drops.every(n=>Number.isInteger(n)&&n>=0&&n<schoolQuestion.art.length*artWidth))base.drops=s.drops.slice();
         break;
       case 'science':
+        if(!Object.hasOwn(s,'top'))break;
+        if(['left','right'].includes(s.top))base.top=s.top;
         if(['left','right'].includes(s.lower))base.lower=s.lower;
-        if(cups.includes(s.cup))base.cup=s.cup;break;
+        break;
       case 'broadcast':if(validList(s.channels,Object.keys(BROADCAST_COMMANDS),3))base.channels=s.channels.slice();break;
       case 'computer':
         if(cards.includes(s.card)){
@@ -112,5 +121,5 @@ const CT = (() => {
     return base;
   }
   return {get lights(){return schoolQuestion.lights},get artRows(){return schoolQuestion.art},get padLog(){return padLog()},
-    artWidth,inkLimit,paintCells,artSolved,signal,tickets,fields,cards,posters,cups,clues,fresh,restore,parity,experiment,marblePath,readCard,schedule};
+    artWidth,inkLimit,paintCells,artSolved,signal,tickets,fields,cards,posters,cups,clues,fresh,restore,parity,experiment,recordedCups,readCard,schedule};
 })();

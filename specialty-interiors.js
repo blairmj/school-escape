@@ -111,7 +111,7 @@ const SpecialtyInteriors = (() => {
         [-3.77,3.77,.22,.99]
       ],
       clues:[
-        {id:'railNote',name:'벽의 실험 순서표',xyz:[-.65,1.83,.055],placement:'wall',
+        {id:'railNote',name:'벽의 실험 기록',xyz:[-.65,1.83,.055],placement:'wall',
           surface:{width:.98,height:.62},approach:{x:0,z:1.58}}
       ],
       build:science
@@ -495,10 +495,10 @@ const SpecialtyInteriors = (() => {
     texture.image=canvas;texture.needsUpdate=true;
     patchPlane(unit,1.25,.88,0,.55,.018,texture);
     let request=0;
-    return (lower,cup)=>{
+    return (top,lower)=>{
       const version=++request,img=new Image();
       img.onload=()=>{if(request!==version)return;canvas.getContext('2d').drawImage(img,0,0,600,374);texture.needsUpdate=true};
-      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(CTDeviceUI.railSvg(schoolQuestion.top,lower,null,cup));
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(CTDeviceUI.railSvg(top,lower));
     };
   }
 
@@ -636,7 +636,7 @@ const SpecialtyInteriors = (() => {
     const tiles=new School3D.Mesh(new School3D.PlaneGeometry(7.14,1.40),
       new School3D.MeshStandardMaterial({map:art.surface('tile',7.14,1.40),roughness:.48,envMapIntensity:.55}));
     tiles.position.set(0,1.570,.013);scene.add(tiles);
-    return {setDigits(state){mainRail(state?.lower??'left',state?.cup)}};
+    return {setDigits(state){mainRail(state?.top,state?.lower)}};
   }
 
   function studioFinish(art,name,levels,roughness){

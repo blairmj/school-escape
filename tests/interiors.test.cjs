@@ -407,15 +407,23 @@ test('the art reference needs exactly the available seven drops and has a unique
  }
  assert.equal(total,ct.inkLimit);
 });
-test('the rail changes only visited gates and the predicted cup survives a reload',()=>{
+test('each two-marble record identifies exactly one starting setup and only visited gates change',()=>{
  const ct=layoutContext.ct;
- for(const [lower,cups] of [['left',['왼쪽','오른쪽','가운데']],['right',['가운데','오른쪽','왼쪽']]]){
-  const steps=ct.experiment(lower);
+ const reached=new Set();
+ for(const [top,lower,cups] of [
+   ['left','left',['왼쪽','오른쪽']],['left','right',['가운데','오른쪽']],
+   ['right','left',['오른쪽','왼쪽']],['right','right',['오른쪽','가운데']]
+ ]){
+  const steps=ct.experiment(top,lower);
   assert.deepEqual(Array.from(steps,r=>r.cup),cups);
-  assert.equal(steps[1].lowerVisited,false);assert.equal(steps[0].nextLower,steps[1].nextLower);
-  const state=ct.restore('science',{lower,cup:cups[2]},ct.fresh('science'));
-  assert.equal(state.lower,lower);assert.equal(state.cup,cups[2]);assert.equal(state.practice,undefined);
+  assert.equal(steps[0].lowerVisited,top==='left');assert.equal(steps[1].lowerVisited,top==='right');
+  assert.equal(reached.has(cups.join(',')),false);reached.add(cups.join(','));
+  const state=ct.restore('science',{top,lower},ct.fresh('science'));
+  assert.equal(state.top,top);assert.equal(state.lower,lower);
  }
+ const fresh=ct.fresh('science');assert.equal(fresh.top,null);assert.equal(fresh.lower,null);
+ assert.deepEqual(ct.restore('science',{lower:'left',cup:'가운데'},ct.fresh('science')),fresh);
+ assert.equal(ct.restore('science',{top:null,lower:'right'},ct.fresh('science')).lower,'right');
 });
 test('signal codewords are prefix-free',()=>{
  const ct=layoutContext.ct,commands=vm.runInContext('BROADCAST_COMMANDS',layoutContext);

@@ -103,7 +103,7 @@ function solution(ctx,room,q) {
       const shelf=ctx.makeLibraryShelf(()=>.5);
       assert.ok(ctx.validLibraryShelf(shelf)&&shelf.includes(q.loan));return q.loan;
     }
-    case 'science': return ct.experiment(ct.fresh('science').lower)[2].cup;
+    case 'science': return ct.recordedCups().join(',');
     case 'computer': {
       assert.deepEqual(Array.from(ct.cards.filter(card=>ct.readCard(card)===q.code)),[q.card]);
       for(const [input,output] of ct.padLog.slice(1))assert.equal(ct.readCard(input.replaceAll(' ','')),output.replaceAll(' ',''));
