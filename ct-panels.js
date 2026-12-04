@@ -101,7 +101,7 @@ const CTDeviceUI=(()=>{
     const moving=ball?'<circle r="7.5" fill="'+(ball==='blue'?'#215edf':'#fff')+'" stroke="#1f3557" stroke-width="2.2"><animateMotion dur="'+rollTime+'ms" fill="freeze" path="'+travel+'"/></circle>':'';
     return '<svg xmlns="http://www.w3.org/2000/svg" class="ct-rail" viewBox="0 0 300 187" role="img" aria-label="위 갈림길 '+(top==='left'?'왼쪽':'오른쪽')+' 열림, 아래 갈림길 '+(lower==='left'?'왼쪽':'오른쪽')+' 열림"><rect width="300" height="187" rx="8" fill="#edf4f8"/>'+line([150,9],above,'#52697c',7)+fork(above,below,ends[2],top)+fork(below,ends[0],ends[1],lower)+chute+moving+'</svg>';
   }
-  function open(kind,state,host,{save,solve,active,update,record,hasSample,walkToDevice},command){
+  function open(kind,state,host,{save,solve,active,update,record,hasSample,hasNote,walkToDevice},command){
     const controls=element(host,'div',undefined,'ct-controls');
     const status=element(host,'p','', 'ct-feedback');
     status.setAttribute('role','status');
@@ -139,7 +139,7 @@ const CTDeviceUI=(()=>{
       const reading=CT.readCard(state.card);
       element(display,'output',[...reading].join(' '));
       state.wasRead=true;record('test',state.card);
-      if(reading===PAD_RECOVERY_CODE){
+      if(reading===schoolQuestion.code){
         update();message('복구 신호가 맞아요. 문이 열립니다!');solve(700);
       }else{
         change();incorrect('복구 신호와 달라요. 다른 카드를 골라 보세요.');
@@ -154,6 +154,7 @@ const CTDeviceUI=(()=>{
         const bits=Array.from(CT.lights.join(''),Number);
         board(controls,bits,i=>{
           if(!alive())return;
+          if(!hasNote){message('먼저 책상 위 봉투에서 점검 쪽지를 꺼내 보세요.');return}
           state.cell=i;change();
           if(CT.parity(i)){const btn=controls.querySelectorAll('button')[i];btn.textContent=bits[i]?'○':'●';btn.setAttribute('aria-pressed',String(!bits[i]));solve(300)}
           else incorrect('아직 불이 홀수 개 켜진 줄이 있어요. 가로줄과 세로줄을 하나씩 세어 보세요.');
@@ -179,7 +180,7 @@ const CTDeviceUI=(()=>{
         if(!hasSample)element(controls,'p','작업대에서 완성 견본을 찾아보세요.');
         if(state.drops.length)again('마지막 방울 지우기',()=>state.drops.pop());
       }else if(kind==='science'){
-        let top='left',lower=state.lower;
+        let top=schoolQuestion.top,lower=state.lower;
         const view=element(controls,'div');view.innerHTML=railSvg(top,lower,null,state.cup);
         element(controls,'p','구슬은 화살표를 따라가요. 빨간 막대가 있는 쪽은 막혀 있어요.','rail-legend');
         const choices=group();

@@ -1,30 +1,28 @@
 'use strict';
 
 const CT = (() => {
-  const lights=['1100','0110','0111','1001'];
-  const artRows=['#.#.','###.','.##.','###.','####','#.##'];
-  const artWidth=artRows[0].length, inkLimit=7;
+  const artWidth=4, inkLimit=7;
   const signal=['길','짧','짧','길','길'];
   const tickets=[
     {name:'윤서',class:'5-2',id:'A17',time:'14:10'},
     {name:'민준',class:'5-2',id:'B24',time:'14:25'}
   ];
   const fields={name:'이름',class:'반',id:'접수번호',time:'입장 시각'};
-  const cards=['★●★','●★●','★★●'];
-  const padLog=[
+  const cards=SchoolQuestions.drawerCards;
+  function padLog(){return [
     ['넣은 카드','패드에 뜬 기호'],
     ...['▲●★','★▲●'].map(card=>[card,readCard(card)].map(signs=>[...signs].join(' ')))
-  ];
+  ]}
   const posters=['별','달'];
   const cups=['왼쪽','가운데','오른쪽'];
   const clues={
-    powerNote:['모둠 책상의 점검 쪽지','출입 패드에서 불 하나가 반대로 표시되고 있어요.'],
+    powerNote:['봉투 속 점검 쪽지','출입 패드에서 각 가로줄과 세로줄에 켜진 불이 짝수 개여야 합니다.','불 하나가 반대로 표시되고 있어요.'],
     printSamples:['작업대의 완성 견본','파란 칸을 견본과 똑같이 칠하세요. 흰 칸은 그대로 두세요.'],
     printRule:['물감 번짐 견본','물감 한 방울은 떨어뜨린 칸과 바로 위·아래 한 칸씩을 칠해요.'],
     railNote:['실험 순서','흰 구슬 → 흰 구슬 → 파란 구슬','구슬이 지나간 갈림판만 반대쪽으로 돌아갑니다.'],
     broadcastRules:['방송 암호표','짧은 빛 하나 · 급식 안내','긴 빛 + 짧은 빛 · 날씨','긴 빛 + 긴 빛 · 신청곡'],
     broadcastLog:['신호등 수신 기록','긴 빛 · 짧은 빛 · 짧은 빛 · 긴 빛 · 긴 빛'],
-    recordA:['출입 패드 점검 기록',...padLog.map(row=>row.join('　→　'))],
+    get recordA(){return ['출입 패드 점검 기록',...padLog().map(row=>row.join('　→　'))]},
     recordB:['카드 보관 메모','카드는 이 책상의 옆 서랍에 있어요.'],
     printJobs:['오늘의 주문서','별 포스터 한 장, 달 포스터 한 장.','세 번째 차례가 끝날 때 두 장 모두 인쇄되어야 합니다.'],
     printManual:['기계 안내','한 기계는 한 차례에 한 장을 처리합니다.','스캔이 끝난 포스터는 다음 차례부터 인쇄할 수 있습니다.'],
@@ -32,12 +30,12 @@ const CT = (() => {
     councilNotice:['전광판 운영 약속','복도에는 이름을 공개하지 않습니다.','각자 접수증을 보고 자기 입장 시각을 찾을 수 있어야 합니다.']
   };
 
-  function fresh(kind,random=Math.random){
+  function fresh(kind){
     switch(kind){
       case 'classroom':return {cell:null};
       case 'music':return {digits:[0,0],overlay:false};
       case 'art':return {drops:[]};
-      case 'science':return {lower:random()<.5?'left':'right',cup:''};
+      case 'science':return {lower:schoolQuestion.lower,cup:''};
       case 'broadcast':return {channels:[]};
       case 'computer':return {card:null,wasRead:false};
       case 'print':return {jobs:Array(6).fill('')};
@@ -46,6 +44,7 @@ const CT = (() => {
   }
   function parity(cell){
     if(!Number.isInteger(cell)||cell<0||cell>=16)return false;
+    const lights=schoolQuestion.lights;
     const bits=Array.from(lights.join(''),Number);
     bits[cell]=1-bits[cell];
     return lights.every((_,i)=>[bits.slice(i*4,i*4+4),bits.filter((v,k)=>k%4===i)].every(line=>line.reduce((a,b)=>a+b,0)%2===0));
@@ -53,24 +52,24 @@ const CT = (() => {
   function paintCells(drops){
     const cells=new Set();
     for(const cell of drops){
-      for(const i of [cell-artWidth,cell,cell+artWidth])if(i>=0&&i<artWidth*artRows.length)cells.add(i);
+      for(const i of [cell-artWidth,cell,cell+artWidth])if(i>=0&&i<artWidth*schoolQuestion.art.length)cells.add(i);
     }
     return cells;
   }
   function artSolved(drops){
     if(drops.length!==inkLimit)return false;
     const paint=paintCells(drops);
-    return [...artRows.join('')].every((v,i)=>paint.has(i)===(v==='#'));
+    return [...schoolQuestion.art.join('')].every((v,i)=>paint.has(i)===(v==='#'));
   }
   function marblePath(top,lower){
     if(top==='right')return {cup:cups[2],nextTop:'left',nextLower:lower,lowerVisited:false};
     return {cup:cups[lower==='left'?0:1],nextTop:'right',nextLower:lower==='left'?'right':'left',lowerVisited:true};
   }
   function experiment(lower){
-    let top='left';return [0,1,2].map(()=>{const step=marblePath(top,lower);top=step.nextTop;lower=step.nextLower;return step});
+    let top=schoolQuestion.top;return [0,1,2].map(()=>{const step=marblePath(top,lower);top=step.nextTop;lower=step.nextLower;return step});
   }
   function readCard(card){
-    return Array.from(card).reverse().join('');
+    return SchoolQuestions.read(card,schoolQuestion.reader.order);
   }
   function schedule(jobs){
     const scanned=new Set(),printed=new Set();
@@ -95,7 +94,7 @@ const CT = (() => {
         if(Array.isArray(s.digits)&&s.digits.length===2&&s.digits.every(n=>Number.isInteger(n)&&n>=0&&n<=9))base.digits=s.digits.slice();
         base.overlay=s.overlay===true;break;
       case 'art':
-        if(Array.isArray(s.drops)&&s.drops.length<=inkLimit&&new Set(s.drops).size===s.drops.length&&s.drops.every(n=>Number.isInteger(n)&&n>=0&&n<artRows.length*artWidth))base.drops=s.drops.slice();
+        if(Array.isArray(s.drops)&&s.drops.length<=inkLimit&&new Set(s.drops).size===s.drops.length&&s.drops.every(n=>Number.isInteger(n)&&n>=0&&n<schoolQuestion.art.length*artWidth))base.drops=s.drops.slice();
         break;
       case 'science':
         if(['left','right'].includes(s.lower))base.lower=s.lower;
@@ -112,5 +111,6 @@ const CT = (() => {
     }
     return base;
   }
-  return {lights,artRows,artWidth,inkLimit,paintCells,artSolved,signal,tickets,fields,cards,padLog,posters,cups,clues,fresh,restore,parity,experiment,marblePath,readCard,schedule};
+  return {get lights(){return schoolQuestion.lights},get artRows(){return schoolQuestion.art},get padLog(){return padLog()},
+    artWidth,inkLimit,paintCells,artSolved,signal,tickets,fields,cards,posters,cups,clues,fresh,restore,parity,experiment,marblePath,readCard,schedule};
 })();

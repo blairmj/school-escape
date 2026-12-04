@@ -28,7 +28,7 @@ function ballDiagram(order){
 function schoolClueSvg(id){
   const clue=CT.clues[id];
   let art='';
-  if(id==='ballLine'||id==='ballOrder')art=ballDiagram(id==='ballLine'?BALLS:BALL_PICKUP);
+  if(id==='ballLine'||id==='ballOrder')art=ballDiagram(id==='ballLine'?BALLS:schoolQuestion.pickup);
   else if(id==='printSamples'){
     CT.artRows.forEach((line,y)=>[...line].forEach((cell,x)=>{
       art+='<rect x="'+(200+x*50)+'" y="'+(23+y*50)+'" width="48" height="48" fill="'+(cell==='#'?'#316b99':'#fffaf0')+'" stroke="#8295a1"/>';
@@ -45,7 +45,7 @@ function schoolClueSvg(id){
     });
     art=lines.map((line,i)=>svgText(300,177+(i-(lines.length-1)/2)*52,line,29)).join('');
   }
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" role="img" aria-label="'+(clue?.join(' ')??(id==='ballLine'?BALLS:BALL_PICKUP).join(' '))+'" font-family="Malgun Gothic,Arial,sans-serif">'+art+'</svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" role="img" aria-label="'+(clue?.join(' ')??(id==='ballLine'?BALLS:schoolQuestion.pickup).join(' '))+'" font-family="Malgun Gothic,Arial,sans-serif">'+art+'</svg>';
 }
 
 async function clueBoardArt(clue){
@@ -103,10 +103,10 @@ function schoolLockArt(room,values){
     }));
   }else if(room.kind==='computer'){
     const reading=values?.wasRead?CT.readCard(values.card):null;
-    g.fillStyle=reading&&reading!==PAD_RECOVERY_CODE?'#f2d4a4':'#c4e5db';g.fillRect(46,45,328,125);
+    g.fillStyle=reading&&reading!==schoolQuestion.code?'#f2d4a4':'#c4e5db';g.fillRect(46,45,328,125);
     g.fillStyle='#1e3943';g.font='bold 32px sans-serif';g.fillText('출입 패드',210,80);
     g.font='bold 30px sans-serif';
-    g.fillText((reading?'읽은 기호　':'복구 신호　')+[...(reading??PAD_RECOVERY_CODE)].join(' '),210,131);
+    g.fillText((reading?'읽은 기호　':'복구 신호　')+[...(reading??schoolQuestion.code)].join(' '),210,131);
   }else if(room.kind==='print'){
     g.fillStyle='#b4d4c3';g.font='bold 22px Malgun Gothic,sans-serif';
     g.fillText('차례',100,63);g.fillText('스캔',210,63);g.fillText('인쇄',313,63);

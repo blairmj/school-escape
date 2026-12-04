@@ -1,15 +1,17 @@
 'use strict';
 
-async function enterSchool({restart}, showGuide) {
+async function enterSchool({restart,freshEntry=false}, showGuide) {
   const initial = schoolEntryProgress(readSchoolBook(SCHOOL_STORY_KEY));
-  if (initial.status === 'active' && !restart) return;
-  await showGuide();
+  const offerResume = initial.status === 'active' && freshEntry && !restart;
+  if (initial.status === 'active' && !restart && !offerResume) return;
+  const choice=await showGuide(offerResume);
+  if(offerResume&&choice==='resume')return;
 
   async function enter() {
     const previous = readSchoolBook(SCHOOL_STORY_KEY);
     const entry = schoolEntryProgress(previous);
     // Another tab may have started a game while this student was reading.
-    if (entry.status === 'active' && (!restart || entry.startedAt !== initial.startedAt)) return;
+    if (entry.status === 'active' && ((!restart&&!offerResume) || entry.startedAt !== initial.startedAt)) return;
 
     const plan = fixedSchoolRoute();
     const enrollment = SchoolRecords.lesson ? await SchoolRecords.reserve(plan.stops) : null;

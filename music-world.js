@@ -250,8 +250,8 @@ async function createMusicWorld({onInspect,onReadyToMove,deviceInstructions,room
     }
   }
   function queue(){if(!raf)raf=requestAnimationFrame(frame)}
-  function moveEye(x,z){
-    if(x!==eye.x||z!==eye.z)model.onWalk?.(eye.x,eye.z,x,z);
+  function moveEye(x,z,automatic=false){
+    if(!automatic&&(x!==eye.x||z!==eye.z))model.onWalk?.(eye.x,eye.z,x,z);
     eye.x=x;
     eye.z=z;
   }
@@ -272,7 +272,7 @@ async function createMusicWorld({onInspect,onReadyToMove,deviceInstructions,room
     const points=cameraPath(eye,path,clearSegment),length=points[points.length-1].at;
     journey=null;trail=null;keys.clear();keyVelocity.set(0,0);
     if(reducedMotion.matches||(length<.001&&Math.abs(turn)+Math.abs(nod)<.001)){
-      for(const point of path)moveEye(point.x,point.z);
+      for(const point of path)moveEye(point.x,point.z,automatic);
       yaw=wrap(yaw+turn);pitch+=nod;
       queue();done?.();return;
     }
@@ -295,12 +295,12 @@ async function createMusicWorld({onInspect,onReadyToMove,deviceInstructions,room
     const aim=walkingProgress(t),distance=walk.length*walkingProgress(t,walk.initialRate);
     // Visit every crossed segment even on a slow frame so locker triggers and collisions agree with the path.
     while(walk.next<walk.points.length&&walk.points[walk.next].at<=distance){
-      const p=walk.points[walk.next++];moveEye(p.x,p.z);
+      const p=walk.points[walk.next++];moveEye(p.x,p.z,walk.automatic);
     }
     if(walk.next<walk.points.length){
       const a=walk.points[walk.next-1],b=walk.points[walk.next];
       const ratio=(distance-a.at)/(b.at-a.at);
-      moveEye(a.x+(b.x-a.x)*ratio,a.z+(b.z-a.z)*ratio);
+      moveEye(a.x+(b.x-a.x)*ratio,a.z+(b.z-a.z)*ratio,walk.automatic);
     }
     yaw=wrap(walk.yaw+walk.turn*aim);pitch=walk.pitch+walk.nod*aim;
     if(t===1){trail=null;walk.done?.();return}
@@ -381,6 +381,12 @@ async function createMusicWorld({onInspect,onReadyToMove,deviceInstructions,room
     // A click on a table, chair or door should stop at the surface the student actually saw.
     const first=firstSceneHit();
     const surface=first&&first.distance<=eye.distanceTo(destination)+.005?first:null;
+    const lockerId=surface?.object.userData.lockerDoor;
+    if(lockerId&&model.canInspect(lockerId)===false){
+      const locker=targets.find(target=>target.id===lockerId);
+      walkTo(locker.approach,locker.xyz);
+      return;
+    }
     if(surface)destination.copy(surface.point);
     if(destination.y>=(room.ceilingMinimum??room.wall.height)-.02)return;
     const {x:hitX,y:hitY,z:hitZ}=destination;
@@ -583,6 +589,7 @@ async function createMusicWorld({onInspect,onReadyToMove,deviceInstructions,room
     clearKeys,walkTo,commandAt,inspectTarget,openWorkbench,leaveWorkbench,lookAtPiano(){inspectTarget('paper')},
     setDigits(digits,level){model.setDigits(digits,level);queue()},
     setBalls(picked,animate=false){model.setBalls(picked,animate);queue()},
+    setEnvelopePicked(picked){model.setEnvelopePicked(picked);queue()},
     setBalance(places,animate=false){model.setBalance(places,animate);queue()},
     facingDoor(done){
       leaveWorkbench();

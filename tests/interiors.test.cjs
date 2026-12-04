@@ -9,6 +9,7 @@ const layoutContext=vm.createContext({RECOVERY_ROOMS:[
  {n:502,kind:'classroom'},{n:203,kind:'music'},{n:207,kind:'art'},{n:208,kind:'sports'},{n:209,kind:'computer'},
  {n:205,kind:'library'},{n:204,kind:'science'},{n:206,kind:'broadcast'},{n:210,kind:'print'},{n:211,kind:'council'}
 ]});
+vm.runInContext(fs.readFileSync(path.join(root,'school-questions.js'),'utf8'),layoutContext);
 vm.runInContext(fs.readFileSync(path.join(root,'school-puzzles.js'),'utf8'),layoutContext);
 vm.runInContext(fs.readFileSync(path.join(root,'ct-devices.js'),'utf8')+'\nglobalThis.ct=CT;',layoutContext);
 vm.runInContext(fs.readFileSync(path.join(root,'school-interiors.js'),'utf8')+'\nglobalThis.interior=SchoolInterior;',layoutContext);
@@ -163,6 +164,7 @@ function timerHarness(){
   document:{createElement:timerBadge,querySelector:selector=>selector==='.hint-confirm[open]'?null:element(),addEventListener:(k,fn)=>events[k]=fn},
   window:{addEventListener:(k,fn)=>events[k]=fn},setInterval:()=>1,clearInterval(){},queueMicrotask:fn=>jobs.push(fn)
  });
+ vm.runInContext(fs.readFileSync(path.join(root,'school-questions.js'),'utf8'),context);
  vm.runInContext(fs.readFileSync(path.join(root,'review-rooms.js'),'utf8')+'\nglobalThis.timerFactory=setupSchoolTimer;',context);
  const storyKey=vm.runInContext('SCHOOL_STORY_KEY',context);
  return {advance:ms=>now+=ms,storyKey,
@@ -292,7 +294,7 @@ test('the classroom guide starts the clock on confirmation and preserves active 
    event:(_book,room,kind)=>events.push([room,kind]),started(){}
  };
  const ctx=vm.createContext({navigator:{},sessionStorage:db,Date:{now:()=>now},SchoolRecords:records});
- for(const file of ['review-rooms.js','school-routes.js','school-start.js']){
+ for(const file of ['school-questions.js','review-rooms.js','school-routes.js','school-start.js']){
    vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
  }
  const freshVisit={restart:false},key=records.storyKey;
@@ -356,8 +358,18 @@ test('one repair restores even parity in every row and column',()=>{
  assert.deepEqual(Array.from({length:16},(_,i)=>i).filter(i=>ct.parity(i)),[9]);
 });
 
+test('the physical loan slip reads the selected set even when the library layout was loaded first',()=>{
+ const room=layoutContext.specialty.definition('library'),slip=room.clues.find(clue=>clue.id==='loanSlip');
+ try{
+   for(const id of [0,2,7,19]){
+     const loan=vm.runInContext('schoolQuestion=SchoolQuestions.get('+id+'); schoolQuestion.loan',layoutContext);
+     assert.ok(slip.lines.join('').includes(loan+'번'));
+   }
+ }finally{vm.runInContext('schoolQuestion=SchoolQuestions.get(0)',layoutContext)}
+});
+
 test('each transparent score gives the product of its hands and the clock uses the same rule',()=>{
- const [marks,clock]=vm.runInContext('[MUSIC_SCORE,MUSIC_CLOCK]',layoutContext);
+ const [marks,clock]=vm.runInContext('[schoolQuestion.score,schoolQuestion.clock]',layoutContext);
  assert.deepEqual(Array.from(marks,m=>m.value),[54,36,8,77]);
  assert.ok(marks.every(m=>m.a*m.b===m.value));
  assert.ok(new Set(marks.map(({a,b})=>Math.min(Math.abs(a-b),12-Math.abs(a-b)))).size>=3);
@@ -412,7 +424,7 @@ test('signal codewords are prefix-free',()=>{
  assert.equal(['weather','meal','song'].map(id=>commands[id].code).join(' '),ct.signal.join(' '));
 });
 test('exactly one drawer card produces the recovery signal on the single pad',()=>{
- const ct=layoutContext.ct,goal=vm.runInContext('PAD_RECOVERY_CODE',layoutContext);
+ const ct=layoutContext.ct,goal=vm.runInContext('schoolQuestion.code',layoutContext);
  for(const pair of ct.clues.recordA.slice(2)){
   const [input,reading]=pair.replace(/\s/g,'').split('→');
   assert.equal(ct.readCard(input),reading);

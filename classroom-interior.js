@@ -8,10 +8,8 @@ const ClassroomInterior=(()=>{
     moldingColor:'#bd5946',recessColor:'#943e31',opensOut:true};
   const groups=[{x:-.48,z:2.24},{x:-1.02,z:4.11},{x:-1.56,z:5.98}];
   const deskSurfaceY=.773;
-  const boardNote={id:'resetOrder',name:'칠판',xyz:[.36,1.94,.110],lines:['출입 패드에서 각 가로줄과 세로줄에','켜진 불이 짝수 개여야 합니다.'],
-    surface:{width:1.12,height:.65},approach:{x:.36,z:1.22}};
-  const deskNote={id:'powerNote',name:'모둠 책상의 점검 쪽지',xyz:[-1.06,deskSurfaceY+.002,6.05],
-    surface:{width:.42,height:.28,tilt:-Math.PI/2},approach:{x:-.81,z:7.22},inspectFromAnySide:true};
+  const envelope={id:'powerNote',name:'책상 위 봉투',xyz:[-1.06,deskSurfaceY+.014,6.05],
+    surface:{width:.36,height:.23,tilt:-Math.PI/2},approach:{x:-.81,z:7.22},inspectFromAnySide:true};
   const lock={center:[1.94,1.42,.131],width:.70,height:.36};
 
   function definition(){
@@ -22,11 +20,11 @@ const ClassroomInterior=(()=>{
       depth,ceilingMinimum:height,entrance:doorway,door:[doorway.x,1.21,.05],
       doorReveal:{x:doorway.x-.68,z:2.94},
       bounds:{left:-width/2+.27,right:width/2-.27,front:.29,back:depth-.27},
-      lock,clues:[boardNote,deskNote],targets:[
-        {id:'lock',name:SCHOOL_PUZZLES.classroom.title,xyz:lock.center,surface:lock,approach:{x:1.94,z:1.39}},boardNote,deskNote
+      lock,clues:[envelope],targets:[
+        {id:'lock',name:SCHOOL_PUZZLES.classroom.title,xyz:lock.center,surface:lock,approach:{x:1.94,z:1.39}},envelope
       ],
       obstacles,start:[.53,1.55,7.27],firstView:[-1.08,1.42,0],portraitView:[.94,1.56,0],
-      stops:[boardNote.xyz,lock.center,deskNote.xyz,[width/2,1.38,depth/2],[0,1.38,depth],[-width/2,1.38,depth/2]]
+      stops:[[-.89,1.88,.09],lock.center,envelope.xyz,[width/2,1.38,depth/2],[0,1.38,depth],[-width/2,1.38,depth/2]]
     };
   }
 
@@ -198,10 +196,26 @@ const ClassroomInterior=(()=>{
     });
   }
 
+  function deskEnvelope(scene){
+    const packet=new School3D.Group(),[x,y,z]=envelope.xyz;
+    packet.position.set(x,y,z);packet.rotation.y=-.12;scene.add(packet);
+    const {width:w,height:h}=envelope.surface;
+    box(packet,w,.011,h,0,-.006,0,standard('#a28554',.9));
+    const folds=InteriorArtwork.canvasMap(360,230,(g,w,h)=>{
+      g.fillStyle='#f6dfaf';g.fillRect(0,0,w,h);
+      g.strokeStyle='#b28e5e';g.lineWidth=3;
+      g.beginPath();g.moveTo(0,h);g.lineTo(w*.5,h*.36);g.lineTo(w,h);g.stroke();
+      g.fillStyle='#ffebc3';g.beginPath();g.moveTo(0,0);g.lineTo(w,0);
+      g.lineTo(w*.53,h*.62);g.quadraticCurveTo(w*.50,h*.66,w*.47,h*.62);g.closePath();g.fill();g.stroke();
+      g.fillStyle='#568b86';g.beginPath();g.arc(w/2,h*.61,17,0,Math.PI*2);g.fill();
+      g.strokeStyle='#9dbab1';g.lineWidth=2;g.beginPath();g.arc(w/2,h*.61,12,0,Math.PI*2);g.stroke();
+    });
+    flat(packet,w,h,0,0,0,folds);
+    return packet;
+  }
+
   async function build(scene,room){
-    const [artwork,note,deskCard]=await Promise.all([
-      InteriorArtwork.load('classroom'),clueBoardArt(boardNote),clueBoardArt(deskNote)
-    ]);
+    const artwork=await InteriorArtwork.load('classroom');
     scene.add(new School3D.HemisphereLight('#fffaf7','#b9afc6',2.08));
     const light=new School3D.DirectionalLight('#fff6ee',1.04);
     light.position.set(1.9,4.4,3.1);scene.add(light);
@@ -218,14 +232,9 @@ const ClassroomInterior=(()=>{
     });
     patchPlane(scene,4.54,1.37,-.89,1.882,.090,board);
     rounded(scene,4.54,.035,.126,-.89,1.154,.102,frame,.010);
-    patchPlane(scene,boardNote.surface.width,boardNote.surface.height,...boardNote.xyz,imageMap(note));
-    const magnet=standard('#edba45',.51);
-    for(const x of [boardNote.xyz[0]-.52,boardNote.xyz[0]+.52])for(const y of [1.652,2.228]){
-      cylinder(scene,.038,.038,.017,x,y,.123,magnet,18).rotation.x=Math.PI/2;
-    }
     const shadow=groundShadow(scene);
     buildDesks(scene,artwork,shadow,silver);
-    flat(scene,deskNote.surface.width,deskNote.surface.height,...deskNote.xyz,imageMap(deskCard));
+    const packet=deskEnvelope(scene);
     readingCorner(scene,artwork,shadow,silver);
     const plaque=InteriorArtwork.canvasMap(460,115,(g,w,h)=>{
       g.fillStyle='#c6a483';g.fillRect(0,0,w,h);
@@ -237,7 +246,8 @@ const ClassroomInterior=(()=>{
     patchPlane(scene,1.07,.265,doorway.x,2.624,.032,plaque);
     const setDigits=recoveryPanel(scene,silver);
     document.getElementById('roomView').dataset.interior='classroom';
-    return {setDoor,setDigits};
+    return {setDoor,setDigits,setEnvelopePicked(picked){packet.visible=!picked},
+      canInspect(id){return id!==envelope.id||packet.visible}};
   }
   return {definition,build};
 })();

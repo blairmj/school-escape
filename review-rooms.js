@@ -54,8 +54,10 @@ function schoolEscapeTimer(book){
 
 function beginSchoolAttempt(plan,lessonAttempt=null){
   const startedAt=Date.now();
+  const previous=readSchoolBook(SCHOOL_STORY_KEY);
+  const questionSet=SchoolQuestions.draw(previous.questionSet??(schoolEscapeTimer(previous)?0:null));
   return writeSchoolBook(SCHOOL_STORY_KEY,{
-    room:RECOVERY_ROOMS[0].n,visits:{},route:plan,startGuideSeen:true,...(lessonAttempt?{lessonAttempt}:{}),
+    room:RECOVERY_ROOMS[0].n,visits:{},route:plan,questionSet,startGuideSeen:true,...(lessonAttempt?{lessonAttempt}:{}),
     escapeTimer:{startedAt,deadline:startedAt+SCHOOL_ESCAPE_DURATION}
   });
 }

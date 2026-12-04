@@ -62,7 +62,7 @@ function clockArtwork() {
     if(i%5===0)g.fillText(i===0?12:i/5,104*Math.sin(a),-104*Math.cos(a)+1);
   }
   g.strokeStyle='#363a34';g.lineCap='round';
-  for(const [mark,length,weight] of [[MUSIC_CLOCK.minuteMark,91,5],[MUSIC_CLOCK.hour,71,7]]){
+  for(const [mark,length,weight] of [[schoolQuestion.clock.minuteMark,91,5],[schoolQuestion.clock.hour,71,7]]){
     const [x,y]=clockPoint(mark,length);
     g.lineWidth=weight;g.beginPath();g.moveTo(0,0);g.lineTo(x,y);g.stroke();
   }
@@ -121,7 +121,7 @@ function tracingPaper() {
   for(let i=0;i<5;i++){g.beginPath();g.moveTo(30,55+i*11);g.lineTo(233,45+i*11);g.stroke()}
   g.strokeStyle='#455856';g.lineWidth=3;
   g.font='600 13px Georgia,serif';g.fillStyle='#374c4a';
-  MUSIC_SCORE.forEach(({a,b,value},i)=>{
+  schoolQuestion.score.forEach(({a,b,value},i)=>{
     const x=70+(i%2)*82,y=57+Math.floor(i/2)*48;
     const [ax,ay]=clockPoint(a,13),[bx,by]=clockPoint(b,13*.74);
     g.lineCap='round';g.lineWidth=1.8;

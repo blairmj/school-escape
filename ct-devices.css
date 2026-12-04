@@ -86,3 +86,9 @@ dialog[data-panel="ct-device"],dialog[data-panel="ct-clue"]{--panel-width:clamp(
 .recovery-cards button[aria-pressed=true]{border-color:#204d60;box-shadow:0 0 0 2px #204d60}
 .recovery-screen{display:grid;justify-items:center;gap:.45rem;padding:.7rem;background:#183544;color:#e2f4ee;border:3px solid #53656a;border-radius:.3rem}
 .recovery-screen span{font-size:.8rem}.recovery-screen output{font-size:1.65rem;font-weight:650}
+.folded-envelope{position:relative;isolation:isolate;width:min(12rem,60%);aspect-ratio:1.6;margin:1.2rem auto 1.7rem;background:#f0d6a6;border:1px solid #b69767;border-radius:3px;box-shadow:0 3px 6px #46371f26;overflow:hidden}
+.folded-envelope::before,.folded-envelope::after{content:"";position:absolute;inset:0;clip-path:polygon(0 0,100% 0,50% 68%);background:#b99c70}
+.folded-envelope::after{bottom:3px;background:#ffebc3}
+.folded-envelope i{position:absolute;z-index:1;top:57%;left:44%;width:12%;aspect-ratio:1;background:#548681;border:2px solid #78a29a;border-radius:50%}
+.inspection-slip{padding:.65rem 1.2rem;border-left:3px solid #548681;background:#f7f4e8;color:#26393c;line-height:1.65}
+.inspection-slip p{margin:.5rem 0}

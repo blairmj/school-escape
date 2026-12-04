@@ -93,7 +93,7 @@ const SpecialtyInteriors = (() => {
         {id:'shelfGuide',name:'서가 안내문',lines:LIBRARY_NOTICES.shelfGuide,
           xyz:[signPosition.x,1.153,signPosition.z],surface:{width:1.02,height:.32},rotationY:quarterTurn-bayAngle,
           approach:{x:numberedFront.x,z:5.20},placement:'stand'},
-        {id:'loanSlip',name:'책 사이에 꽂힌 쪽지',lines:LIBRARY_NOTICES.loanSlip,
+        {id:'loanSlip',name:'책 사이에 꽂힌 쪽지',get lines(){return LIBRARY_NOTICES.loanSlip},
           xyz:[-2.473,1.385,.515],surface:{width:.18,height:.24},approach:{x:-2.47,z:1.88},placement:'bookmark'}
       ],
       build:library
@@ -103,7 +103,7 @@ const SpecialtyInteriors = (() => {
       entrance:{side:'right',x:-1.82,width:1.34,height:2.30,moldingColor:'#2a5187',opensOut:true},
       lock:{id:'marbleRail',center:[lab[0].x,1.45,3.98],width:1.27,height:.88,depth:.13,
         approach:{x:lab[0].x,z:5.64}},
-      statusLamp:{xyz:[4.45,1.64,3.22],angle:-quarterTurn},doorReveal:{x:2.12,z:1.17},
+      statusLamp:{xyz:[4.45,1.64,3.22],angle:-quarterTurn},doorReveal:{x:2.12,z:2.13},
       start:[-.15,1.55,7.59],view:[-.075,1.26,1.38],viewAngle:58,
       obstacles:[
         boundsOf(lab[0]),
@@ -498,7 +498,7 @@ const SpecialtyInteriors = (() => {
     return (lower,cup)=>{
       const version=++request,img=new Image();
       img.onload=()=>{if(request!==version)return;canvas.getContext('2d').drawImage(img,0,0,600,374);texture.needsUpdate=true};
-      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(CTDeviceUI.railSvg('left',lower,null,cup));
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(CTDeviceUI.railSvg(schoolQuestion.top,lower,null,cup));
     };
   }
 

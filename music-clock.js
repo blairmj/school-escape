@@ -12,17 +12,17 @@ function scoreHands(pair,color='#3a657e'){
 }
 function sheet(){
   return '<div class="clue-sheet" role="list" aria-label="투명 악보 기록"><div class="samples">'+
-    MUSIC_SCORE.map(e=>'<div class="sample" role="listitem" aria-label="'+e.a+'시와 '+e.b+'시 방향의 두 바늘, 기록 '+e.value+'"><span class="notation">'+scoreHands(e)+'</span><span>= '+e.value+'</span></div>').join('')+'</div></div>';
+    schoolQuestion.score.map(e=>'<div class="sample" role="listitem" aria-label="'+e.a+'시와 '+e.b+'시 방향의 두 바늘, 기록 '+e.value+'"><span class="notation">'+scoreHands(e)+'</span><span>= '+e.value+'</span></div>').join('')+'</div></div>';
 }
 function clockDrawing(pair){
-  let s='<svg class="clock-face" viewBox="0 0 200 200" role="img" aria-label="'+(pair?'악보 선의 두 끝이 가리키는 수: '+pair.a+', '+pair.b:'긴 바늘은 '+MUSIC_CLOCK.minuteMark+', 짧은 바늘은 '+MUSIC_CLOCK.hour+'를 가리킵니다.')+'"><circle cx="100" cy="100" r="95" fill="#3b4750"/><circle cx="100" cy="100" r="88" fill="#fbfcfc"/>';
+  let s='<svg class="clock-face" viewBox="0 0 200 200" role="img" aria-label="'+(pair?'악보 선의 두 끝이 가리키는 수: '+pair.a+', '+pair.b:'긴 바늘은 '+schoolQuestion.clock.minuteMark+', 짧은 바늘은 '+schoolQuestion.clock.hour+'를 가리킵니다.')+'"><circle cx="100" cy="100" r="95" fill="#3b4750"/><circle cx="100" cy="100" r="88" fill="#fbfcfc"/>';
   for(let n=1;n<=12;n++){
     const [x,y]=clockPoint(n,72,100),lit=pair&&(n===pair.a||n===pair.b);
     if(lit)s+='<circle cx="'+x+'" cy="'+y+'" r="12" fill="#497593"/>';
     s+='<text x="'+x+'" y="'+(y+5.4)+'" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="'+(lit?'#ffffff':'#2f3740')+'">'+n+'</text>';
   }
   const opacity=pair?'.23':'1';
-  for(const [mark,length,width] of [[MUSIC_CLOCK.minuteMark,56,4],[MUSIC_CLOCK.hour,43,6]]){
+  for(const [mark,length,width] of [[schoolQuestion.clock.minuteMark,56,4],[schoolQuestion.clock.hour,43,6]]){
     const [x,y]=clockPoint(mark,length,100);
     s+='<path opacity="'+opacity+'" d="M100 100L'+x+' '+y+'" stroke="#25323b" stroke-width="'+width+'" stroke-linecap="round"/>';
   }
@@ -48,12 +48,12 @@ function clockDrawing(pair){
   }
 
   function showClock(example=null){
-    const pair=example===null?null:MUSIC_SCORE[example];
+    const pair=example===null?null:schoolQuestion.score[example];
     modal('멈춘 벽시계','<div class="clock-area">'+clockDrawing(pair)+'</div>','clock');
     if(!run.found.includes('paper'))return;
     if(pair){
       const tabs=document.createElement('div');tabs.className='tabs';tabs.id='recordTabs';content.append(tabs);
-      MUSIC_SCORE.forEach((record,i)=>{
+      schoolQuestion.score.forEach((record,i)=>{
         const button=action(tabs,'',()=>{showClock(i);byId('recordTabs').children[i].focus()});
         button.innerHTML=scoreHands(record,'currentColor')+record.value;
         button.setAttribute('aria-label',record.value+' 기록 겹치기');
@@ -73,7 +73,7 @@ function clockDrawing(pair){
       if(opening||countdown.check())return;
       digits[i]=(digits[i]+delta+10)%10;outputs[i].textContent=digits[i];
       world.setDigits(run.device);save();
-      if(Number(digits.join(''))===MUSIC_CLOCK.hour*MUSIC_CLOCK.minuteMark)solve(280);
+      if(Number(digits.join(''))===schoolQuestion.clock.hour*schoolQuestion.clock.minuteMark)solve(280);
     }
     ['십의 자리','일의 자리'].forEach((label,i)=>{
       const wheel=document.createElement('div');wheel.className='digit';byId('wheels').append(wheel);

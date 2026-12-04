@@ -314,7 +314,7 @@ const SchoolInterior = (() => {
     rounded(hinge,.26,.044,.065,-leafW+.335,1.04,.085,metal,.012);
     for (const y of [.44,1.24,2.02]) box(hinge,.036,.105,.044,-.018,y,.065,metal);
 
-    const showCorridor=buildSchoolCorridor(scene,x,hinge,leafW);
+    const showCorridor=buildSchoolCorridor(scene,x,hinge,leafW,room.kind);
     return amount => {
       hinge.rotation.y=(opensOut ? -1.48 : 1.48)*amount;
       showCorridor(amount);
@@ -342,7 +342,7 @@ const SchoolInterior = (() => {
       g.closePath();
       g.fill();
       g.lineCap='round';g.fillStyle='#354450';g.textAlign='left';g.font='600 30px Georgia,serif';
-      MUSIC_SCORE.forEach(({a,b,value},i)=>{
+      schoolQuestion.score.forEach(({a,b,value},i)=>{
         const x=90+(i%2)*270,y=105+Math.floor(i/2)*134;
         for(const [mark,r,weight] of [[a,41,4],[b,30,7]]){
           const [dx,dy]=clockPoint(mark,r);

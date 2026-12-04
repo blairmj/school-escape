@@ -29,16 +29,14 @@ const SportsComputerInteriors = (() => {
     ].map(slot => {
       const position = lockerPosition(banks[slot.bank],slot.column,slot.tier,slot.span);
       const [x,,z] = position;
-      const halfFront=LOCKER.column*slot.span/2+.12;
-      const oppositeFace=banks[slot.bank+1].x-LOCKER.width/2;
-      return {...slot,position,trigger:[x,oppositeFace,z-halfFront,z+halfFront]};
+      const halfFront=LOCKER.column*slot.span/2+.05;
+      return {...slot,position,trigger:[x+.54,x+1.06,z-halfFront,z+halfFront]};
     });
-    const clues = compartments.map(({bank,id,name,span,position:[x,y,z]}) => ({
+    const clues = compartments.map(({id,name,span,position:[x,y,z]}) => ({
       id,name,xyz:[x+.044,y,z],rotationY:Math.PI/2,
-      surface:{width:LOCKER.column*span-.055,height:TIER_HEIGHT-.074},approach:{x:banks[bank].x+1.65,z:z+.22}
+      surface:{width:LOCKER.column*span-.055,height:TIER_HEIGHT-.074},approach:{x:x+.97,z}
     }));
     const [faceX,faceY,faceZ]=compartments[0].position;
-    clues[0].approach={x:faceX+1.53,z:faceZ};
     clues[0].inspectionView={wide:[faceX-.10,faceY-.07,faceZ-.46],compact:[faceX-.12,faceY-.53,faceZ]};
     const obstacles = banks.map(({x}, i) => [
       x - LOCKER.width/2 - .16,
@@ -102,7 +100,7 @@ const SportsComputerInteriors = (() => {
       interior:true, kind, wall:{width,height,z:0,back:depth}, depth, ceilingMinimum:height,
       bounds:{left:-width/2+.27,right:width/2-.27,front:.29,back:depth-.27},
       entrance:doorway, door:[doorway.x,doorway.height/2,.05], lock, layout,
-      doorReveal:sports?{x:4.32,z:2.79}:{x:4.93,z:2.76},
+      doorReveal:sports?{x:4.32,z:2.79}:{x:4.42,z:2.76},
       obstacles, occluders, clues,
       targets,
       start:[startX,1.55,depth-.32], firstView:[sports?-1.03:0,1.27,0],
@@ -321,8 +319,9 @@ const SportsComputerInteriors = (() => {
           compartment.add(flap);
           const panelX=-hinge*doorW/2, doorNumber=numberAt(open.column+open.span-1-offset,open.tier);
           const doorMap=InteriorArtwork.canvasMap(150,228,g=>lockerDoorArt(g,0,0,150,228,doorNumber,enamel.image,true));
-          box(flap,doorW,doorH,.018,panelX,0,0,metal);
-          patchPlane(flap,doorW,doorH,panelX,0,.010,doorMap);
+          const leaf=box(flap,doorW,doorH,.018,panelX,0,0,metal);
+          const frontPanel=patchPlane(flap,doorW,doorH,panelX,0,.010,doorMap);
+          leaf.userData.lockerDoor=frontPanel.userData.lockerDoor=open.id;
           patchPlane(flap,doorW-.024,doorH-.024,panelX,0,-.010,enamel).rotation.y=Math.PI;
           for(const hingeY of [-.22,.22])box(compartment,.019,.067,.020,flap.position.x,hingeY,.012,aluminum);
           flaps.push({flap,hinge});
@@ -364,6 +363,7 @@ const SportsComputerInteriors = (() => {
   }
 
   function passesLocker([left,right,front,back],fromX,fromZ,toX,toZ) {
+    if(fromX===toX&&fromZ===toZ)return false;
     // Test the route segment so a long click move also counts as walking past.
     let enter=0, leave=1;
     for (const [from,to,min,max] of [[fromX,toX,left,right],[fromZ,toZ,front,back]]) {
