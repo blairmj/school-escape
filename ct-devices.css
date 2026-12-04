@@ -90,6 +90,18 @@ dialog[data-panel="ct-device"],dialog[data-panel="ct-clue"]{--panel-width:clamp(
 .rail-gates button{min-width:0;min-height:2.5rem;padding:.24rem .14rem;font:inherit}
 .rail-gates button[aria-pressed=true]{background:#214f76;border-color:#214f76;color:white;font-weight:700}
 .rail-gates button:focus-visible{outline:2px solid #163f63;outline-offset:2px}
+@media (min-width:760px){
+  dialog[data-panel="ct-device"]:has(.rail-results){--panel-width:min(80vw,48rem)}
+  .ct-controls:has(.rail-results){
+    grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
+    column-gap:clamp(.8rem,2.3vw,1.5rem);
+    align-items:center;
+  }
+  .ct-controls:has(.rail-results) .rail-diagram{grid-column:1;grid-row:1 / span 3}
+}
+@media (max-width:759px){
+  .ct-controls:has(.rail-results) .ct-rail{width:min(100%,19rem);max-height:24dvh}
+}
 .pad-log{width:100%;table-layout:fixed;border-collapse:collapse;text-align:center;color:#263e51}
 .pad-log th,.pad-log td{width:50%;padding:.55rem .35rem;border-bottom:1px solid #c9d3da}
 .pad-log th{background:#eef3f6;font-size:.87rem}
