@@ -12,17 +12,25 @@ const REVIEW_ROOMS = [
 const RECOVERY_ROOMS = [{n:502,place:'우리 반 교실',href:'./',kind:'classroom'},...REVIEW_ROOMS];
 const SCHOOL_STORY_KEY = globalThis.SchoolRecords?.storyKey || 'paperhotel.recovery.school.v2';
 const SCHOOL_PREVIOUS_KEY = SCHOOL_STORY_KEY + '.previous';
-const SCHOOL_REVIEW_KEY = 'paperhotel.recovery.review.v1';
+const SCHOOL_REVIEW_KEY = 'paperhotel.recovery.review.v1'+(globalThis.SchoolRecords?.sharedKey?'.'+SchoolRecords.sharedKey:'');
 const SCHOOL_ESCAPE_DURATION = 10*60_000;
 const HINT_COST_SECONDS = 30;
 
 function schoolStartLink() {
-  return globalThis.SchoolRecords?.lesson?'./?lesson=1':'./';
+  return playLink('./');
+}
+
+function playLink(path) {
+  const records=globalThis.SchoolRecords;
+  const parameter=records?.lesson?'lesson=1':records?.sharedKey?'puzzle='+records.sharedKey:'';
+  return parameter?path+(path.includes('?')?'&':'?')+parameter:path;
 }
 
 function recoveryRoomLink(room, story) {
-  const enrolled=story&&globalThis.SchoolRecords?.lesson;
-  return room.href+(enrolled?'?school=1&lesson=1':story?'?school=1':room.kind==='classroom'?'?review=1':'');
+  if(story)return playLink(room.href+'?school=1');
+  const path=room.href+(room.kind==='classroom'?'?review=1':'');
+  const shared=globalThis.SchoolRecords?.sharedKey;
+  return shared?path+(path.includes('?')?'&':'?')+'puzzle='+shared:path;
 }
 
 function roomRestored(book, room) {
@@ -55,9 +63,9 @@ function schoolEscapeTimer(book){
 function beginSchoolAttempt(plan,lessonAttempt=null){
   const startedAt=Date.now();
   const previous=readSchoolBook(SCHOOL_STORY_KEY);
-  const questionSet=SchoolQuestions.draw(previous.questionSet??(schoolEscapeTimer(previous)?0:null));
+  const roomPicks=SchoolQuestions.drawRooms(previous,globalThis.SchoolRecords?.sharedKey);
   return writeSchoolBook(SCHOOL_STORY_KEY,{
-    room:RECOVERY_ROOMS[0].n,visits:{},route:plan,questionSet,startGuideSeen:true,...(lessonAttempt?{lessonAttempt}:{}),
+    room:RECOVERY_ROOMS[0].n,visits:{},route:plan,roomPicks,startGuideSeen:true,...(lessonAttempt?{lessonAttempt}:{}),
     escapeTimer:{startedAt,deadline:startedAt+SCHOOL_ESCAPE_DURATION}
   });
 }

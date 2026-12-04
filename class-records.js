@@ -3,7 +3,11 @@
 globalThis.SchoolRecords=(()=>{
   const endpoint='https://school-escape-student-intake.blair-mj.chatgpt.site/api/student/';
   const contextKey='school.escape.class.context',pendingPrefix='school.escape.submit.';
-  const lesson=new URLSearchParams(location.search).get('lesson')==='1';
+  const params=new URLSearchParams(location.search);
+  const lesson=params.get('lesson')==='1';
+  const requestedKey=params.get('puzzle');
+  const isSharedKey=value=>typeof value==='string'&&/^v1-[a-f0-9]{32}$/.test(value);
+  const linkKey=isSharedKey(requestedKey)?requestedKey:null;
   const volatile=new Map();
   let busy=false,retryTimer=0,delay=1500,storageWarning=false;
   function context(){try{return JSON.parse(sessionStorage.getItem(contextKey))}catch{return null}}
@@ -22,7 +26,8 @@ globalThis.SchoolRecords=(()=>{
     if(!/^[A-HJ-NP-Z2-9]{12}$/.test(code))throw Error('참여 코드 12자리를 확인하세요.');
     if(!Number.isInteger(seat)||seat<1||seat>99)throw Error('출석번호를 1부터 99까지 입력하세요.');
     const {label}=await post('check',{code});
-    try{setContext({code,seat,label,session:crypto.randomUUID()})}catch{throw Error('이 브라우저에서 수업을 저장할 수 없어요. 브라우저 저장소를 허용해 주세요.')}
+    const sharedKey=linkKey&&validCode((location.hash||'').slice(1))===code?linkKey:null;
+    try{setContext({code,seat,label,session:crypto.randomUUID(),sharedKey})}catch{throw Error('이 브라우저에서 수업을 저장할 수 없어요. 브라우저 저장소를 허용해 주세요.')}
   }
   function key(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('')}
   async function reserve(stops){
@@ -106,5 +111,7 @@ globalThis.SchoolRecords=(()=>{
   window.addEventListener('pagehide',flush);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
   const active=context();
-  return {lesson,context,join,reserve,started,event,flush,submitSurvey,storyKey:lesson&&active?'school.escape.lesson.'+active.session:null};
+  const sharedKey=lesson?(isSharedKey(active?.sharedKey)?active.sharedKey:null):linkKey;
+  const storyKey=lesson?(active?'school.escape.lesson.'+active.session:null):(sharedKey?'school.escape.preview.'+sharedKey:null);
+  return {lesson,context,join,reserve,started,event,flush,submitSurvey,sharedKey,storyKey};
 })();

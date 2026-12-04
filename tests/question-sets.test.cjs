@@ -32,12 +32,12 @@ function paintSolution(ct){
   return answer;
 }
 
-test('all 22 sets agree with their clues and every admissible redraw changes all seven solutions',()=>{
+test('saved games from each of the original 22 sets still agree with their clues',()=>{
   const ctx=gameContext(),{bank,ct,puzzles}=vm.runInContext('({bank:SchoolQuestions,ct:CT,puzzles:SCHOOL_PUZZLES})',ctx);
-  const answers=[];
   assert.equal(bank.count,22);
   for(let id=0;id<bank.count;id++){
     const q=vm.runInContext('schoolQuestion=SchoolQuestions.get('+id+')',ctx);
+    assert.equal(bank.forRoom('classroom',undefined,id),q);
     const repair=Array.from({length:16},(_,i)=>i).filter(i=>ct.parity(i));
     assert.deepEqual(repair,[q.error]);
     const dial=q.clock.hour*q.clock.minuteMark;
@@ -64,32 +64,112 @@ test('all 22 sets agree with their clues and every admissible redraw changes all
       }
       assert.equal(book,q.loan);
     }
-    const science=ct.fresh('science'),cup=ct.experiment(science.lower)[2].cup;
     const correct=ct.cards.filter(card=>ct.readCard(card)===q.code);
     assert.deepEqual([...correct],[q.card]);
     for(const [input,output] of ct.padLog.slice(1))assert.equal(ct.readCard(input.replaceAll(' ','')),output.replaceAll(' ',''));
-    answers.push([repair[0],dial,paint.join(),counts.join(),q.loan,cup,q.card]);
   }
-  for(let before=0;before<answers.length;before++){
-    const drawn=new Set(Array.from({length:100},(_,i)=>bank.draw(before,()=>(i+.5)/100)));
-    assert.ok(drawn.size>=2);
-    for(const next of drawn){
-      answers[before].forEach((answer,room)=>assert.notEqual(answers[next][room],answer,'room '+room+' sets '+before+'/'+next));
+});
+
+const rooms=['classroom','music','art','sports','library','science','computer'];
+function solution(ctx,room,q) {
+  ctx.q=q;
+  const {ct,puzzles}=vm.runInContext('schoolQuestion=q; ({ct:CT,puzzles:SCHOOL_PUZZLES})',ctx);
+  switch(room){
+    case 'classroom': {
+      const repair=Array.from({length:16},(_,i)=>i).filter(i=>ct.parity(i));
+      assert.deepEqual(repair,[q.error]);return q.error;
+    }
+    case 'music': {
+      const code=q.clock.hour*q.clock.minuteMark;
+      assert.ok(code>=10&&code<=99);
+      assert.equal(q.score.length,4);
+      assert.ok(q.score.every(({a,b,value})=>a*b===value&&value!==code));
+      return code;
+    }
+    case 'art': {
+      const drops=paintSolution(ct);
+      assert.equal(drops.length,7);assert.ok(ct.artSolved(drops));return drops.join(',');
+    }
+    case 'sports': {
+      let remaining=[...'ABCDEF'];
+      const counts=Array.from(q.pickup,ball=>{
+        const index=remaining.indexOf(ball);assert.ok(index>=0);
+        remaining.splice(index,1);return remaining.length-index;
+      });
+      assert.equal(counts.length,4);assert.ok(counts.some(Boolean));
+      assert.equal(counts.join(''),puzzles.sports.answer.join(''));return counts.join('');
+    }
+    case 'library': {
+      const shelf=ctx.makeLibraryShelf(()=>.5);
+      assert.ok(ctx.validLibraryShelf(shelf)&&shelf.includes(q.loan));return q.loan;
+    }
+    case 'science': return ct.experiment(ct.fresh('science').lower)[2].cup;
+    case 'computer': {
+      assert.deepEqual(Array.from(ct.cards.filter(card=>ct.readCard(card)===q.code)),[q.card]);
+      for(const [input,output] of ct.padLog.slice(1))assert.equal(ct.readCard(input.replaceAll(' ','')),output.replaceAll(' ',''));
+      return q.card;
+    }
+  }
+}
+
+test('each of the seven room draws can change while the other six stay exactly the same',()=>{
+  const ctx=gameContext(),bank=vm.runInContext('SchoolQuestions',ctx);
+  const baseline=bank.drawRooms({},null,()=>.21);
+  assert.deepEqual(Object.keys(baseline),rooms);
+  for(const [index,room] of rooms.entries()){
+    let calls=0;
+    const changed=bank.drawRooms({},null,()=>Math.floor(calls++/2)===index ? 0.83 : 0.21);
+    for(const other of rooms){
+      if(other===room)assert.notEqual(changed[room].variant,baseline[room].variant);
+      else assert.deepEqual(changed[other],baseline[other]);
     }
   }
 });
 
-test('a new attempt draws once, while revisiting a saved game or opening the next room retains its set',()=>{
+test('new individual attempts draw solvable questions and change each previous answer, including after a legacy game',()=>{
+  const ctx=gameContext(),bank=vm.runInContext('SchoolQuestions',ctx),random=bank.randomFrom(12345);
+  let previous={questionSet:7};
+  const combinations=new Set();
+  for(let round=0;round<110;round++){
+    const picks=bank.drawRooms(previous,null,random);
+    combinations.add(rooms.map(room=>picks[room].variant).join('/'));
+    for(const room of rooms){
+      const before=bank.forRoom(room,previous.roomPicks?.[room],previous.questionSet);
+      const after=bank.forRoom(room,picks[room]);
+      assert.notEqual(solution(ctx,room,after),solution(ctx,room,before),room);
+      if(room==='computer')assert.notEqual(after.code,before.code);
+    }
+    previous={roomPicks:picks};
+  }
+  assert.ok(combinations.size>22);
+});
+
+test('one shared link reproduces every room and its hidden details across students and direct previews',()=>{
+  const ctx=gameContext(),bank=vm.runInContext('SchoolQuestions',ctx);
+  const key='v1-'+'b'.repeat(32),picks=bank.drawRooms({},key);
+  const other=bank.drawRooms({},'v1-'+'8'.repeat(32));
+  assert.notDeepEqual(other,picks);
+  assert.deepEqual(bank.drawRooms({roomPicks:other},key,()=>assert.fail('used individual randomness')),picks);
+  for(const room of [...rooms].reverse())assert.deepEqual(bank.sharedRoom(room,key),picks[room]);
+  ctx.q=bank.forRoom('library',picks.library);
+  vm.runInContext('schoolQuestion=q',ctx);
+  assert.deepEqual(ctx.makeLibraryShelf(bank.randomFrom(picks.library.detail)),ctx.makeLibraryShelf(bank.randomFrom(bank.sharedRoom('library',key).detail)));
+  ctx.SchoolRecords={sharedKey:key,lesson:false};
+  assert.equal(ctx.recoveryRoomLink({kind:'music',href:'music.html'},false),'music.html?puzzle='+key);
+  assert.equal(ctx.recoveryRoomLink({kind:'music',href:'music.html'},true),'music.html?school=1&puzzle='+key);
+});
+
+test('a new attempt draws once, while revisiting a saved game or opening the next room retains each room',()=>{
   const ctx=gameContext(),key=vm.runInContext('SCHOOL_STORY_KEY',ctx),plan={path:['classroom','music']};
   ctx.beginSchoolAttempt(plan);
   const first=ctx.readSchoolBook(key);
-  assert.ok(Number.isInteger(first.questionSet));
+  assert.deepEqual(Object.keys(first.roomPicks),rooms);
   first.room=203;first.visits[502]={restoration:{solved:true}};
   ctx.writeSchoolBook(key,first);
-  assert.equal(ctx.readSchoolBook(key).questionSet,first.questionSet);
+  assert.deepEqual(ctx.readSchoolBook(key).roomPicks,first.roomPicks);
   ctx.beginSchoolAttempt(plan,{id:'lesson'});
   const second=ctx.readSchoolBook(key);
-  assert.notEqual(second.questionSet,first.questionSet);
+  for(const room of rooms)assert.notEqual(second.roomPicks[room].variant,first.roomPicks[room].variant);
   assert.deepEqual(Object.keys(second.visits),[]);
   assert.equal(vm.runInContext('SchoolQuestions.get(undefined).id',ctx),0);
 });
@@ -105,5 +185,5 @@ test('a fresh link offers another set or the current attempt, and an ordinary re
   await ctx.enterSchool({freshEntry:true},offer=>{assert.ok(offer);return 'resume'});
   assert.deepEqual(ctx.readSchoolBook(key),first);
   await ctx.enterSchool({freshEntry:true},offer=>{assert.ok(offer);return 'new'});
-  assert.notEqual(ctx.readSchoolBook(key).questionSet,first.questionSet);
+  assert.notDeepEqual(ctx.readSchoolBook(key).roomPicks,first.roomPicks);
 });

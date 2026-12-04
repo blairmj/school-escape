@@ -17,9 +17,9 @@ function storage() {
   };
 }
 
-function openPage(search, sessionStorage, localStorage, fetch) {
+function openPage(search, sessionStorage, localStorage, fetch, hash='') {
   const context = {
-    location: { search }, fetch, crypto: webcrypto,
+    location: { search, hash }, fetch, crypto: webcrypto,
     URLSearchParams, AbortSignal, sessionStorage, localStorage,
     setTimeout() { return 1; },
     document: { addEventListener() {}, getElementById() {}, querySelector() {} },
@@ -28,6 +28,23 @@ function openPage(search, sessionStorage, localStorage, fetch) {
   vm.runInNewContext(source, context);
   return context.SchoolRecords;
 }
+
+test('the teacher link keeps common questions only for the class printed on that link',async()=>{
+  const key='v1-'+'a'.repeat(32),code='ABCDEFGHJKLM';
+  const fetch=async()=>Response.json({label:'연습 학급'});
+  for(const [param,fragment,expected] of [[key,code,key],[key,'BCDEFGHJKLMN',null],['bad',code,null],['',code,null]]){
+    const session=storage(),local=storage();
+    const landing=openPage('?puzzle='+param,session,local,fetch,'#'+fragment);
+    await landing.join(code,5);
+    const enrolled=openPage('?lesson=1',session,local,fetch);
+    assert.equal(enrolled.sharedKey,expected);
+    assert.ok(enrolled.storyKey.startsWith('school.escape.lesson.'));
+    assert.equal(openPage('?lesson=1&puzzle=bad',session,local,fetch).sharedKey,expected);
+    assert.equal(openPage('',session,local,fetch).sharedKey,null);
+  }
+  const preview=openPage('?puzzle='+key,storage(),storage(),()=>assert.fail('preview records'));
+  assert.equal(preview.lesson,false);assert.equal(preview.storyKey,'school.escape.preview.'+key);
+});
 
 test('수업 출발 재시도는 같은 플레이를 쓰고, 다음 도전은 새 플레이를 만든다', async () => {
   const session = storage(), local = storage(), starts = [];

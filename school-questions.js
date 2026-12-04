@@ -1,6 +1,6 @@
 'use strict';
 
-// The order is part of the save format. Set 0 also serves games saved before sets existed.
+// Keep the original 22 boards readable for games already in progress.
 const SchoolQuestions = (() => {
   const originalArt=['#.#.','###.','.##.','###.','####','#.##'];
   const drawerCards=['★●★','●★●','★★●'];
@@ -42,14 +42,109 @@ const SchoolQuestions = (() => {
     return {id,error,lights,clock,score,art,pickup:[...pickup],loan,top,lower,reader,card,code};
   });
   function get(id){return Number.isInteger(id)&&sets[id]?sets[id]:sets[0]}
-  function draw(previousId,random=Math.random){
-    const previous=Number.isInteger(previousId)?get(previousId):null;
-    const pool=previous?sets.filter(s=>s.error!==previous.error&&s.loan!==previous.loan&&
-      s.clock.hour*s.clock.minuteMark!==previous.clock.hour*previous.clock.minuteMark&&
-      (s.top!==previous.top||(s.top==='left'&&s.lower!==previous.lower))&&
-      s.card!==previous.card&&s.code!==previous.code):sets;
-    return pool[Math.floor(random()*pool.length)].id;
+
+  function arrangements(items, length = items.length) {
+    if (length === 0) return [[]];
+    return items.flatMap((item, index) =>
+      arrangements(items.filter((_, i) => i !== index), length - 1).map(tail => [item, ...tail])
+    );
   }
-  return {get,draw,read,drawerCards,count:sets.length};
+  function pick(items, random) { return items[Math.floor(random() * items.length)] }
+  const columns = arrangements([0, 1, 2, 3]);
+  const hands = Array.from({length:12}, (_, i) => i + 1);
+  const clocks = hands.flatMap(hour => hands
+    .filter(mark => mark !== hour && hour * mark >= 10 && hour * mark <= 99 && !(hour === 6 && mark === 12))
+    .map(minuteMark => ({clock:{hour, minuteMark}})));
+
+  // Columns never affect one another. Reordering and reflecting them preserves
+  // the unique seven-drop solution of the approved paint board.
+  const paintings = new Map();
+  for (const order of columns) {
+    for (let flips = 0; flips < 16; flips++) {
+      const art = originalArt.map((_, row) => order.map((col, i) =>
+        originalArt[(flips & (1 << i)) ? originalArt.length - 1 - row : row][col]
+      ).join(''));
+      paintings.set(art.join(''), {art});
+    }
+  }
+  const cardReaders = arrangements([0, 1, 2])
+    .filter(order => order.some((source, i) => source !== i))
+    .flatMap(order => drawerCards.map((card, i) => ({reader:{order, card:i}, card, code:read(card, order)})));
+  const banks = {
+    classroom:Array.from({length:16}, (_, error) => ({error})),
+    music:clocks,
+    art:[...paintings.values()],
+    sports:arrangements([...'ABCDEF'], 4).filter(balls => balls.join('') !== 'FEDC').map(pickup => ({pickup})),
+    library:Array.from({length:18}, (_, i) => ({loan:46 + i})),
+    science:['left', 'right'].flatMap(top => ['left', 'right'].map(lower => ({top, lower}))),
+    computer:cardReaders
+  };
+
+  function differentAnswer(room, a, b) {
+    switch (room) {
+      case 'classroom': return a.error !== b.error;
+      case 'music': return a.clock.hour * a.clock.minuteMark !== b.clock.hour * b.clock.minuteMark;
+      case 'art': return a.art.join('') !== b.art.join('');
+      case 'sports': return a.pickup.join('') !== b.pickup.join('');
+      case 'library': return a.loan !== b.loan;
+      case 'science': return a.top !== b.top || (a.top === 'left' && a.lower !== b.lower);
+      case 'computer': return a.card !== b.card && a.code !== b.code;
+    }
+  }
+  function drawRoom(room, previous, random = Math.random) {
+    const options = banks[room];
+    const eligible = previous ? options.filter(item => differentAnswer(room, item, previous)) : options;
+    const variant = options.indexOf(pick(eligible, random));
+    return {variant, detail:Math.floor(random() * 0x100000000)};
+  }
+  // Shared links use a separate reproducible stream for each named room.
+  // Keep this v1 mapping stable for links that teachers have already shared.
+  function randomFrom(seed) {
+    let state = seed >>> 0;
+    return () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let n = Math.imul(state ^ (state >>> 15), state | 1);
+      n ^= n + Math.imul(n ^ (n >>> 7), n | 61);
+      return ((n ^ (n >>> 14)) >>> 0) / 0x100000000;
+    };
+  }
+  function sharedRandom(key, room) {
+    let hash = 2166136261;
+    for (const ch of key + '/' + room) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619);
+    return randomFrom(hash);
+  }
+  function sharedRoom(room, key) { return drawRoom(room, null, sharedRandom(key, room)) }
+  function forRoom(room, choice, legacyId) {
+    const variant = choice?.variant;
+    if (!Number.isInteger(variant) || !Number.isInteger(choice.detail) ||
+        choice.detail < 0 || choice.detail >= 0x100000000 || !banks[room]?.[variant]) return get(legacyId);
+    const question = {...banks[room][variant]};
+    const random = randomFrom(choice.detail);
+    if (room === 'classroom') {
+      const rows = pick(columns, random), cols = pick(columns, random);
+      const base = ['1100','0110','0011','1001'];
+      question.lights = rows.map((r, y) => cols.map((c, x) =>
+        y * 4 + x === question.error ? 1 - Number(base[r][c]) : base[r][c]
+      ).join(''));
+    } else if (room === 'music') {
+      const answer = question.clock.hour * question.clock.minuteMark;
+      const examples = scoreSets.filter(group => group.every(([a, b]) => a * b !== answer));
+      question.score = pick(examples, random).map(([a, b]) => ({a, b, value:a * b}));
+    }
+    return question;
+  }
+  function drawRooms(previous, sharedKey, random = Math.random) {
+    const choices = {};
+    const hasPrevious = previous.roomPicks || Number.isInteger(previous.questionSet) || previous.escapeTimer;
+    for (const room of Object.keys(banks)) {
+      if (sharedKey) choices[room] = sharedRoom(room, sharedKey);
+      else {
+        const prior = hasPrevious ? forRoom(room, previous.roomPicks?.[room], previous.questionSet) : null;
+        choices[room] = drawRoom(room, prior, random);
+      }
+    }
+    return choices;
+  }
+  return {get, drawRoom, sharedRoom, drawRooms, forRoom, randomFrom, read, drawerCards, count:sets.length};
 })();
 let schoolQuestion=SchoolQuestions.get(0);
