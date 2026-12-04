@@ -80,7 +80,7 @@ const SpecialtyInteriors = (() => {
     library:{
       size:[8.6,7.2,3.14], trim:'#b59365',
       entrance:{x:3.34,width:1.30,height:2.22,moldingColor:'#d6a333'},
-      lock:{id:'bookShelf',center:[numberedFront.x,.61,numberedFront.z-.27],width:1.65,height:.73,depth:.80,inspectFromAnySide:true,showGuide:false,
+      lock:{id:'bookShelf',center:[numberedFront.x,.61,numberedFront.z-.27],width:1.65,height:.73,depth:.80,inspectFromAnySide:true,
         approach:{x:numberedFront.x,z:5.13},
         inspectionView:{wide:[numberedFront.x+.39,.76,numberedFront.z],compact:[numberedFront.x,.53,numberedFront.z]}},
       statusLamp:{xyz:[2.43,1.27,.10]},doorReveal:{x:3.09,z:1.98},
@@ -101,8 +101,8 @@ const SpecialtyInteriors = (() => {
     science:{
       size:[9.1,7.9,3.48], trim:'#2c5a9e',
       entrance:{side:'right',x:-1.82,width:1.34,height:2.30,moldingColor:'#2a5187',opensOut:true},
-      lock:{id:'marbleRail',center:[lab[0].x,1.45,3.98],width:1.27,height:.88,depth:.13,
-        approach:{x:lab[0].x,z:5.64}},
+      lock:{id:'marbleRail',center:[lab[0].x,1.24,3.47],width:1.49,height:1.64,depth:.16,tilt:-1.24,inspectFromAnySide:true,
+        approach:{x:lab[0].x,z:5.55}},
       statusLamp:{xyz:[4.45,1.64,3.22],angle:-quarterTurn},doorReveal:{x:2.12,z:2.13},
       start:[-.15,1.55,7.59],view:[-.075,1.26,1.38],viewAngle:58,
       obstacles:[
@@ -486,23 +486,6 @@ const SpecialtyInteriors = (() => {
   }
 
 
-  function marbleBoard(scene,x,z){
-    const unit=positionGroup(scene,x,.94,z);
-    const base=standard('#294456',.56);
-    rounded(unit,1.31,.06,.38,0,.03,-.065,base,.017);
-    rounded(unit,1.31,.94,.054,0,.55,-.018,base,.025);
-    const texture=new School3D.Texture();texture.colorSpace=School3D.SRGBColorSpace;
-    const canvas=document.createElement('canvas');canvas.width=600;canvas.height=374;
-    texture.image=canvas;texture.needsUpdate=true;
-    patchPlane(unit,1.25,.88,0,.55,.018,texture);
-    let request=0;
-    return (top,lower)=>{
-      const version=++request,img=new Image();
-      img.onload=()=>{if(request!==version)return;canvas.getContext('2d').drawImage(img,0,0,600,374);texture.needsUpdate=true};
-      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(CTDeviceUI.railSvg(top,lower));
-    };
-  }
-
   function activityFinish(art,kind){
     const print=kind==='print';
     return {sample:art.sample,surface(name,w,h,side){
@@ -601,7 +584,6 @@ const SpecialtyInteriors = (() => {
       stool(scene,x,z,stoolYellow,legs);
       shadow(.63,.63,x,z,.006,.57);
     }
-    const mainRail=marbleBoard(scene,lab[0].x,3.96);
     microscope(scene,2.11,.48,enamel,dark,steel);
     const measureGlass=new School3D.MeshPhysicalMaterial({
       color:'#c6e7f2',roughness:.13,clearcoat:.58,transparent:true,opacity:.29,depthWrite:false
@@ -637,7 +619,7 @@ const SpecialtyInteriors = (() => {
     const tiles=new School3D.Mesh(new School3D.PlaneGeometry(7.14,1.40),
       new School3D.MeshStandardMaterial({map:art.surface('tile',7.14,1.40),roughness:.48,envMapIntensity:.55}));
     tiles.position.set(0,1.570,.013);scene.add(tiles);
-    return {setDigits(state){mainRail(state?.top,state?.lower)}};
+    return ScienceRail.build(scene,[table.x,.917,room.lock.center[2]],art.relief('wood'));
   }
 
   function studioFinish(art,name,levels,roughness){

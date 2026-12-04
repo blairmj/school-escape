@@ -25,7 +25,6 @@ dialog[data-panel="ct-device"],dialog[data-panel="ct-clue"]{--panel-width:clamp(
 .ct-mural .ct-drop{display:grid;place-items:center;width:62%;aspect-ratio:1;border:2px solid #344854;border-radius:50% 50% 42% 42%;color:#122632;font-weight:750;line-height:1}
 .ct-mural button:focus-visible{outline:3px solid #195e91;outline-offset:-3px}
 .ct-mural .ct-wall{background:repeating-linear-gradient(135deg,#35434f 0 5px,#414e58 5px 7px)}
-.ct-rail{display:block;width:min(100%,23rem);max-height:35dvh;margin:auto}
 .ct-signal span{border-bottom:5px solid #667582;text-align:center;padding:.22rem .36rem}
 .ct-signal .long{min-width:2.8rem;border-color:#274c69}
 .ct-codebook,.ct-jobs{display:grid;gap:.45rem}
@@ -82,8 +81,6 @@ dialog[data-panel="ct-device"],dialog[data-panel="ct-clue"]{--panel-width:clamp(
 .rail-journal p{margin:.32rem 0}
 .rail-journal p:nth-last-child(-n+2){padding:.15rem 0;border-bottom:1px solid #dbd8ca}
 .rail-submit small{color:#794523;font-size:.8rem;line-height:1.3;word-break:keep-all}
-.rail-diagram{width:100%}
-.rail-diagram [data-rail-gate]{cursor:pointer}
 .rail-results{width:100%;border-collapse:collapse;font-size:.94rem;text-align:center;font-variant-numeric:tabular-nums}
 .rail-results th,.rail-results td{padding:.32rem .45rem;border-bottom:1px solid #cbd9e3}
 .rail-results thead{color:#344e64;background:#edf4f8}
@@ -96,22 +93,45 @@ dialog[data-panel="ct-device"],dialog[data-panel="ct-clue"]{--panel-width:clamp(
 .rail-gates button{min-width:0;min-height:2.5rem;padding:.24rem .14rem;font:inherit}
 .rail-gates button[aria-pressed=true]{background:#214f76;border-color:#214f76;color:white;font-weight:700}
 .rail-gates button:focus-visible{outline:2px solid #163f63;outline-offset:2px}
-@media (min-width:760px){
-  dialog[data-panel="ct-device"]:has(.rail-results){--panel-width:min(80vw,48rem)}
-  .ct-controls:has(.rail-results){
-    grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
-    column-gap:clamp(.8rem,2.3vw,1.5rem);
-    align-items:center;
-  }
-  .ct-controls:has(.rail-results) .rail-diagram{grid-column:1;grid-row:2 / span 3}
+#musicGame.using-rail{
+  display:grid;grid-template-areas:"head head" "rig notes";
+  grid-template-columns:minmax(0,1fr) clamp(18rem,33vw,24rem);
+  grid-template-rows:auto minmax(0,1fr);
 }
-@media (max-width:759px){
-  .ct-controls:has(.rail-results) .ct-rail{width:min(100%,19rem);max-height:20dvh}
-  .ct-controls:has(.rail-results){gap:.32rem}
+.using-rail .room-head{grid-area:head;position:relative;background:#f5f7f8;border-bottom:1px solid #d4dadd}
+.using-rail .review-jump summary{white-space:nowrap;width:max-content}
+.using-rail #roomView{grid-area:rig;position:relative;min-width:0;min-height:0;cursor:default}
+.using-rail #spots,.using-rail .room-foot{display:none}
+#railHandles{grid-area:rig;position:absolute;inset:0;touch-action:manipulation}
+#railHandles button{
+  position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;padding:0;
+  border:0;border-radius:50%;background:transparent;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+#railHandles button:disabled{pointer-events:none}
+#railHandles button:is(:hover,:focus-visible):enabled{outline:2px solid #315c73;outline-offset:1px}
+#railWorkbench{
+  grid-area:notes;min-width:0;overflow:auto;overscroll-behavior:contain;padding:clamp(.65rem,1.5vw,1.15rem);
+  background:#fafbf9;color:#26373b;border-left:1px solid #c9d1d0;
+}
+.rail-heading{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.65rem}
+.rail-heading h1{font-size:1.17rem}
+#railDetails .ct-controls{gap:.65rem}
+#railDetails .rail-results{font-size:clamp(15px,.88rem,22px);line-height:1.32;table-layout:fixed}
+#railDetails .rail-results :is(th,td){padding:.33rem .18rem;white-space:nowrap}
+#railDetails p{margin:0;line-height:1.45;word-break:keep-all}
+#railDetails .ct-feedback:not(:empty){margin-top:.55rem}
+@media(max-width:900px) and (orientation:portrait){
+  #musicGame.using-rail{grid-template-areas:"head" "rig" "notes";grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}
+  #railWorkbench{max-height:49dvh;padding:.45rem .75rem;border-left:0;border-top:1px solid #c9d1d0}
+  .rail-heading{margin-bottom:.3rem}.rail-heading h1{font-size:1.05rem}
+  #railDetails .ct-controls{gap:.32rem}
   .rail-rule{padding:.25rem .44rem;font-size:.85rem;line-height:1.38}
   .rail-results th,.rail-results td{padding:.2rem .28rem}
-  dialog:has(.rail-results) .ct-feedback:not(:empty){margin:.38rem 0 0}
-  dialog:has(.rail-results) .hint{margin-top:.42rem;padding-top:.38rem}
+  #railDetails .hint{margin-top:.42rem;padding-top:.38rem}
+}
+@media(max-height:480px) and (orientation:landscape){
+  #musicGame.using-rail{grid-template-columns:minmax(0,1fr) minmax(16rem,39vw)}
+  #railWorkbench{padding:.45rem .65rem}
 }
 .pad-log{width:100%;table-layout:fixed;border-collapse:collapse;text-align:center;color:#263e51}
 .pad-log th,.pad-log td{width:50%;padding:.55rem .35rem;border-bottom:1px solid #c9d3da}

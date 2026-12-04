@@ -45,7 +45,7 @@ function cameraPath(start,waypoints,clearSegment){
   return points;
 }
 
-async function createMusicWorld({onInspect,onReadyToMove,deviceInstructions,room=paintedRoom,buildRoom=buildPaintedRoom}){
+async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildRoom=buildPaintedRoom}){
   // Each interior supplies the same metre-based limits as its geometry.
   const roomLimits = room.bounds ?? {left:-9.06, right:9.06, front:-7.54, back:4.94};
   const obstacles = [...(room.obstacles ?? [[-3.96,-1.10,-4.96,-1.96],[1.10,3.96,-4.96,-1.96]])];
@@ -137,7 +137,6 @@ async function createMusicWorld({onInspect,onReadyToMove,deviceInstructions,room
   const stopPoints=room.stops;
   const puzzleTarget=room.lock?.id??'lock';
   const devices=targets.filter(target=>target.id===puzzleTarget||target.id==='doorGuide');
-  const guideTargets=devices.filter(target=>target.surface.showGuide!==false);
   // Leave room to stand at wall-mounted controls, including when approaching by floor click or keyboard.
   const wallTargets=[];
   if(room.interior){
@@ -147,20 +146,6 @@ async function createMusicWorld({onInspect,onReadyToMove,deviceInstructions,room
         obstacles.push(area);
         wallTargets.push({target,area});
       }
-    }
-  }
-  let deviceGuide;
-  if(deviceInstructions){
-    deviceGuide=document.createElement('p');
-    deviceGuide.className='device-guide';
-    deviceGuide.id='roomProblem';
-    deviceGuide.hidden=true;
-    deviceGuide.setAttribute('role','status');
-    deviceGuide.textContent=deviceInstructions;
-    spots.append(deviceGuide);
-    for(const {button} of devices){
-      button.setAttribute('aria-describedby',deviceGuide.id);
-      for(const type of ['pointerenter','pointerleave','focus','blur'])button.addEventListener(type,queue);
     }
   }
   let width=1,height=1,yaw=0,pitch=0,openness=0,journey,trail,drag,finale,raf=0,previousTime=0;
@@ -197,12 +182,6 @@ async function createMusicWorld({onInspect,onReadyToMove,deviceInstructions,room
     if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
     wasMoving=moving;
   }
-  function nearDevice(target){
-    const dx=target.point.x-eye.x,dz=target.point.z-eye.z;
-    const distance=Math.hypot(dx,dz);
-    return distance<2.35&&(distance<1||dx*Math.sin(yaw)-dz*Math.cos(yaw)>0)&&
-      model.canInspect?.(target.id)!==false&&!targetOccluded(target);
-  }
   function draw(){
     if(finale){
       if(finale.camera.aspect!==width/height){
@@ -231,7 +210,6 @@ async function createMusicWorld({onInspect,onReadyToMove,deviceInstructions,room
       const behindSurface=!target.inspectFromAnySide&&target.normal.dot(corner.subVectors(eye,target.point))<.025;
       b.hidden=behindSurface||v.z<0||v.z>=1||px<20||px>width-20||py<55||py>height-56||!!journey||
         (openness===1&&devices.includes(target))||model.canInspect?.(target.id)===false||targetOccluded(target);
-      target.px=px;target.py=py;
       if(b.hidden)continue;
       let halfWidth=0,halfHeight=0;
       for(const vertex of target.corners){
@@ -241,12 +219,6 @@ async function createMusicWorld({onInspect,onReadyToMove,deviceInstructions,room
       }
       b.style.width=Math.max(44,2*halfWidth)+'px';b.style.height=Math.max(44,2*halfHeight)+'px';
       b.style.left=px+'px';b.style.top=py+'px';b.classList.toggle('label-left',px>width-95);
-    }
-    if(deviceGuide){
-      const show=guideTargets.some(target=>!target.button.hidden&&(
-        target.button.matches(':hover')||target.button===document.activeElement||
-        (nearDevice(target)&&Math.abs(target.px-width/2)<width*.24&&Math.abs(target.py-height/2)<height*.27)));
-      deviceGuide.hidden=openness>0||!!journey?.door||!!trail?.automatic||!show;
     }
   }
   function queue(){if(!raf)raf=requestAnimationFrame(frame)}
@@ -495,14 +467,15 @@ async function createMusicWorld({onInspect,onReadyToMove,deviceInstructions,room
     if(ordered.length)look(ordered[0].target);
   }
   const clearKeys=()=>{keys.clear();keyVelocity.set(0,0);drag=null;if(!trail?.automatic)trail=null;queue()};
-  function openWorkbench(commit){
+  function openWorkbench(options){
     if(!workbench||workbench.active||!onReadyToMove())return;
     clearKeys();journey=null;roomZoom=targetZoom;zoom=targetZoom=1;
-    workbench.enter({commit,refresh:queue,leave:leaveWorkbench});
+    workbench.enter({...(typeof options==='function'?{commit:options}:options),refresh:queue,leave:leaveWorkbench});
+    resize();
   }
   function leaveWorkbench(){
     if(!workbench?.active)return;
-    workbench.exit();zoom=targetZoom=roomZoom;updateProjection();
+    workbench.exit();zoom=targetZoom=roomZoom;resize();
     canvas.focus({preventScroll:true});queue();
   }
   function startPointer(e,objectId=null){
@@ -528,7 +501,6 @@ async function createMusicWorld({onInspect,onReadyToMove,deviceInstructions,room
     }
     if(objectId){inspectTarget(objectId);return}
     const rect=canvas.getBoundingClientRect();
-    for(const t of targets)if(!t.button.hidden&&Math.hypot(e.clientX-rect.left-t.px,e.clientY-rect.top-t.py)<26){inspectTarget(t.id);return}
     walkToPixel(e.clientX-rect.left,e.clientY-rect.top);
   };
   canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null;queue()};

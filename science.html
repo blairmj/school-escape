@@ -7,8 +7,8 @@
   <title>과학실 | 학교 탈출</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="music.css?v=direct68">
-  <link rel="stylesheet" href="route-ui.css?v=guide69">
-  <link rel="stylesheet" href="ct-devices.css?v=journal74">
+  <link rel="stylesheet" href="route-ui.css?v=apparatus75">
+  <link rel="stylesheet" href="ct-devices.css?v=apparatus75">
   <link rel="stylesheet" href="lesson.css?v=survey1">
 </head>
 <body data-room="science">
@@ -19,6 +19,18 @@
       <nav aria-label="메뉴"><button id="bag" type="button" hidden>찾은 단서</button><button id="map" type="button">안내도</button></nav>
     </header>
     <div id="spots" aria-label="조사할 물건"></div>
+    <div id="railHandles" hidden>
+      <button type="button" data-control="top" aria-label="위 갈림판 방향 바꾸기"></button>
+      <button type="button" data-control="lower" aria-label="아래 갈림판 방향 바꾸기"></button>
+      <button type="button" data-control="release" aria-label="레일의 구슬 출발 버튼"></button>
+    </div>
+    <section id="railWorkbench" aria-labelledby="railTitle" hidden>
+      <div class="rail-heading">
+        <h1 id="railTitle" tabindex="-1">실험대의 구슬 레일</h1>
+        <button type="button" id="leaveRail" aria-label="실험대에서 나오기">닫기</button>
+      </div>
+      <div id="railDetails"></div>
+    </section>
     <footer class="room-foot">
       <div class="movement" aria-label="이동">
         <button id="left" type="button" aria-label="왼쪽 보기">‹</button>
@@ -48,14 +60,15 @@
   <script src="school-questions.js?v=rail73"></script>
   <script src="school-puzzles.js?v=journal74"></script>
   <script src="ct-devices.js?v=journal74"></script>
-  <script src="ct-panels.js?v=journal74"></script>
+  <script src="ct-panels.js?v=apparatus75"></script>
   <script src="music-art.js?v=sets71"></script>
-  <script src="music-world.js?v=sets71"></script>
+  <script src="music-world.js?v=apparatus75"></script>
   <script src="interior-artwork.js?v=webgl50"></script>
   <script src="school-corridor.js?v=sets71"></script>
   <script src="school-interiors.js?v=sets71"></script>
-  <script src="specialty-interiors.js?v=journal74"></script>
+  <script src="specialty-interiors.js?v=apparatus75"></script>
+  <script src="science-rail.js?v=apparatus75"></script>
   <script src="school-room-art.js?v=journal74"></script>
-  <script src="school-room.js?v=journal74"></script>
+  <script src="school-room.js?v=apparatus75"></script>
 </body>
 </html>

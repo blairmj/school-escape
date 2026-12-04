@@ -433,8 +433,6 @@ function devicePanel(kind,title,command){
   const host=byId('deviceSurface');
   CTDeviceUI.open(kind,run.device,host,{
     save,solve,record:logPlay,hasSample:run.found.includes('printSamples'),hasNote:run.found.includes('powerNote'),
-    hasRailLog:run.found.includes('railNote'),
-    spendRailMiss:()=>countdown.spendRailMiss(),
     walkToDevice:id=>{close();world.inspectTarget(id)},
     active:()=>dialog.open&&!countdown.check(),
     update:()=>{
@@ -446,6 +444,15 @@ function devicePanel(kind,title,command){
 function inspectLock(command){
   if(run.solved||!countdown||countdown.check())return;
   if(room.kind==='music'){MusicClock.dial();return}
+  if(room.kind==='science'){
+    world.openWorkbench({mount(host,rig){
+      CTDeviceUI.open('science',run.device,host,{rig,save,solve,record:logPlay,
+        hasRailLog:run.found.includes('railNote'),spendRailMiss:()=>countdown.spendRailMiss(),
+        active:()=>!byId('railWorkbench').hidden&&!countdown.check(),update:()=>world.setDigits(run.device)});
+      if(run.found.includes('railNote'))appendRoomTextHint(host,countdown,puzzle.hint);
+    }});
+    return;
+  }
   if(puzzle.control==='device')devicePanel(room.kind,puzzle.title,command);
   else if(puzzle.control==='pin')sportsPinPanel();
   else shelfPanel();
@@ -531,7 +538,7 @@ function mandatoryDialog(){return ['timeout','welcome','error'].includes(dialog.
 async function loadRoomWorld(){
   if(world)return;
   world=await createMusicWorld({
-    room,buildRoom:buildSchoolRoom,deviceInstructions:puzzle.instructions,
+    room,buildRoom:buildSchoolRoom,
     onReadyToMove:()=>!!countdown&&!dialog.open&&!opening&&!finished&&!countdown.expired,
     onInspect:(id,command)=>{
       if(!countdown||countdown.check())return;
