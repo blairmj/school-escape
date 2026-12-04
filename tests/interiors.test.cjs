@@ -150,7 +150,7 @@ test('the default enclosure preserves the colors of painted textures',()=>{
 
 function timerHarness(){
  let now=1_000_000,expires=0;
- const values=new Map(),events={},labels=[],jobs=[],badges=[];
+ const values=new Map(),events={},labels=[],jobs=[],badges=[],records=[];
  const element=()=>({dataset:{},className:'',innerHTML:'',textContent:'',setAttribute(){},append(){}});
  const timerBadge=()=>{
   const badge=element(),classes=new Set();
@@ -161,13 +161,14 @@ function timerHarness(){
  };
  const context=vm.createContext({
   Date:{now:()=>now},localStorage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)},
+  SchoolRecords:{event:(_book,room,kind)=>records.push([room,kind])},
   document:{createElement:timerBadge,querySelector:selector=>selector==='.hint-confirm[open]'?null:element(),addEventListener:(k,fn)=>events[k]=fn},
   window:{addEventListener:(k,fn)=>events[k]=fn},setInterval:()=>1,clearInterval(){},queueMicrotask:fn=>jobs.push(fn)
  });
  vm.runInContext(fs.readFileSync(path.join(root,'school-questions.js'),'utf8'),context);
  vm.runInContext(fs.readFileSync(path.join(root,'review-rooms.js'),'utf8')+'\nglobalThis.timerFactory=setupSchoolTimer;',context);
  const storyKey=vm.runInContext('SCHOOL_STORY_KEY',context);
- return {advance:ms=>now+=ms,storyKey,
+ return {advance:ms=>now+=ms,storyKey,records,
   startSchool:()=>context.beginSchoolAttempt({path:['classroom'],stops:[],step:0}),
   storyBook:()=>context.readSchoolBook(storyKey),
   load:(solved=false,key,number=203)=>{const timer=context.timerFactory(number,{key,isSolved:()=>solved,onExpire:()=>expires++});while(jobs.length)jobs.shift()();return timer},
@@ -178,6 +179,17 @@ test('deadline survives reload and expiration fires exactly once',()=>{
  const timer=h.load();assert.equal(h.label,'1:00');h.advance(59_999);assert.equal(timer.check(),false);assert.equal(h.label,'0:01');
  h.advance(1);assert.equal(timer.check(),true);assert.equal(h.label,'0:00');assert.equal(h.expires,1);
  timer.check();assert.equal(h.expires,1);assert.equal(timer.stop(),false,'a late answer cannot escape');
+});
+test('a failed science experiment spends 30 seconds once per submission, including a final attempt',()=>{
+ const h=timerHarness();h.startSchool();
+ const timer=h.load(false,h.storyKey,204),start=h.storyBook().escapeTimer.deadline;
+ assert.equal(timer.spendRailMiss(),true);
+ assert.equal(h.storyBook().escapeTimer.deadline,start-30_000);
+ const resumed=h.load(false,h.storyKey,204);assert.equal(h.label,'9:30');
+ h.advance(541_000);assert.equal(resumed.spendRailMiss(),false);
+ assert.equal(h.label,'0:00');assert.equal(h.expires,1);
+ assert.equal(resumed.spendRailMiss(),false);
+ assert.deepEqual(h.records,[['science','wrong'],['science','wrong']]);
 });
 test('a successful escape freezes time and retry starts a new two-minute attempt',()=>{
  const h=timerHarness(),timer=h.load();h.advance(32_000);assert.equal(timer.stop(),true);assert.equal(h.label,'1:28');

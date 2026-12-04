@@ -49,6 +49,17 @@ function schoolClueSvg(id){
 }
 
 async function clueBoardArt(clue){
+  if(clue.placement==='notebook'){
+    const canvas=document.createElement('canvas');canvas.width=420;canvas.height=450;
+    const g=canvas.getContext('2d');
+    g.fillStyle='#efbe59';g.fillRect(0,0,420,450);
+    g.fillStyle='#254c62';g.fillRect(0,0,36,450);
+    g.fillStyle='#fff8e3';g.fillRect(79,104,286,104);
+    g.strokeStyle='#bc924e';g.lineWidth=2;g.strokeRect(84,109,276,94);
+    g.fillStyle='#233c4b';g.font='bold 48px "Malgun Gothic",sans-serif';
+    g.textAlign='center';g.textBaseline='middle';g.fillText('관찰 일지',222,157);
+    return canvas;
+  }
   if(clue.lines){
     const canvas=document.createElement('canvas');
     canvas.width=1024;

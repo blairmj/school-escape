@@ -62,7 +62,7 @@ const SCHOOL_PUZZLES = {
     instructions:'물감 일곱 방울로 견본과 똑같은 무늬를 만들려면 어느 칸에 떨어뜨려야 할까요?',
     hint:'한 방울은 같은 세로줄만 칠해요. 가장자리에서는 두 칸만 칠해지고, 이미 칠한 칸에 겹칠 수도 있어요.'},
   science:{control:'device',revision:6,title:'실험대의 구슬 레일',
-    instructions:'두 구슬이 실험 기록과 같은 순서로 떨어지려면, 위·아래 갈림판을 처음에 어느 쪽으로 맞춰야 할까요?',
+    instructions:'처음에 어느 길을 열어야 두 구슬이 일지에 적힌 컵에 들어갈까요?',
     hint:'첫 번째 컵에서 길을 거슬러 올라가 보세요. 첫 구슬이 지나간 갈림판만 방향을 바꿔 두 번째 길을 따라가세요.'},
   broadcast:{control:'device',revision:4,title:'방송 믹서',
     instructions:'방송 순서가 불빛으로 도착했어요. 세 방송을 어떤 순서로 틀라는 뜻일까요?',

@@ -434,6 +434,7 @@ function devicePanel(kind,title,command){
   CTDeviceUI.open(kind,run.device,host,{
     save,solve,record:logPlay,hasSample:run.found.includes('printSamples'),hasNote:run.found.includes('powerNote'),
     hasRailLog:run.found.includes('railNote'),
+    spendRailMiss:()=>countdown.spendRailMiss(),
     walkToDevice:id=>{close();world.inspectTarget(id)},
     active:()=>dialog.open&&!countdown.check(),
     update:()=>{
@@ -505,13 +506,13 @@ function restart(){
 }
 function beginTimer(){
   if(story)attempt=schoolEscapeTimer(book())?.startedAt;
-  countdown=setupSchoolTimer(room.n,{key:bookKey,isSolved:()=>run.solved,onExpire:()=>{
+  countdown=setupSchoolTimer(room.n,{key:bookKey,isSolved:()=>run.solved,onExpire:reason=>{
     logPlay('timeout');
     world.leaveWorkbench?.();
     world.clearKeys();opening=false;roomHead.inert=true;
     byId('escape').hidden=true;
     placeJumpInDialog();
-    showSchoolTimeout(dialog,story?retrySchool:restart);
+    showSchoolTimeout(dialog,story?retrySchool:restart,reason==='wrong'?'구슬이 도착한 순서가 관찰 일지와 달라 '+RAIL_MISS_SECONDS+'초가 줄었어요.':undefined);
     if(story){
       const progress=book();
       if(!progress.surveyTimeoutRoom&&schoolEscapeTimer(progress)?.startedAt===attempt){

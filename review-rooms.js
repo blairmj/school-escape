@@ -15,6 +15,7 @@ const SCHOOL_PREVIOUS_KEY = SCHOOL_STORY_KEY + '.previous';
 const SCHOOL_REVIEW_KEY = 'paperhotel.recovery.review.v1'+(globalThis.SchoolRecords?.sharedKey?'.'+SchoolRecords.sharedKey:'');
 const SCHOOL_ESCAPE_DURATION = 10*60_000;
 const HINT_COST_SECONDS = 30;
+const RAIL_MISS_SECONDS = 30;
 
 function schoolStartLink() {
   return playLink('./');
@@ -76,7 +77,7 @@ function retrySchool(){
   location.replace(url.href);
 }
 
-function showSchoolTimeout(dialog,retry){
+function showSchoolTimeout(dialog,retry,message){
   dialog.dataset.panel='timeout';
   dialog.removeAttribute('aria-describedby');
   dialog.querySelector('#panelTitle').textContent='시간이 끝났어요.';
@@ -85,7 +86,12 @@ function showSchoolTimeout(dialog,retry){
   const button=document.createElement('button');
   button.type='button';button.className='primary';button.textContent='다시 도전';button.onclick=retry;
   actions.append(button);
-  dialog.querySelector('#panelBody').replaceChildren(actions);
+  const body=dialog.querySelector('#panelBody');
+  body.replaceChildren(actions);
+  if(message){
+    const reason=document.createElement('p');
+    reason.textContent=message;body.prepend(reason);
+  }
   if(!dialog.open)dialog.showModal();
   button.focus();
 }
@@ -206,7 +212,7 @@ function setupSchoolTimer(number,{isSolved=()=>false,onExpire,key='paperhotel.ex
     const seconds=Math.max(0,Math.ceil(remaining/1000));text.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
     badge.dataset.expired=String(expired);badge.classList.toggle('running-low',!stopped&&seconds>0&&seconds<=10);
   }
-  function check(){
+  function check(reason){
     if(replaced)return true;
     if(shared){
       const latest=schoolEscapeTimer(readSchoolBook(key));
@@ -226,7 +232,7 @@ function setupSchoolTimer(number,{isSolved=()=>false,onExpire,key='paperhotel.ex
       if(!shared)save();
       render();
       document.querySelector('.hint-confirm[open]')?.close('cancel');
-      onExpire();
+      onExpire(reason);
     }else{
       render();
     }
@@ -237,17 +243,22 @@ function setupSchoolTimer(number,{isSolved=()=>false,onExpire,key='paperhotel.ex
   window.addEventListener('pageshow',()=>{clearInterval(tick);tick=setInterval(check,200);check()});
   if(!shared)save();
   render();queueMicrotask(check);
+  function spend(seconds,event){
+    if(check()||stopped)return false;
+    const originalDeadline=deadline,originalRemaining=remaining;
+    deadline-=seconds*1000;
+    remaining=Math.max(0,deadline-Date.now());
+    if(!save()){deadline=originalDeadline;remaining=originalRemaining;return false}
+    if(shared){
+      const room=RECOVERY_ROOMS.find(item=>item.n===number);
+      if(room)globalThis.SchoolRecords?.event(readSchoolBook(key),room.kind,event);
+    }
+    return !check(event);
+  }
   return {
     get expired(){return replaced||expired||(!stopped&&Date.now()>=deadline)},check,
-    spendHint(){
-      if(check()||stopped)return false;
-      const originalDeadline=deadline,originalRemaining=remaining;
-      deadline-=HINT_COST_SECONDS*1000;
-      remaining=Math.max(0,deadline-Date.now());
-      if(!save()){deadline=originalDeadline;remaining=originalRemaining;return false}
-      if(shared){const room=RECOVERY_ROOMS.find(item=>item.n===number);if(room)globalThis.SchoolRecords?.event(readSchoolBook(key),room.kind,'hint')}
-      return !check();
-    },
+    spendHint:()=>spend(HINT_COST_SECONDS,'hint'),
+    spendRailMiss:()=>spend(RAIL_MISS_SECONDS,'wrong'),
     stop(complete){
       if(check()||stopped)return false;
       stopped=true;

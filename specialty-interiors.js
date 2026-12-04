@@ -111,8 +111,9 @@ const SpecialtyInteriors = (() => {
         [-3.77,3.77,.22,.99]
       ],
       clues:[
-        {id:'railNote',name:'벽의 실험 기록',xyz:[-.65,1.83,.055],placement:'wall',
-          surface:{width:.98,height:.62},approach:{x:0,z:1.58}}
+        {id:'railNote',name:'구슬 관찰 일지',xyz:[lab[0].x+.42,.969,4.46],placement:'notebook',
+          surface:{width:.42,height:.45,tilt:-quarterTurn},rotationY:-.1,inspectFromAnySide:true,
+          approach:{x:lab[0].x+.40,z:5.60}}
       ],
       build:science
     },
@@ -1099,6 +1100,15 @@ const SpecialtyInteriors = (() => {
     if(clue.placement==='bookmark'){
       const note=box(group,.115,.22,.009,0,-.028,-.008,standard('#f6d881',.85));note.rotation.z=-.10;
       box(group,.071,.012,.009,.005,.033,.001,standard('#528680'));
+      return;
+    }
+    if(clue.placement==='notebook'){
+      const cover=standard('#d89c35',.82);
+      rounded(group,width+.012,.012,height+.012,0,-.046,0,cover,.004);
+      rounded(group,width-.01,.029,height-.012,0,-.026,0,standard('#fff8e4',.88),.005);
+      rounded(group,width+.012,.012,height+.012,0,-.006,0,cover,.004);
+      box(group,.055,.004,.064,width/2+.009,-.021,.084,standard('#b96342'));
+      patchPlane(group,width,height,0,.001,0,imageMap(card)).rotation.x=clue.surface.tilt;
       return;
     }
     if(clue.placement==='paper'){
