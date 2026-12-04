@@ -13,6 +13,7 @@ const ScienceRail=(()=>{
   function buildModel(scene,origin,grain){
     const {standard,rounded,cylinder,rod,patchPlane}=SchoolInterior;
     const base=group(scene,origin);
+    base.userData.inspectId='marbleRail';
     const birch=standard('#dbb080',.7),edge=standard('#aa7446',.72);
     birch.bumpMap=grain;birch.bumpScale=.016;
     const enamel=standard('#256f74',.48,.16),metal=standard('#a9bac0',.35,.48);

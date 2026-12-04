@@ -94,6 +94,8 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     renderer=SchoolWebGL.create(canvas);
   }catch(error){if(room.interior)throw error;renderer=null}
   model=await buildRoom(scene,room);
+  const modelTargets=new Set();
+  scene.traverse(o=>{if(o.userData.inspectId)modelTargets.add(o.userData.inspectId)});
   const workbench=model.workbench;
   if(!renderer){
     if(room.interior)throw new Error('WebGL is required for this interior');
@@ -132,7 +134,8 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
         corners.push(new School3D.Vector3(point.x+dx*cos+localZ*sin,point.y+dy*up-dz*lean,point.z-dx*sin+localZ*cos));
       }
     }
-    return {...o,point,normal,corners,surface,button};
+    const across=new School3D.Vector3(cos,0,-sin),vertical=new School3D.Vector3(sin*lean,up,cos*lean);
+    return {...o,point,normal,across,vertical,corners,surface,button};
   });
   const stopPoints=room.stops;
   const puzzleTarget=room.lock?.id??'lock';
@@ -210,7 +213,8 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
       const v=point.project(view),px=width*(1+v.x)/2,py=height*(1-v.y)/2;
       const b=target.button;
       const behindSurface=!target.inspectFromAnySide&&target.normal.dot(corner.subVectors(view.position,target.point))<.025;
-      b.hidden=behindSurface||v.z<0||v.z>=1||px<20||px>width-20||py<55||py>height-56||!!journey||
+      const atEdge=px<20||px>width-20||py<55||py>height-56;
+      b.hidden=behindSurface||v.z<0||v.z>=1||(atEdge&&!modelTargets.has(target.id))||!!journey||
         (openness===1&&devices.includes(target))||model.canInspect?.(target.id)===false||targetOccluded(target,view.position);
       if(b.hidden)continue;
       let halfWidth=0,halfHeight=0;
@@ -219,6 +223,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
         halfWidth=Math.max(halfWidth,Math.abs(width*(1+corner.x)/2-px));
         halfHeight=Math.max(halfHeight,Math.abs(height*(1-corner.y)/2-py));
       }
+      if(px+halfWidth<0||px-halfWidth>width||py+halfHeight<0||py-halfHeight>height){b.hidden=true;continue}
       b.style.width=Math.max(44,2*halfWidth)+'px';b.style.height=Math.max(44,2*halfHeight)+'px';
       b.style.left=px+'px';b.style.top=py+'px';b.classList.toggle('label-left',px>width-95);
     }
@@ -332,7 +337,12 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     const doorDistance=Math.hypot(x-room.door[0],z-room.door[2]);
     const nearDoor=room.interior&&devices.includes(object)&&doorDistance<1.75;
     const atBench=inspect&&object.id===workbench?.id;
-    const stand=atBench?authored:standingPlace(object,authored,nearDoor);
+    const usual=atBench?authored:standingPlace(object,authored,nearDoor);
+    const [cx,,cz]=object.inspectionView?.compact??object.xyz;
+    const near=Math.hypot(eye.x-cx,eye.z-cz)<=Math.hypot(usual.x-cx,usual.z-cz);
+    const sameSide=object.inspectFromAnySide||object.normal.dot(corner.subVectors(eye,object.point))>.025;
+    const stand=room.interior&&near&&sameSide&&!targetOccluded(object)&&clearSegment(eye,authored)
+      ?{x:eye.x,z:eye.z}:usual;
     if(nearDoor&&doorDistance>0){
       const distance=Math.hypot(stand.x-x,stand.z-z);
       const halfWidth=distance*Math.tan(School3D.MathUtils.degToRad(camera.fov/2))*camera.aspect;
@@ -371,14 +381,37 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     scene.traverseVisible(object=>{if(object.isMesh)meshes.push(object)});
     return raycaster.intersectObjects(meshes,false)[0];
   }
-  function walkToPixel(x,y){
+  function sceneSelection(hit){
+    if(!hit||openness!==0)return null;
+    const data=hit.object.userData;
+    if(data.floorTile)return {id:'tile'+data.floorTile};
+    if(data.command&&model.directCommandTarget)return {id:model.directCommandTarget,command:data.command};
+    for(let part=hit.object;part;part=part.parent){
+      const id=part.userData.inspectId;
+      if(id)return model.canInspect?.(id)===false?null:{id};
+    }
+    // Wall plates and flat illustrated clues use the dimensions of their surface in the room.
+    // Checking the frontmost mesh keeps furniture in front of a clue from activating it.
+    for(const t of targets){
+      if(modelTargets.has(t.id)||t.floorTile||model.canInspect?.(t.id)===false)continue;
+      if(!t.inspectFromAnySide&&t.normal.dot(corner.subVectors(raycaster.ray.origin,t.point))<.025)continue;
+      corner.subVectors(hit.point,t.point);
+      if(Math.abs(corner.dot(t.across))<=t.surface.width/2+.015&&
+         Math.abs(corner.dot(t.vertical))<=t.surface.height/2+.015&&
+         Math.abs(corner.dot(t.normal))<=(t.surface.depth??0)/2+.045&&!targetOccluded(t))return {id:t.id};
+    }
+    return null;
+  }
+  function walkToPixel(x,y,legacyId){
     aimRay(x,y);
     if(!raycaster.ray.intersectBox(roomBox,destination))return;
     // A click on a table, chair or door should stop at the surface the student actually saw.
     const first=firstSceneHit();
     const surface=first&&first.distance<=raycaster.ray.origin.distanceTo(destination)+.005?first:null;
-    if(surface?.object.userData.floorTile){
-      inspectTarget('tile'+surface.object.userData.floorTile);return;
+    const selection=sceneSelection(surface);
+    if(selection){inspectTarget(selection.id,selection.command);return}
+    if(!room.interior&&legacyId){
+      inspectTarget(legacyId);return;
     }
     if(viewingFloor){leaveFloor();return}
     const lockerId=surface?.object.userData.lockerDoor;
@@ -406,6 +439,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     const dx=eye.x-hitX,dz=eye.z-hitZ,distance=Math.hypot(dx,dz);
     const face=floor?null:[hitX,hitY,hitZ];
     const standBack=1.55;
+    if(face&&distance<=standBack){look(face);return}
     if(face&&surface?.face){
       surfaceNormal.copy(surface.face.normal).applyNormalMatrix(normalMatrix.getNormalMatrix(surface.object.matrixWorld));
       // A sideways click on a wall or cabinet should still land in front of its face.
@@ -525,15 +559,31 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     if(!drag||drag.pointerId!==e.pointerId)return;
     const {objectId}=drag,tapped=!drag.moved;drag=null;
     if(!tapped||!onReadyToMove()){queue();return}
-    if(model.directCommandTarget&&openness===0){
-      const command=commandAt(e.clientX,e.clientY);
-      if(command){inspectTarget(model.directCommandTarget,command);return}
-    }
-    // Perspective turns a floor tile into a trapezoid. Its bounding rectangle is only for keyboard focus.
-    if(objectId&&!targets.find(t=>t.id===objectId)?.floorTile){inspectTarget(objectId);return}
     const rect=canvas.getBoundingClientRect();
-    walkToPixel(e.clientX-rect.left,e.clientY-rect.top);
+    walkToPixel(e.clientX-rect.left,e.clientY-rect.top,objectId);
   };
+  if(room.interior){
+    spots.classList.add('scene-picking');
+    let label=null,pending=0;
+    function highlight(target){
+      if(label===target)return;
+      label?.classList.remove('pointed');label=target;label?.classList.add('pointed');
+    }
+    function clearHover(){cancelAnimationFrame(pending);highlight(null)}
+    spots.addEventListener('pointermove',e=>{
+      if(drag||e.pointerType==='touch'||!e.target.closest('.spot')||!onReadyToMove()){
+        clearHover();return;
+      }
+      cancelAnimationFrame(pending);
+      const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+      pending=requestAnimationFrame(()=>{
+        aimRay(x,y);
+        const choice=sceneSelection(firstSceneHit());
+        highlight(choice?targets.find(t=>t.id===choice.id)?.button:null);
+      });
+    });
+    spots.addEventListener('pointerleave',clearHover);
+  }
   canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null;queue()};
   function wheelZoom(e){
     const mode=e.deltaMode;

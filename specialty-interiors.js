@@ -384,7 +384,9 @@ const SpecialtyInteriors = (() => {
     cushion.bumpMap=art.relief('cloth');cushion.bumpScale=.016;
     const cover=bookBinding();
     for(const section of libraryWallCases)shelves(scene,section,wood,gold,cover);
-    const shelfDevice=curvedShelves(scene,wood,gold,cover);
+    const shelf=positionGroup(scene,0,0,0);
+    shelf.userData.inspectId='bookShelf';
+    const shelfDevice=curvedShelves(shelf,wood,gold,cover);
     shadow(1.94,3.14,bookArc.x+.31,bookArc.z+.38,.005,.61);
     shadow(.99,6.78,-3.77,3.62,.005,.48);
 
@@ -1079,6 +1081,7 @@ const SpecialtyInteriors = (() => {
   function addCard(scene,clue,card){
     if(clue.placement==='instrument')return;
     const {width,height}=clue.surface,group=positionGroup(scene,...clue.xyz,clue.rotationY??0);
+    group.userData.inspectId=clue.id;
     if(clue.placement==='bookmark'){
       const note=box(group,.115,.22,.009,0,-.028,-.008,standard('#f6d881',.85));note.rotation.z=-.10;
       box(group,.071,.012,.009,.005,.033,.001,standard('#528680'));

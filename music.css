@@ -140,6 +140,9 @@ dialog p{font-size:1rem;line-height:1.5;margin:.375rem 0 .75rem;word-break:keep-
 .spot::before{display:none}
 .spot span,.spot[data-object=lock] span{opacity:0}
 .spot:hover span,.spot:focus-visible span{display:block;opacity:1}
+.scene-picking .spot:hover:not(.pointed):not(:focus-visible) span{opacity:0}
+.scene-picking .spot:not(.pointed){cursor:grab}
+.scene-picking .spot.pointed span{display:block;opacity:1}
 
 .room-head{gap:10px;align-items:flex-start}
 .room-location{display:flex;align-items:center;flex-wrap:wrap;gap:.375rem;min-width:0;pointer-events:auto}

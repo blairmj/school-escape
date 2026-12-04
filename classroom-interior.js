@@ -198,6 +198,7 @@ const ClassroomInterior=(()=>{
 
   function deskEnvelope(scene){
     const packet=new School3D.Group(),[x,y,z]=envelope.xyz;
+    packet.userData.inspectId=envelope.id;
     packet.position.set(x,y,z);packet.rotation.y=-.12;scene.add(packet);
     const {width:w,height:h}=envelope.surface;
     box(packet,w,.011,h,0,-.006,0,standard('#a28554',.9));
