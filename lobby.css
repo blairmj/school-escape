@@ -9,6 +9,27 @@
 .light-route .origin{border-radius:50%;background:#1769be;color:white;width:1.85em;height:1.85em;text-align:center;font:bold 1.12em/1.85 Arial}
 .light-route.yellow .origin{border-radius:.22em;background:#e9a925;color:#2b2a1b}
 .light-route.legend{min-height:1.4em;border-bottom:1px solid #e3cb89;color:#515668}
+#floorRoutes{
+  position:absolute;top:100%;left:50%;transform:translateX(-50%);
+  width:min(17rem,calc(100% - var(--edge-left) - var(--edge-right)));
+  pointer-events:none;user-select:none;
+}
+#musicGame:has(dialog[open],.review-jump[open]) #floorRoutes{visibility:hidden}
+#floorRoutes .route-sheet{
+  margin:0;padding:.2em .55em .28em;border:1px solid #b9af99;border-radius:.48em;
+  background:#fffdf6;box-shadow:0 2px 6px #30334629;font:600 clamp(15px,2.2vmin,24px)/1.2 system-ui,sans-serif;
+}
+#floorRoutes .light-route{font-size:1em;min-height:1.95em}
+#floorRoutes .legend{border-color:#ddd5c5;min-height:1.35em}
+#floorRoutes .legend span{font-size:.78em;white-space:nowrap}
+#floorRoutes .light-route strong{font-size:.9em}
+#floorRoutes .blue{color:#12558e}
+#floorRoutes .yellow{color:#805000}
+#floorRoutes .origin{width:1.55em;height:1.55em;font-size:1em;line-height:1.55}
+#floorRoutes .arrow{width:100%;text-align:center;font-size:1.6em;-webkit-text-stroke:.7px currentColor}
+#floorRoutes .current-beat{border-radius:.18em;background:#ffe4a2;color:#2c3041;outline:2px solid #bb7425}
+.spot[data-object^="tile"]{-webkit-tap-highlight-color:transparent}
+.spot[data-object^="tile"] span{display:none}
 .floor-note{font-size:clamp(.96rem,2.2vw,1.15rem);line-height:1.5}
 #musicGame .review-jump summary{white-space:nowrap}
 .room-head .school{border-left-color:#f68335}
@@ -16,3 +37,25 @@
 .finale-status{background:#fffaf1f5;color:#303346;border-color:#e4b265}
 #inspect[data-panel="floor-sign"] .primary{background:#ffbd49;border-color:#c8892a;color:#2c3041}
 @media(max-width:600px){#lobbyControls{left:.5rem;bottom:calc(env(safe-area-inset-bottom) + 3.9rem)}#floorFeedback{bottom:calc(env(safe-area-inset-bottom) + 7rem)}}
+@media(orientation:landscape) and (max-height:650px),(min-aspect-ratio:12/5){
+  #musicGame:has(#floorRoutes:not([hidden])){
+    --route-rail:clamp(12.25rem,27vw,15rem);
+    background:#fff6df;
+  }
+  #musicGame:has(#floorRoutes:not([hidden])) :is(#roomView,#spots){
+    left:var(--route-rail);width:calc(100% - var(--route-rail));
+  }
+  #floorRoutes{
+    left:var(--edge-left);transform:none;
+    width:calc(var(--route-rail) - 2 * var(--edge-left));
+  }
+  #floorRoutes .route-sheet{font-size:14px}
+  #floorRoutes .arrow{font-size:1.3em}
+  #musicGame:has(#floorRoutes:not([hidden])) #floorFeedback{
+    left:var(--edge-left);bottom:calc(var(--edge-bottom) + 3.1rem);
+    width:calc(var(--route-rail) - 2 * var(--edge-left));max-width:none;
+    padding:.35rem .45rem;transform:none;font-size:clamp(13px,3.8vh,16px);
+  }
+  #musicGame:has(#floorRoutes:not([hidden])) #lobbyControls{left:var(--edge-left);bottom:var(--edge-bottom)}
+  #musicGame:has(#floorRoutes:not([hidden])) .room-foot{left:var(--route-rail)}
+}

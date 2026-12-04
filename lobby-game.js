@@ -28,14 +28,27 @@ const LobbyGame=(()=>{
     });
     return row;
   }
-  function showRoutes(colors){
+  function foundColors(){
+    return ['blue','yellow'].filter(color=>run.found.includes(color+'Route'));
+  }
+  function routeSheet(colors){
     const head=document.createElement('div');head.className='light-route legend';
-    for(const mark of ['','출발','1','2','3','4','5']){
+    head.setAttribute('aria-hidden','true');
+    for(const mark of ['차례','출발','1','2','3','4','5']){
       const cell=document.createElement('span');cell.textContent=mark;head.append(cell);
     }
     const rows=document.createElement('div');rows.className='route-sheet';rows.append(head);
     for(const color of colors)rows.append(strip(color));
-    content.append(rows);
+    return rows;
+  }
+  function updateFloorRoutes(){
+    const guide=byId('floorRoutes'),colors=foundColors();
+    guide.hidden=!colors.length;
+    guide.replaceChildren();
+    if(colors.length)guide.append(routeSheet(colors));
+  }
+  function showRoutes(colors){
+    content.append(routeSheet(colors));
     const note=document.createElement('p');note.className='floor-note';
     note.textContent='정문을 보고 읽으세요. 마지막 화살표에서 멈춰요.';content.append(note);
   }
@@ -47,6 +60,7 @@ const LobbyGame=(()=>{
   }
   function clue(id){
     const color=id==='blueRoute'?'blue':'yellow';
+    updateFloorRoutes();
     modal(LobbyFloor.names[color]+' 길 안내판','','floor-sign');showRoutes([color]);
     const buttons=actions();
     if(ready())action(buttons,'두 길 나란히 보기',notebook);
@@ -54,7 +68,7 @@ const LobbyGame=(()=>{
   }
   function notebook(){
     modal('찾은 불빛의 길','','floor-sign');
-    showRoutes(['blue','yellow'].filter(c=>run.found.includes(c+'Route')));
+    showRoutes(foundColors());
     action(actions(),'발판으로 가기',goToFloor,true);
   }
   function panel(){
@@ -70,9 +84,14 @@ const LobbyGame=(()=>{
     byId('lobbyControls').hidden=true;movement.hidden=true;
     say('두 불빛이 출발해요.',true);
     const {blue,yellow}=schoolQuestion;
+    const guide=byId('floorRoutes');
     world.viewFloor(()=>{
       function show(i){
         const together=blue[i]===yellow[i];
+        for(const row of guide.querySelectorAll('.light-route')){
+          if(i>0)row.children[i].classList.remove('current-beat');
+          row.children[i+1].classList.add('current-beat');
+        }
         world.setDigits(run.device,{frame:{blue:blue[i],yellow:yellow[i]}});
         if(together)sound(blue[i]);
         const message=i===0?'두 불빛이 출발해요.':together
@@ -81,7 +100,7 @@ const LobbyGame=(()=>{
         say(message,true);
         setTimeout(()=>{
           if(i+1<blue.length)show(i+1);
-          else{byId('floorFeedback').hidden=true;openDoor()}
+          else{guide.hidden=true;byId('floorFeedback').hidden=true;openDoor()}
         },together?1050:720);
       }
       show(0);
@@ -105,6 +124,7 @@ const LobbyGame=(()=>{
     say('두 번호의 순서가 맞지 않아요. 두 불이 같은 차례에 만났는지 다시 살펴보세요.');
   }
   function start(){
+    updateFloorRoutes();
     const controls=byId('lobbyControls');controls.hidden=false;
     byId('floorView').onclick=()=>{
       if(!dialog.open&&!opening&&!countdown.check()){
