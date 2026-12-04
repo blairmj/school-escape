@@ -2,7 +2,7 @@
 
 [학생용 게임 열기](https://blairmj.github.io/school-escape/)
 
-하교 종이 울렸는데 교실 문이 잠겼습니다. 우리 반 교실에서 출발해 일곱 교실의 퍼즐을 풀고, 컴퓨터실에서 학교 출입문을 열면 하교에 성공합니다. 초등학교 5학년 실과 수업을 염두에 두고 만든 1인용 웹 방탈출 게임입니다.
+하교 종이 울렸는데 교실 문이 잠겼습니다. 우리 반 교실에서 출발해 여섯 교실의 퍼즐을 풀고, 마지막 로비에서 불빛 발판을 밟아 정문을 열면 하교에 성공합니다. 초등학교 5학년 실과 수업을 염두에 두고 만든 1인용 웹 방탈출 게임입니다.
 
 ## 학생용 게임
 
@@ -10,7 +10,7 @@
 2. 가고 싶은 곳의 바닥을 누르고, 방향을 바꿀 때는 화면을 끕니다. 문 옆 출입 패드를 클릭하거나 탭하면 그 방의 문제를 읽을 수 있습니다. 단서나 실험 도구를 누르면 그 물건을 가까이에서 살펴봅니다.
 3. 퍼즐을 풀면 문이 열리고 다음 교실로 넘어갑니다. **힌트 보기**를 누른 뒤 확인하면 남은 시간에서 30초가 줄어듭니다. 마지막 10초에는 타이머가 빨갛게 깜빡입니다.
 
-**교실 순서**　우리 반 교실 → 음악실 → 미술실 → 체육 준비실 → 도서실 → 과학실 → 컴퓨터실
+**교실 순서**　우리 반 교실 → 음악실 → 미술실 → 체육 준비실 → 도서실 → 과학실 → 학교 로비
 
 살펴본 쪽지는 **찾은 단서**에서 다시 읽을 수 있습니다. 키보드에서는 W·A·S·D로 걷고 방향키로 주위를 둘러봅니다. 마우스 휠이나 Ctrl과 +/−로 확대·축소하고 Ctrl과 0으로 원래 배율로 돌아갑니다.
 
@@ -39,17 +39,17 @@
 | 체육 준비실 | 회수표대로 공을 뺍니다. 매번 자리를 옮긴 나머지 공의 수가 기록되면 그 네 수를 순서대로 입력합니다. | 다음 공을 빼면 어떤 공들이 움직일까요? |
 | 도서실 | 책 사이에 꽂힌 대출 쪽지를 읽고, 번호순으로 꽂힌 일곱 권에서 세 번 안에 목표 책을 찾습니다. | 방금 펼친 책 덕분에 더 펼쳐 보지 않아도 되는 책은 어느 쪽에 있나요? |
 | 과학실 | 실험대의 노란 관찰 일지를 읽고 레일의 두 갈림판을 맞춥니다. 구슬은 금속 레일을 따라 컵에 떨어지고, 지나간 갈림판만 돌아갑니다. 두 구슬의 도착 순서가 일지와 같으면 문이 열리고, 틀리면 한 번에 30초가 줄어듭니다. | 첫 구슬이 오른쪽 컵에 떨어졌다면 어느 갈림판이 돌아갔을까요? 두 번째 기록으로 또 무엇을 알 수 있나요? |
-| 컴퓨터실 | 맨 뒤 왼쪽 사진부 컴퓨터에서 사진 다섯 장을 찾습니다. 문 옆 제어판에서 사진 양 끝의 물건을 맞춰 우리 반부터 현관까지 복도를 완성합니다. | 지금 사진에 붙일 수 있는 조각이 두 장이라면, 남은 사진으로 어느 쪽을 고를 수 있을까요? |
+| 학교 로비 | 정문 양옆에서 파란불과 노란불의 화살표를 찾습니다. 두 불이 동시에 한 칸씩 움직일 때 만나는 발판 두 개를 순서대로 밟으면, 실제 바닥에서 두 경로가 재생되고 정문이 열립니다. | 두 불이 모두 들른 발판이라도 만났다고 할 수 없는 때는 언제일까요? |
 
 </details>
 
-컴퓨터실은 영국 비버챌린지의 2024년 10~12세 문제 *Online class*에서, 여러 화면에 흩어진 시각 단서로 실제 순서를 복원하는 아이디어를 가져왔습니다. 게임의 복도 그림과 배치는 새로 만들었습니다. 같은 물건이 두 번 등장해 학생은 한 경계에서 세운 가설을 이웃 사진으로 검증해야 합니다. [UK Bebras 공식 문제 소개](https://www.bebras.uk/index.php?action=content&id=121)
+로비 퍼즐은 2018년 영국 비버챌린지 10~12세 문제 *Park walk*에서 두 이동 경로를 같은 시점끼리 비교하는 아이디어를 가져왔습니다. 게임에서는 여섯 발판 위의 불빛이 되어, 다섯 번 이동하는 동안 어느 두 발판에서 만났는지 추리합니다. [Raspberry Pi Foundation의 원문과 풀이](https://www.raspberrypi.org/blog/join-the-uk-bebras-challenge-2026/)
 
 ## 한 교실만 미리 볼 때
 
 게임 왼쪽 위의 **교실 미리보기**에서 방을 고를 수 있습니다. 미리보기는 한 방에 2분이며 학생용 10분 도전과 별도로 저장됩니다.
 
-[우리 반 교실](https://blairmj.github.io/school-escape/classroom.html?review=1) · [음악실](https://blairmj.github.io/school-escape/music.html) · [미술실](https://blairmj.github.io/school-escape/art.html) · [체육 준비실](https://blairmj.github.io/school-escape/sports.html) · [도서실](https://blairmj.github.io/school-escape/library.html) · [과학실](https://blairmj.github.io/school-escape/science.html) · [컴퓨터실](https://blairmj.github.io/school-escape/computer.html)
+[우리 반 교실](https://blairmj.github.io/school-escape/classroom.html?review=1) · [음악실](https://blairmj.github.io/school-escape/music.html) · [미술실](https://blairmj.github.io/school-escape/art.html) · [체육 준비실](https://blairmj.github.io/school-escape/sports.html) · [도서실](https://blairmj.github.io/school-escape/library.html) · [과학실](https://blairmj.github.io/school-escape/science.html) · [학교 로비](https://blairmj.github.io/school-escape/lobby.html)
 
 ## 로컬 실행과 배포
 

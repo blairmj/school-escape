@@ -1,6 +1,7 @@
 'use strict';
 
 function roomInterior(kind){
+  if(kind==='lobby')return LobbyFloor;
   if(kind==='classroom')return ClassroomInterior;
   if(['art','music'].includes(kind))return SchoolInterior;
   if(['sports','computer'].includes(kind))return SportsComputerInteriors;

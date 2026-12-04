@@ -68,37 +68,28 @@ test('saved games from each of the original 22 sets still agree with their clues
   }
 });
 
-const rooms=['classroom','music','art','sports','library','science','computer'];
-test('every hallway has a tempting branch and exactly one complete photograph from the classroom to the entrance',()=>{
+const rooms=['classroom','music','art','sports','library','science','lobby'];
+test('every floor route has five adjacent moves, exactly two distinct meetings and an asynchronous crossing',()=>{
   const ctx=gameContext(),bank=vm.runInContext('SchoolQuestions',ctx);
-  const ct=vm.runInContext('CT',ctx),patterns=new Set();
-  let checked=0;
+  const answers=new Set();
   for(let variant=0;;variant++){
-    const q=bank.forRoom('computer',{variant,detail:variant});
+    const q=bank.forRoom('lobby',{variant,detail:variant});
     if(q.id!==undefined)break;
-    ctx.current=q;vm.runInContext('schoolQuestion=current',ctx);
-    const solutions=[];
-    function traverse(path,edge){
-      if(path.length===q.photos.length){
-        if(edge==='exit')solutions.push(path);
-        assert.equal(ct.photoBreak(path)===-1,edge==='exit');
-        return;
+    for(const path of [q.blue,q.yellow]){
+      assert.equal(path.length,6);
+      for(let i=0;i<path.length;i++){
+        const n=path[i]-1;assert.ok(n>=0&&n<6);
+        if(i){const last=path[i-1]-1;assert.equal(Math.abs(n%3-last%3)+Math.abs((n/3|0)-(last/3|0)),1)}
       }
-      q.photos.forEach((p,id)=>{
-        if(!path.includes(id)&&p.left===edge)traverse([...path,id],p.right);
-      });
     }
-    traverse([],'classroom');
-    assert.deepEqual(solutions,[Array.from(q.photoOrder)]);
-    assert.ok(q.photos.some((p,i)=>q.photos.some((other,j)=>j!==i&&p.left===other.left)));
-    for(let i=1;i<5;i++){
-      const swapped=Array.from(q.photoOrder);
-      [swapped[i],swapped[i-1]]=[swapped[i-1],swapped[i]];
-      assert.ok(ct.photoBreak(swapped)>=0);
-    }
-    patterns.add(q.pattern);checked++;
+    assert.notEqual(q.blue[0],q.yellow[0]);
+    const simultaneous=Array.from(q.blue).filter((n,i)=>i&&n===q.yellow[i]);
+    assert.equal(simultaneous.length,2);assert.equal(new Set(simultaneous).size,2);
+    assert.deepEqual(simultaneous,Array.from(q.meetings));
+    assert.ok(q.blue.some(n=>q.yellow.includes(n)&&!simultaneous.includes(n)));
+    answers.add(simultaneous.join(''));
   }
-  assert.equal(patterns.size,3);assert.ok(checked>100);
+  assert.ok(answers.size>=8);
 });
 function solution(ctx,room,q) {
   ctx.q=q;
@@ -133,10 +124,7 @@ function solution(ctx,room,q) {
       assert.ok(ctx.validLibraryShelf(shelf)&&shelf.includes(q.loan));return q.loan;
     }
     case 'science': return ct.recordedCups().join(',');
-    case 'computer': {
-      assert.equal(ct.photoBreak(q.photoOrder),-1);
-      return q.photoOrder.join('');
-    }
+    case 'lobby': return q.meetings.join('');
   }
 }
 
@@ -165,7 +153,6 @@ test('new individual attempts draw solvable questions and change each previous a
       const before=bank.forRoom(room,previous.roomPicks?.[room],previous.questionSet);
       const after=bank.forRoom(room,picks[room]);
       assert.notEqual(solution(ctx,room,after),solution(ctx,room,before),room);
-      if(room==='computer')assert.notEqual(after.pattern,before.pattern);
     }
     previous={roomPicks:picks};
   }

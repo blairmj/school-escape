@@ -23,12 +23,14 @@ function showStudentSurvey() {
   }
 
   const plan = schoolRoute(progress);
-  const computer = RECOVERY_ROOMS.find(room => room.kind === 'computer');
-  const completed = timer?.stopped && roomRestored(progress, computer);
+  const last = RECOVERY_ROOMS.at(-1);
+  const completed = timer?.stopped && roomRestored(progress, last);
   const timedOut = timer && !timer.stopped && timer.deadline <= Date.now() && progress.surveyTimeoutRoom;
   const validLesson = !lesson || (SchoolRecords.storyKey && progress.lessonAttempt);
   const formerRooms = [{kind:'broadcast',place:'방송실',n:206},{kind:'print',place:'인쇄실',n:210},{kind:'council',place:'학생회실',n:211}];
-  const surveyRooms = plan ? RECOVERY_ROOMS : [...RECOVERY_ROOMS, ...formerRooms];
+  const oldFinish=progress.route?.path?.at(-1)==='computer'&&progress.visits[last.n]?.restoration?.revision!==8;
+  const finalRoom=oldFinish?{...last,kind:'computer',place:'컴퓨터실'}:last;
+  const surveyRooms = [...RECOVERY_ROOMS.slice(0,-1),finalRoom,...(plan?[]:formerRooms)];
   const stops = plan?.stops ?? progress.route?.stops;
   const eligible = Array.isArray(stops) && validLesson && (completed || timedOut);
   const destination = schoolRoomToPlay(progress, plan);
@@ -40,7 +42,7 @@ function showStudentSurvey() {
   }
 
   back.textContent = previous ? '게임으로 돌아가기' : timedOut ? '다시 도전하기' : '결과로 돌아가기';
-  const visited = ['classroom', ...new Set(stops), 'computer']
+  const visited = ['classroom', ...new Set(stops), finalRoom.kind]
     .map(id => surveyRooms.find(room => room.kind === id))
     .filter(room => room && (roomRestored(progress, room) || room.kind === timedOut));
   const saved = progress.survey;

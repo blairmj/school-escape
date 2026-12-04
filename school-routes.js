@@ -9,7 +9,8 @@ function schoolRoute(book){
   const route=book.route;
   if(route?.version!==2||!Array.isArray(route.path)||!Array.isArray(route.stops))return null;
   const fixed=fixedSchoolRoute();
-  if(route.path.length!==fixed.path.length||!fixed.path.every((kind,i)=>route.path[i]===kind)||
+  const path=route.path.map(kind=>kind==='computer'?'lobby':kind);
+  if(path.length!==fixed.path.length||!fixed.path.every((kind,i)=>path[i]===kind)||
     route.stops.length!==fixed.stops.length||!fixed.stops.every((kind,i)=>route.stops[i]===kind))return null;
   return {...fixed,step:Math.max(0,Math.min(fixed.path.length-1,Number.isInteger(route.step)?route.step:0))};
 }

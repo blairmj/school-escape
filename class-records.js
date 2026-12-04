@@ -33,12 +33,12 @@ globalThis.SchoolRecords=(()=>{
   async function reserve(stops){
     if(!lesson)return null;
     const c=context();if(!c)throw Error('학급 참여 링크에서 출석번호를 입력하세요.');
-    const signature=stops.join(',');
+    const finish='lobby',signature=[...stops,finish].join(',');
     if(!c.pending||c.pending.route!==signature){
       c.pending={id:crypto.randomUUID(),key:key(),route:signature};setContext(c);
     }
     const {id,key:proof}=c.pending;
-    await post('start',{id,key:proof,code:c.code,seat:c.seat,stops});return {id,key:proof};
+    await post('start',{id,key:proof,code:c.code,seat:c.seat,stops,finish});return {id,key:proof};
   }
   function started(){const c=context();if(c?.pending){delete c.pending;setContext(c)}}
   function savedEntries(){

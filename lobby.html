@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6f7">
+  <title>학교 로비 | 학교 탈출</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="music.css?v=hallway76">
+  <link rel="stylesheet" href="route-ui.css?v=apparatus75">
+  <link rel="stylesheet" href="lobby.css?v=lobby77">
+  <link rel="stylesheet" href="ct-devices.css?v=hallway76">
+  <link rel="stylesheet" href="lesson.css?v=survey1">
+</head>
+<body data-room="lobby">
+  <main id="musicGame" aria-label="학교 탈출 1층 학교 로비">
+    <canvas id="roomView" tabindex="0" aria-label="학교 로비 내부. 바닥을 눌러 이동하고 화면을 끌어 둘러보세요."></canvas>
+    <header class="room-head">
+      <strong class="school"><span>1F</span>학교 로비</strong>
+      <nav aria-label="메뉴"><button id="bag" type="button" hidden>찾은 단서</button><button id="map" type="button">안내도</button></nav>
+    </header>
+    <div id="spots" aria-label="조사할 물건"></div>
+    <div id="lobbyControls" hidden><button id="floorView" type="button">발판 전체 보기</button></div>
+    <div id="floorFeedback" role="status" hidden></div>
+    <footer class="room-foot">
+      <div class="movement" aria-label="이동">
+        <button id="left" type="button" aria-label="왼쪽 보기">‹</button>
+        <button id="walk" type="button" aria-label="한 걸음 앞으로">↑</button>
+        <button id="stepBack" type="button" aria-label="한 걸음 뒤로">↓</button>
+        <button id="right" type="button" aria-label="오른쪽 보기">›</button>
+      </div>
+    </footer>
+    <div id="escape" class="room-transfer" role="status" hidden></div>
+    <dialog id="inspect" aria-labelledby="panelTitle">
+      <div class="panel-top"><h1 id="panelTitle"></h1><button id="dismiss" type="button" aria-label="닫기">×</button></div>
+      <div id="panelBody"></div>
+    </dialog>
+    <noscript>게임을 플레이하려면 자바스크립트를 켜 주세요.</noscript>
+  </main>
+  <script src="vendor/gl-matrix.min.js"></script>
+  <script src="vendor/earcut.min.js"></script>
+  <script src="webgl/model.js?v=webgl50"></script>
+  <script src="webgl/geometry.js?v=webgl50"></script>
+  <script src="webgl/picking.js?v=webgl50"></script>
+  <script src="webgl/shaders.js?v=webgl50"></script>
+  <script src="webgl/renderer.js?v=webgl50"></script>
+  <script src="class-records.js?v=lobby77"></script>
+  <script src="review-rooms.js?v=lobby77"></script>
+  <script src="school-routes.js?v=lobby77"></script>
+  <script src="school-map.js?v=lobby77"></script>
+  <script src="school-questions.js?v=lobby77"></script>
+  <script src="school-puzzles.js?v=lobby77"></script>
+  <script src="ct-devices.js?v=lobby77"></script>
+  <script src="ct-panels.js?v=hallway76"></script>
+  <script src="music-art.js?v=sets71"></script>
+  <script src="music-world.js?v=lobby77"></script>
+  <script src="interior-artwork.js?v=webgl50"></script>
+  <script src="school-corridor.js?v=sets71"></script>
+  <script src="school-interiors.js?v=sets71"></script>
+  <script src="lobby-floor.js?v=lobby77"></script>
+  <script src="lobby-game.js?v=lobby77"></script>
+  <script src="school-room-art.js?v=lobby77"></script>
+  <script src="school-room.js?v=lobby77"></script>
+</body>
+</html>

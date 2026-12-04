@@ -5,9 +5,9 @@ const path=require('node:path');
 const vm=require('node:vm');
 const root=path.join(__dirname,'..');
 
-const layoutContext=vm.createContext({RECOVERY_ROOMS:[
+const layoutContext=vm.createContext({InteriorArtwork:{},RECOVERY_ROOMS:[
  {n:502,kind:'classroom'},{n:203,kind:'music'},{n:207,kind:'art'},{n:208,kind:'sports'},{n:209,kind:'computer'},
- {n:205,kind:'library'},{n:204,kind:'science'},{n:206,kind:'broadcast'},{n:210,kind:'print'},{n:211,kind:'council'}
+ {n:205,kind:'library'},{n:204,kind:'science'},{n:206,kind:'broadcast'},{n:210,kind:'print'},{n:211,kind:'council'},{n:209,kind:'lobby'}
 ]});
 vm.runInContext(fs.readFileSync(path.join(root,'school-questions.js'),'utf8'),layoutContext);
 vm.runInContext(fs.readFileSync(path.join(root,'school-puzzles.js'),'utf8'),layoutContext);
@@ -19,10 +19,11 @@ vm.runInContext(fs.readFileSync(path.join(root,'classroom-interior.js'),'utf8')+
  '\nglobalThis.classroom=ClassroomInterior;',layoutContext);
 vm.runInContext(fs.readFileSync(path.join(root,'specialty-interiors.js'),'utf8')+
  '\nglobalThis.specialty=SpecialtyInteriors;',layoutContext);
-for(const kind of ['classroom','music','art','sports','computer','library','science','broadcast','print','council'])test(kind+' has reachable clues',()=>{
+vm.runInContext(fs.readFileSync(path.join(root,'lobby-floor.js'),'utf8')+'\nglobalThis.lobby=LobbyFloor;',layoutContext);
+for(const kind of ['classroom','music','art','sports','computer','library','science','broadcast','print','council','lobby'])test(kind+' has reachable clues',()=>{
  const interiors=kind==='classroom'?layoutContext.classroom:
   ['sports','computer'].includes(kind)?layoutContext.sportsComputer:
-  ['music','art'].includes(kind)?layoutContext.interior:layoutContext.specialty;
+  ['music','art'].includes(kind)?layoutContext.interior:kind==='lobby'?layoutContext.lobby:layoutContext.specialty;
  const room=interiors.definition(kind),b=room.bounds;
  if(['music','art','sports','computer'].includes(kind)){
   assert.ok(Math.abs(room.wall.width*room.depth/(19*13.54)-.5)<1e-12);
@@ -254,12 +255,13 @@ const routeContext=vm.createContext({});
 for(const file of ['review-rooms.js','school-routes.js']){
  vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),routeContext);
 }
-const schoolOrder=['classroom','music','art','sports','library','science','computer'];
+const schoolOrder=['classroom','music','art','sports','library','science','lobby'];
 test('the school has one fixed route with five intermediate rooms',()=>{
  const {fixedSchoolRoute,schoolRoute}=routeContext;
  const route=fixedSchoolRoute();
  assert.deepEqual([...route.path],schoolOrder);
  assert.deepEqual([...route.stops],schoolOrder.slice(1,-1));
+ assert.deepEqual([...schoolRoute({route:{...route,path:[...route.path.slice(0,-1),'computer']}}).path],schoolOrder);
  assert.equal(schoolRoute({route:{...route,step:4}}).step,4);
  assert.equal(schoolRoute({route:{...route,stops:route.stops.slice(1)}}),null);
  assert.equal(schoolRoute({route:{...route,path:[...route.path].reverse()}}),null);
@@ -277,7 +279,7 @@ test('returning to the school resumes the first unfinished room',()=>{
   }
   progress.visits[n]={restoration:{solved:true}};
  }
- assert.equal(ctx.schoolRoomToPlay(progress).kind,'computer');
+ assert.equal(ctx.schoolRoomToPlay(progress).kind,'lobby');
 });
 
 test('entry distinguishes new, active, expired and finished games without changing the save',()=>{
@@ -294,7 +296,7 @@ test('entry distinguishes new, active, expired and finished games without changi
  for(const n of [203,207,208,205,204,209])book.visits[n]={restoration:{solved:true}};
  book.escapeTimer.stopped=true;
  const complete=schoolEntryProgress(book,40000);
- assert.equal(complete.status,'complete');assert.equal(complete.room.kind,'computer');
+ assert.equal(complete.status,'complete');assert.equal(complete.room.kind,'lobby');
 });
 
 test('the classroom guide starts the clock on confirmation and preserves active games and previous surveys',async()=>{

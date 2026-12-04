@@ -6,7 +6,7 @@ const REVIEW_ROOMS = [
   {n:208, place:'체육 준비실', href:'sports.html', kind:'sports'},
   {n:205, place:'도서실', href:'library.html', kind:'library'},
   {n:204, place:'과학실', href:'science.html', kind:'science'},
-  {n:209, place:'컴퓨터실', href:'computer.html', kind:'computer'}
+  {n:209, place:'학교 로비', href:'lobby.html', kind:'lobby'}
 ];
 
 const RECOVERY_ROOMS = [{n:502,place:'우리 반 교실',href:'./',kind:'classroom'},...REVIEW_ROOMS];

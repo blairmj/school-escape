@@ -36,6 +36,7 @@ const CT = (() => {
       case 'science':return {top:null,lower:null};
       case 'broadcast':return {channels:[]};
       case 'computer':return {photos:[]};
+      case 'lobby':return {steps:[]};
       case 'print':return {jobs:Array(6).fill('')};
       case 'council':return {columns:[]};
     }
@@ -115,6 +116,9 @@ const CT = (() => {
       case 'broadcast':if(validList(s.channels,Object.keys(BROADCAST_COMMANDS),3))base.channels=s.channels.slice();break;
       case 'computer':
         if(validList(s.photos,[0,1,2,3,4],5)&&new Set(s.photos).size===s.photos.length)base.photos=s.photos.slice();
+        break;
+      case 'lobby':
+        if(validList(s.steps,[1,2,3,4,5,6],1))base.steps=s.steps.slice();
         break;
       case 'print':if(validList(s.jobs,['',...posters],6)&&s.jobs.length===6)base.jobs=s.jobs.slice();break;
       case 'council':if(validList(s.columns,Object.keys(fields),2)&&new Set(s.columns).size===s.columns.length)base.columns=s.columns.slice();break;

@@ -1,0 +1,18 @@
+#lobbyControls{position:absolute;left:max(1rem,env(safe-area-inset-left));bottom:max(1rem,env(safe-area-inset-bottom));z-index:3}
+#lobbyControls button{min-height:2.55rem;padding:.45rem .85rem;background:#fff9e8;color:#303346;border:1px solid #dd883c;border-radius:.45rem;font:600 clamp(.85rem,1.4vw,1rem)/1.2 system-ui,sans-serif;cursor:pointer}
+#floorFeedback{position:absolute;left:50%;bottom:max(5.1rem,12vh);transform:translateX(-50%);width:max-content;max-width:min(34rem,90vw);padding:.6rem .9rem;border-radius:.45rem;background:#2d3045f2;color:#fff;text-align:center;font:600 clamp(.94rem,1.5vw,1.2rem)/1.45 system-ui,sans-serif;pointer-events:none;z-index:3}
+#inspect[data-panel="floor-sign"]{width:min(36rem,94vw);color:#303346}
+.route-sheet{padding:.65rem clamp(.35rem,2vw,1.15rem);margin:.8rem 0;background:#fff4cd;border-radius:.45rem}
+.light-route{display:grid;grid-template-columns:3.1em repeat(6,minmax(0,1fr));gap:.18em;align-items:center;justify-items:center;font-size:clamp(.84rem,2.5vw,1.1rem);min-height:3.2em;color:#303346}
+.light-route strong{white-space:nowrap;font-size:.97em}
+.light-route .arrow{font:700 1.85em/1 Arial,sans-serif}
+.light-route .origin{border-radius:50%;background:#1769be;color:white;width:1.85em;height:1.85em;text-align:center;font:bold 1.12em/1.85 Arial}
+.light-route.yellow .origin{border-radius:.22em;background:#e9a925;color:#2b2a1b}
+.light-route.legend{min-height:1.4em;border-bottom:1px solid #e3cb89;color:#515668}
+.floor-note{font-size:clamp(.96rem,2.2vw,1.15rem);line-height:1.5}
+#musicGame .review-jump summary{white-space:nowrap}
+.room-head .school{border-left-color:#f68335}
+.room-head #bag{border-left-color:#ffaf34}
+.finale-status{background:#fffaf1f5;color:#303346;border-color:#e4b265}
+#inspect[data-panel="floor-sign"] .primary{background:#ffbd49;border-color:#c8892a;color:#2c3041}
+@media(max-width:600px){#lobbyControls{left:.5rem;bottom:calc(env(safe-area-inset-bottom) + 3.9rem)}#floorFeedback{bottom:calc(env(safe-area-inset-bottom) + 7rem)}}
