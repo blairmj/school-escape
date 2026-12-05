@@ -69,28 +69,52 @@ test('saved games from each of the original 22 sets still agree with their clues
 });
 
 const rooms=['classroom','music','art','sports','library','science','lobby'];
-test('every floor route has five adjacent moves, exactly two distinct meetings and an asynchronous crossing',()=>{
+test('each lobby board has two distinct lights exactly one move from the same pad',()=>{
   const ctx=gameContext(),bank=vm.runInContext('SchoolQuestions',ctx);
-  const answers=new Set();
+  const answers=new Set(),boards=new Set();
   for(let variant=0;;variant++){
     const q=bank.forRoom('lobby',{variant,detail:variant});
     if(q.id!==undefined)break;
-    for(const path of [q.blue,q.yellow]){
-      assert.equal(path.length,6);
-      for(let i=0;i<path.length;i++){
-        const n=path[i]-1;assert.ok(n>=0&&n<6);
-        if(i){const last=path[i-1]-1;assert.equal(Math.abs(n%3-last%3)+Math.abs((n/3|0)-(last/3|0)),1)}
-      }
+    assert.notEqual(q.blueStart,q.yellowStart);
+    assert.ok(Number.isInteger(q.meeting)&&q.meeting>=1&&q.meeting<=6);
+    for(const start of [q.blueStart,q.yellowStart]){
+      assert.ok(Number.isInteger(start)&&start>=1&&start<=6);
+      const a=start-1,b=q.meeting-1;
+      assert.equal(Math.abs(a%3-b%3)+Math.abs(Math.floor(a/3)-Math.floor(b/3)),1);
     }
-    assert.notEqual(q.blue[0],q.yellow[0]);
-    const simultaneous=Array.from(q.blue).filter((n,i)=>i&&n===q.yellow[i]);
-    assert.equal(simultaneous.length,2);assert.equal(new Set(simultaneous).size,2);
-    assert.deepEqual(simultaneous,Array.from(q.meetings));
-    assert.ok(q.blue.some(n=>q.yellow.includes(n)&&!simultaneous.includes(n)));
-    answers.add(simultaneous.join(''));
+    const key=[q.blueStart,q.yellowStart,q.meeting].join('/');
+    assert.ok(!boards.has(key));boards.add(key);answers.add(q.meeting);
   }
-  assert.ok(answers.size>=8);
+  assert.equal(answers.size,6);assert.equal(boards.size,20,'existing variant numbers all resolve to a one-step puzzle');
 });
+
+test('a single correct tile starts the meeting and opens the door when the lights arrive',()=>{
+  const feedback={},controls={},effects=[];
+  const run={found:[],device:{},solved:false};
+  let doorsOpened=0;
+  const ctx=vm.createContext({
+    run,schoolQuestion:{blueStart:2,yellowStart:4,meeting:5},
+    opening:false,finished:false,dialog:{open:false},movement:{},
+    countdown:{check:()=>false},logPlay:()=>{},
+    byId:id=>id==='floorFeedback'?feedback:controls,
+    world:{viewingFloor:true,setDigits:(_device,effect)=>effects.push(effect)},
+    solve:reveal=>{run.solved=true;reveal(()=>{doorsOpened++})}
+  });
+  const source=fs.readFileSync(path.join(__dirname,'..','lobby-game.js'),'utf8');
+  const game=vm.runInContext(source+'\nLobbyGame',ctx);
+  game.step(4);
+  assert.equal(run.solved,false);
+  assert.equal(effects[0].press,4);
+  game.step(5);
+  assert.equal(run.solved,true);
+  assert.match(feedback.textContent,/5번/);
+  game.step(5);
+  assert.equal(effects.length,2);
+  assert.equal(doorsOpened,0);
+  effects[1].onMeeting();
+  assert.equal(doorsOpened,1);
+});
+
 function solution(ctx,room,q) {
   ctx.q=q;
   const {ct,puzzles}=vm.runInContext('schoolQuestion=q; ({ct:CT,puzzles:SCHOOL_PUZZLES})',ctx);
@@ -124,7 +148,7 @@ function solution(ctx,room,q) {
       assert.ok(ctx.validLibraryShelf(shelf)&&shelf.includes(q.loan));return q.loan;
     }
     case 'science': return ct.recordedCups().join(',');
-    case 'lobby': return q.meetings.join('');
+    case 'lobby': return q.meeting;
   }
 }
 

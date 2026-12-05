@@ -228,14 +228,9 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
   }
   function moveEye(x,z,automatic=false){
     const moved=x!==eye.x||z!==eye.z;
-    const formerTile=model.tileAt?.(eye.x,eye.z);
     if(!automatic&&moved)model.onWalk?.(eye.x,eye.z,x,z);
     eye.x=x;
     eye.z=z;
-    if(!automatic&&moved&&model.tileAt){
-      const tile=model.tileAt(x,z);
-      if(tile&&tile!==formerTile&&onReadyToMove())onInspect('tile'+tile,'step');
-    }
   }
   function move(front,side){
     const increments=Math.max(1,Math.ceil(Math.hypot(front,side)/.1));
@@ -343,12 +338,12 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
       face=object.xyz.map((v,i)=>v+(room.door[i]-v)*towardDoor);
     }
     const visit=inspect?()=>{model.onInspect?.(object.id);onInspect(object.id,command)}:null;
-    walkTo(stand,face,visit,!!model.tileAt);
+    walkTo(stand,face,visit);
   }
   function inspectTarget(id,command){
     const object=targets.find(t=>t.id===id);
     if(object?.floorTile){
-      // 발판을 고를 때는 여섯 칸을 같은 방향에서 본다. 발밑으로 카메라가 따라 내려가지 않는다.
+      // 한 칸을 직접 선택해야 답으로 센다. 로비를 둘러보며 발판 위를 지나갈 때는 계속 걸을 수 있다.
       enterFloorView();
       onInspect(id,'step');
       return;
