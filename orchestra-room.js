@@ -86,7 +86,12 @@ const OrchestraRoom=(()=>{
     cylinder(scene,.13,.18,.035,0,.216,2.02,frame);rod(scene,[0,.22,2.02],[0,1.19,2.02],.025,frame);
     const desk=box(scene,.72,.38,.035,0,1.30,2.02,frame);desk.rotation.x=-.35;
     const paper=patchPlane(scene,.58,.31,0,1.304,2.044,score());paper.rotation.x=-.35;
-    rod(scene,[-.18,1.18,2.118],[.25,1.33,2.087],.009,wood);
+    // 보면대의 기울어진 판 아래에 수평 받침턱을 달고, 그 위에 지휘봉을 눕힌다.
+    const ledgeY=1.30-.19*Math.cos(.35),ledgeZ=2.02+.19*Math.sin(.35)+.045;
+    box(scene,.72,.022,.12,0,ledgeY,ledgeZ,frame);
+    box(scene,.72,.022,.013,0,ledgeY+.013,ledgeZ+.055,frame);
+    const batonY=ledgeY+.011+.012;
+    rod(scene,[-.25,batonY,ledgeZ],[.25,batonY,ledgeZ],.012,wood);
     cello(scene,-5.61,3.94,.60);cello(scene,-5.53,4.82,.92);
     for(const [x,z,r] of [[5.38,3.67,.43],[5.69,4.43,.37]]){
       const kettle=new School3D.Mesh(new School3D.SphereGeometry(1,32,22),brass);

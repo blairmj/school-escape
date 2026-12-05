@@ -154,14 +154,18 @@ const LobbyFloor=(()=>{
   }
   function tileTexture(n,state){
     return map(240,240,(g,w,h)=>{
-      const palettes={idle:['#fffef7','#e9e9ed'],press:['#ffe6c8','#ff986a'],blue:['#79cdff','#338ee5'],yellow:['#ffeb91','#ffbd3d'],both:['#76c6fd','#ffd456']};
+      const palettes={idle:['#fffef7','#e9e9ed'],press:['#ffc057','#ed7132'],first:['#ffd055','#ff903c'],second:['#ffac55','#f56e39'],blue:['#79cdff','#338ee5'],yellow:['#ffeb91','#ffbd3d'],both:['#76c6fd','#ffd456']};
       const [a,b]=palettes[state];const grad=g.createLinearGradient(0,0,w,h);
       grad.addColorStop(0,a);if(state==='both'){grad.addColorStop(.48,a);grad.addColorStop(.52,b)}grad.addColorStop(1,b);
       g.fillStyle=grad;g.fillRect(0,0,w,h);
-      g.lineWidth=4;g.strokeStyle=state==='idle'?'#c4c7cf':'#fffbd9';g.strokeRect(8,8,w-16,h-16);
+      g.lineWidth=state==='idle'?4:10;g.strokeStyle=state==='idle'?'#c4c7cf':'#493740';g.strokeRect(8,8,w-16,h-16);
       g.font='bold 112px Arial';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#303346';g.fillText(n,w/2,h*.52);
       if(state==='blue'||state==='both'){g.beginPath();g.arc(41,39,10,0,2*Math.PI);g.fill()}
       if(state==='yellow'||state==='both'){g.fillRect(w-52,28,22,22)}
+      if(state==='first'||state==='second'){
+        g.fillStyle='#3b303c';g.fillRect(52,166,136,43);
+        g.fillStyle='#fff';g.font='bold 29px'+font;g.fillText(state==='first'?'첫 번째':'두 번째',120,188);
+      }
     });
   }
   function build(scene,room){
@@ -198,10 +202,14 @@ const LobbyFloor=(()=>{
     function paint(){
       for(const p of pads){
         const b=frame?.blue===p.n,y=frame?.yellow===p.n;
-        const state=b&&y?'both':b?'blue':y?'yellow':!frame&&(p.n===pressed||steps.includes(p.n))?'press':'idle';
-        p.group.position.y=pressed===p.n?-.013:0;
+        let state='idle';
+        if(frame)state=b&&y?'both':b?'blue':y?'yellow':'idle';
+        else if(steps[1]===p.n)state='second';
+        else if(steps[0]===p.n)state='first';
+        else if(pressed===p.n)state='press';
+        p.group.position.y=pressed===p.n?-.024:0;
         if(p.state===state)continue;
-        p.edge.material.color.set({idle:'#a2a6b3',press:'#ff9761',blue:'#369de0',yellow:'#eeb43d',both:'#ffe095'}[state]);
+        p.edge.material.color.set({idle:'#a2a6b3',press:'#a84a20',first:'#9e491a',second:'#8d3b1c',blue:'#369de0',yellow:'#eeb43d',both:'#ffe095'}[state]);
         p.face.material.map=p.cache[state]??=tileTexture(p.n,state);p.state=state;
       }
     }
@@ -210,7 +218,7 @@ const LobbyFloor=(()=>{
     floorCamera.position.set(0,3.27,centerZ+2.04);floorCamera.lookAt(0,.06,centerZ);
     const distance=Math.hypot(3.21,2.04),nearEdge=distance-(spacing+.08)*2.04/distance;
     function press(n,duration){pressed=n;release=performance.now()+duration;paint()}
-    return {setDoor,tileAt,previewStep(n){press(n,780)},
+    return {setDoor,tileAt,
       floorCamera(aspect,zoom){
         const halfHeight=Math.max((spacing+.36)/nearEdge,(spacing*1.5+.25)/(nearEdge*aspect));
         const fov=2*Math.atan(halfHeight/zoom)*180/Math.PI;
@@ -223,8 +231,8 @@ const LobbyFloor=(()=>{
         document.getElementById('floorView').textContent=active?'로비로 돌아가기':'발판 전체 보기';
       },
       setDigits(value,effect){
-        steps=value?.steps??[];frame=effect?.frame??null;
-        if(effect?.press)press(effect.press,340);
+        steps=value?.steps?.slice()??[];frame=effect?.frame??null;
+        if(effect?.press)press(effect.press,700);
         else{pressed=0;release=0;paint()}
       },
       animate(){if(release&&performance.now()>=release){release=0;pressed=0;paint()}return !!release}

@@ -34,7 +34,20 @@
 #musicGame .review-jump summary{white-space:nowrap}
 .room-head .school{border-left-color:#f68335}
 .room-head #bag{border-left-color:#ffaf34}
-.finale-status{background:#fffaf1f5;color:#303346;border-color:#e4b265}
+.school-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+.school-confetti::before,.school-confetti::after{content:"";position:absolute;top:18%;left:9%;width:clamp(58px,11vw,170px);aspect-ratio:1;background:repeating-conic-gradient(from 12deg,#ffcd40 0deg 7deg,transparent 7deg 30deg);mask-image:radial-gradient(circle,transparent 28%,#000 31% 56%,transparent 62%);animation:school-burst 2.4s ease-out 2 both}
+.school-confetti::after{top:10%;left:auto;right:7%;width:clamp(46px,8vw,130px);background:repeating-conic-gradient(#ef7555 0deg 8deg,transparent 8deg 36deg);animation-delay:.55s}
+@keyframes school-burst{0%{transform:scale(.2);opacity:0}22%{opacity:1}100%{transform:scale(1.25);opacity:0}}
+.school-confetti i{position:absolute;top:-5%;width:clamp(7px,1vw,15px);height:clamp(10px,1.6vw,23px);border-radius:2px;animation:school-toss var(--duration) var(--delay) ease-in 2 both}
+.school-confetti i:nth-child(3n){border-radius:50%;height:clamp(7px,1vw,15px)}
+.school-confetti i:nth-child(5n){clip-path:polygon(50% 0,61% 33%,98% 34%,70% 57%,80% 98%,49% 74%,17% 98%,28% 57%,0 34%,37% 33%);width:clamp(13px,1.7vw,26px);height:clamp(13px,1.7vw,26px)}
+@keyframes school-toss{from{transform:translate(0,-5vh) rotate(0)}to{transform:translate(var(--drift),115vh) rotate(var(--spin))}}
+.finale-status.finale-complete{width:max-content;max-width:min(29rem,94%);background:#fff9e9;color:#382b36;border:2px solid #ecac36;border-radius:1.15rem;padding:clamp(.8rem,2.7vmin,1.5rem) clamp(1rem,3vw,2.1rem);box-shadow:0 .3rem 0 #d98830,0 .7rem 1.6rem #382b3638}
+.finale-complete h1{margin:0 0 .25rem;color:#93334c;font-weight:900;letter-spacing:-.055em;font-size:clamp(2rem,5.5vmin,3.4rem);line-height:1.15;text-shadow:2px 2px #ffd773}
+.finale-complete h1:focus{outline:none}
+.finale-complete .survey-actions{margin-top:.75rem;justify-content:center}
+.finale-complete .survey-actions .primary{background:#793452;border-color:#793452;color:white}
+@media(prefers-reduced-motion:reduce){.school-confetti i{animation:none;top:var(--rest);transform:rotate(var(--spin))}.school-confetti::before,.school-confetti::after{animation:none}}
 #inspect[data-panel="floor-sign"] .primary{background:#ffbd49;border-color:#c8892a;color:#2c3041}
 @media(max-width:600px){#lobbyControls{left:.5rem;bottom:calc(env(safe-area-inset-bottom) + 3.9rem)}#floorFeedback{bottom:calc(env(safe-area-inset-bottom) + 7rem)}}
 @media(orientation:landscape) and (max-height:650px),(min-aspect-ratio:12/5){

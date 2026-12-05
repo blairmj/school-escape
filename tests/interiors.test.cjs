@@ -70,6 +70,11 @@ for(const kind of ['classroom','music','art','sports','computer','library','scie
   assert.ok(balls&&Math.hypot(balls.xyz[0]-device.xyz[0],balls.xyz[2]-device.xyz[2])>4,
     'the ball shelf is a separate place to observe the moves');
   assert.equal(banks.length,3);
+  const [entryX,,entryZ]=room.start;
+  assert.equal(room.firstView[0],entryX,'start straight down the locker aisle');
+  assert.ok(open(entryX,entryZ+1.2)&&open(entryX,entryZ-1.2),'both walking buttons have a full first step');
+  const [near,far]=compartments[0].trigger;
+  assert.ok(entryX>near&&entryX<far,'walking down the starting aisle passes the ball compartment');
   assert.equal(new Set(compartments.map(slot=>slot.bank)).size,2);
   for(const [i,slot] of compartments.entries()){
    const {x,z}=room.clues[i].approach;

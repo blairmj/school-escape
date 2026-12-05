@@ -1,7 +1,7 @@
 'use strict';
 
 const LobbyGame=(()=>{
-  let audio,messageTimer;
+  let audio,messageTimer,showingMiss=false;
   const ready=()=>run.found.includes('blueRoute')&&run.found.includes('yellowRoute');
   function sound(tile){
     if(audio?.state!=='running')return;
@@ -82,7 +82,7 @@ const LobbyGame=(()=>{
   }
   function replay(openDoor){
     byId('lobbyControls').hidden=true;movement.hidden=true;
-    say('두 불빛이 출발해요.',true);
+    say(run.device.steps.map(n=>n+'번').join(' → ')+'! 두 불빛이 움직이는 모습을 보세요.',true);
     const {blue,yellow}=schoolQuestion;
     const guide=byId('floorRoutes');
     world.viewFloor(()=>{
@@ -103,11 +103,12 @@ const LobbyGame=(()=>{
           else{guide.hidden=true;byId('floorFeedback').hidden=true;openDoor()}
         },together?1050:720);
       }
-      show(0);
+      // 두 번째로 밟은 발판도 눈으로 확인한 뒤 두 경로를 재생한다.
+      setTimeout(()=>show(0),950);
     });
   }
   function step(n){
-    if(run.solved||opening||finished||dialog.open||!countdown||countdown.check())return;
+    if(showingMiss||run.solved||opening||finished||dialog.open||!countdown||countdown.check())return;
     sound(n);
     if(!ready()){
       world.setDigits(run.device,{press:n});
@@ -120,8 +121,27 @@ const LobbyGame=(()=>{
     if(steps.every((value,i)=>value===schoolQuestion.meetings[i])){
       solve(replay);return;
     }
-    logPlay('wrong');run.device.steps=[];world.setDigits(run.device,{press:n});save();
-    say('두 번호의 순서가 맞지 않아요. 두 불이 같은 차례에 만났는지 다시 살펴보세요.');
+    logPlay('wrong');run.device.steps=[];save();showingMiss=true;
+    say(steps.join(' → ')+' 순서로 밟았어요. 두 불이 같은 차례에 만나는 곳을 다시 찾아보세요.');
+    setTimeout(()=>{showingMiss=false;world.setDigits(run.device)},950);
+  }
+  function celebrate(){
+    // 색종이는 장식이다. 설문 버튼을 가리지 않고, 동작 줄이기를 켜면 가장자리에 가만히 놓인다.
+    const field=document.createElement('div');
+    field.className='school-confetti';field.setAttribute('aria-hidden','true');
+    const colors=['#ffb824','#f45169','#188aca','#22aaa4','#8254cc','#ff743e'];
+    for(let i=0;i<64;i++){
+      const piece=document.createElement('i');
+      const position=(i*37+3)%101;
+      piece.style.left=position+'%';
+      piece.style.setProperty('--rest',(position%2?4:80)+(i*11%16)+'%');
+      piece.style.setProperty('--drift',((i*23)%121-60)+'px');
+      piece.style.setProperty('--delay',((i*19)%27)/16-1.15+'s');
+      piece.style.setProperty('--duration',(2.7+(i*17%11)/8)+'s');
+      piece.style.setProperty('--spin',((i%2?-1:1)*(180+i*31%490))+'deg');
+      piece.style.backgroundColor=colors[i%colors.length];field.append(piece);
+    }
+    byId('musicGame').append(field);
   }
   function start(){
     updateFloorRoutes();
@@ -143,5 +163,5 @@ const LobbyGame=(()=>{
       event.preventDefault();world.inspectTarget('tile'+event.key);
     });
   }
-  return {start,step,panel,clue,notebook};
+  return {start,step,panel,clue,notebook,celebrate};
 })();

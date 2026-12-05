@@ -30,7 +30,7 @@ const SportsComputerInteriors = (() => {
       const position = lockerPosition(banks[slot.bank],slot.column,slot.tier,slot.span);
       const [x,,z] = position;
       const halfFront=LOCKER.column*slot.span/2+.05;
-      return {...slot,position,trigger:[x+.54,x+1.06,z-halfFront,z+halfFront]};
+      return {...slot,position,trigger:[x+.54,x+1.47,z-halfFront,z+halfFront]};
     });
     const clues = compartments.map(({id,name,span,position:[x,y,z]}) => ({
       id,name,xyz:[x+.044,y,z],rotationY:Math.PI/2,
@@ -96,7 +96,8 @@ const SportsComputerInteriors = (() => {
       doorReveal:sports?{x:4.32,z:2.79}:{x:4.42,z:2.76},
       obstacles, occluders, clues,
       targets,
-      start:[startX,1.55,depth-.32], firstView:[sports?-1.03:0,1.27,0],
+      // 체육 준비실은 라커 사이 통로를 정면으로 보고 시작한다. 첫 자리에서도 뒤로 한 걸음 갈 수 있다.
+      start:[startX,1.55,depth-(sports?1.65:.32)], firstView:[sports?startX:0,1.27,0],
       portraitView:[startX,1.31,0],
       stops:[...targets.map(target=>target.xyz),[width/2,1.42,depth/2],
         [0,1.42,depth],[-width/2,1.42,depth/2]]
@@ -286,11 +287,15 @@ const SportsComputerInteriors = (() => {
           }
           if(open)g.clearRect((columns-open.column-open.span)*150+4,(1-open.tier)*228+4,open.span*150-8,220);
         });
-        patchPlane(scene,LOCKER_LENGTH,2*TIER_HEIGHT,x+side*w/2,(h+base-cap)/2,mid,face,!!open)
-          .rotation.y = side*Math.PI/2;
+        const skin=patchPlane(scene,LOCKER_LENGTH,2*TIER_HEIGHT,x+side*w/2,(h+base-cap)/2,mid,face,!!open);
+        skin.rotation.y=side*Math.PI/2;
         if (!open) continue;
         const [faceX,y,z] = open.position;
+        // 앞판 그림에서 잘라 낸 창은 클릭도 통과해야 안쪽 공과 회수표를 직접 누를 수 있다.
+        skin.userData.pickThrough=point=>Math.abs(point.y-y)<TIER_HEIGHT*(.5-4/228)&&
+          Math.abs(point.z-z)<column*(open.span/2-4/150);
         const compartment = new School3D.Group();
+        compartment.userData.inspectId=open.id;
         compartment.position.set(faceX,y,z);
         compartment.rotation.y = Math.PI/2;
         scene.add(compartment);

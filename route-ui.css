@@ -178,7 +178,11 @@ dialog p.floorplan-notice{
 #inspect #guideFirstMove{margin:.7rem 0}
 #inspect #guideTime{margin:.9rem 0 .3rem;padding-top:.65rem;border-top:1px solid #dee5e5;color:#425750}
 @media(min-width:800px) and (min-aspect-ratio:5/4){
-  #inspect:is([data-panel=welcome],[data-panel=game-guide]){
+  #inspect[data-panel=game-guide]{
     left:max(1.5rem,var(--edge-left));bottom:max(1.5rem,var(--edge-bottom));margin:0;
   }
 }
+#inspect[data-panel=welcome]{--panel-width:25rem;inset:var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);margin:auto;border-top:5px solid #346389}
+#inspect[data-panel=welcome]::backdrop{background:#13233855}
+#inspect[data-panel=welcome] .primary{font-weight:700;padding-inline:1.6rem}
+.movement button:active{background:#c9dce9;color:#143951}

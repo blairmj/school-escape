@@ -14,6 +14,7 @@ const SCHOOL_STORY_KEY = globalThis.SchoolRecords?.storyKey || 'paperhotel.recov
 const SCHOOL_PREVIOUS_KEY = SCHOOL_STORY_KEY + '.previous';
 const SCHOOL_REVIEW_KEY = 'paperhotel.recovery.review.v1'+(globalThis.SchoolRecords?.sharedKey?'.'+SchoolRecords.sharedKey:'');
 const SCHOOL_ESCAPE_DURATION = 10*60_000;
+const SCHOOL_PREVIEW_DURATION = 2*60_000;
 const HINT_COST_SECONDS = 30;
 const RAIL_MISS_SECONDS = 30;
 
@@ -186,7 +187,7 @@ function appendRoomTextHint(host,timer,text){
 
 function setupSchoolTimer(number,{isSolved=()=>false,onExpire,key='paperhotel.explore.v1'}){
   const shared=key===SCHOOL_STORY_KEY,progress=readSchoolBook(key);
-  const duration=shared?SCHOOL_ESCAPE_DURATION:120_000;
+  const duration=shared?SCHOOL_ESCAPE_DURATION:SCHOOL_PREVIEW_DURATION;
   const saved=shared?schoolEscapeTimer(progress):progress.visits[number]?.escapeTimer;
   const attempt=saved?.startedAt;
   let deadline=Number.isFinite(saved?.deadline)?saved.deadline:Date.now()+duration;

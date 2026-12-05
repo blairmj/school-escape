@@ -34,14 +34,14 @@ const SchoolInterior = (() => {
       target('clock','멈춘 벽시계',[-.17,2.25,.135],.71,.71,-.17,1.58)
     ] : [
       target('printSamples', '작업대 견본', PRINT_SHEET.center, PRINT_SHEET.width, PRINT_SHEET.height, 2.25, 6.82, PRINT_SHEET.tilt),
-      target('printRule', '게시판의 물감 번짐 견본', [-3.71, 2.13, .086], 1.20, .70, -3.10, 2.15)
+      target('printRule', CT.clues.printRule[0], [-3.71, 2.13, .086], 1.20, .70, -3.10, 2.15)
     ];
     const entry = RECOVERY_ROOMS.find(item => item.kind === kind);
     return {
       ...entry, interior: true, kind, wall, bounds, depth: DEPTH, ceilingMinimum: music ? 3.4 : 3.2,
       start: [0, 1.55, 9.24], firstView: [0, 1.10, 0],
       portraitView: music ? [1.5, 1.45, 0] : [0, 1.4, 0],
-      door: [DOOR.x, DOOR.height / 2, .05], doorReveal:{x:DOOR.x-.18,z:2.62}, lock, clues,
+      entrance:DOOR, door: [DOOR.x, DOOR.height / 2, .05], doorReveal:{x:DOOR.x-.18,z:2.62}, lock, clues,
       targets: [target('lock', SCHOOL_PUZZLES[kind].title, lock.center, lock.width, lock.height, lock.center[0], 1.85), ...clues],
       obstacles: music ? [
         [-5.24,-2.49,.05,1.47],[-.72,.72,1.83,2.56],[4.86,6.23,3.33,4.82],

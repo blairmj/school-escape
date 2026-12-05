@@ -118,7 +118,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     button.hidden=true;
     label.textContent=o.name;button.append(label);button.type='button';button.className='spot';
     button.dataset.object=o.id;button.setAttribute('aria-label',o.name);
-    button.onclick=e=>{if(e.detail===0 && !journey?.door && onReadyToMove()) inspectTarget(o.id)};
+    button.onclick=e=>{if(e.detail===0 && !doorShot && onReadyToMove()) inspectTarget(o.id)};
     button.onpointerdown=e=>startPointer(e,o.id);
     spots.append(button);
     const surface=o.surface || (o.id==='clock'?room.clock:o.id==='lock'?room.lock:{width:.79,height:.50});
@@ -151,8 +151,8 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
       }
     }
   }
-  let width=1,height=1,yaw=0,pitch=0,openness=0,journey,trail,drag,finale,raf=0,previousTime=0;
-  let viewingFloor=false;
+  let width=1,height=1,yaw=0,pitch=0,openness=0,journey,trail,drag,raf=0,previousTime=0;
+  let viewingFloor=false,doorShot=null;
   const maxZoom=2,zoomStep=maxZoom**.25;
   let zoom=1,targetZoom=1,roomZoom=1;
   let fullRatio=1,movingRatio=1,wasMoving=false,slowFrames=0;
@@ -187,14 +187,6 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     wasMoving=moving;
   }
   function draw(){
-    if(finale){
-      if(finale.camera.aspect!==width/height){
-        finale.camera.aspect=width/height;
-        finale.camera.updateProjectionMatrix();
-      }
-      renderer.render(finale.scene,finale.camera);
-      return;
-    }
     if(workbench?.active){
       renderer.render(scene,workbench.sizeCamera(width,height,zoom));
       workbench.drawTargets();
@@ -214,7 +206,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
       const b=target.button;
       const behindSurface=!target.inspectFromAnySide&&target.normal.dot(corner.subVectors(view.position,target.point))<.025;
       const atEdge=px<20||px>width-20||py<55||py>height-56;
-      b.hidden=behindSurface||v.z<0||v.z>=1||(atEdge&&!modelTargets.has(target.id))||!!journey||
+      b.hidden=behindSurface||v.z<0||v.z>=1||(atEdge&&!modelTargets.has(target.id))||!!journey||!!doorShot||
         (openness===1&&devices.includes(target))||model.canInspect?.(target.id)===false||targetOccluded(target,view.position);
       if(b.hidden)continue;
       let halfWidth=0,halfHeight=0;
@@ -356,12 +348,9 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
   function inspectTarget(id,command){
     const object=targets.find(t=>t.id===id);
     if(object?.floorTile){
-      if(viewingFloor){
-        moveEye(object.approach.x,object.approach.z,true);onInspect(id,'step');return;
-      }
-      // The selected square is the intentional step. Passing other tiles on the way is just travel.
-      model.previewStep(object.floorTile);
-      walkTo(object.approach,null,()=>onInspect(id,'step'),true);
+      // 발판을 고를 때는 여섯 칸을 같은 방향에서 본다. 발밑으로 카메라가 따라 내려가지 않는다.
+      enterFloorView();
+      onInspect(id,'step');
       return;
     }
     if(object){leaveFloor();approachObject(object,true,command)}
@@ -379,7 +368,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
   function firstSceneHit(){
     const meshes=[];
     scene.traverseVisible(object=>{if(object.isMesh)meshes.push(object)});
-    return raycaster.intersectObjects(meshes,false)[0];
+    return raycaster.intersectObjects(meshes,false).find(hit=>!hit.object.userData.pickThrough?.(hit.point));
   }
   function sceneSelection(hit){
     if(!hit||openness!==0)return null;
@@ -404,6 +393,16 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
   }
   function walkToPixel(x,y,legacyId){
     aimRay(x,y);
+    if(viewingFloor){
+      // 전체 보기에서는 발판 윗면만 누른다. 칸 사이 틈과 다른 발판의 클릭 영역이 겹치지 않는다.
+      const ray=raycaster.ray;
+      if(ray.direction.y<0){
+        ray.at((room.floorView[1]-ray.origin.y)/ray.direction.y,destination);
+        const tile=model.tileAt(destination.x,destination.z);
+        if(tile)inspectTarget('tile'+tile);
+      }
+      return;
+    }
     if(!raycaster.ray.intersectBox(roomBox,destination))return;
     // A click on a table, chair or door should stop at the surface the student actually saw.
     const first=firstSceneHit();
@@ -413,7 +412,6 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     if(!room.interior&&legacyId){
       inspectTarget(legacyId);return;
     }
-    if(viewingFloor){leaveFloor();return}
     const lockerId=surface?.object.userData.lockerDoor;
     if(lockerId&&model.canInspect(lockerId)===false){
       const locker=targets.find(target=>target.id===lockerId);
@@ -469,17 +467,16 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
   }
   function frame(time){
     raf=0;const elapsed=clamp((time-previousTime)/1000,0,.20),dt=Math.min(elapsed,.06);previousTime=time;
-    if(finale){
-      const t=clamp((time-finale.start)/finale.duration,0,1);
-      const swing=clamp((t-.14)/.72,0,1);
-      finale.setDoor(swing*swing*(3-2*swing));
-      draw();
-      if(t<1)queue();
-      else if(finale.done){
-        const done=finale.done;
-        finale.done=null;
-        done();
-      }
+    if(doorShot){
+      // 느린 기기에서도 닫힌 문과 열리는 중간 장면을 실제로 그린 뒤에만 다음 방으로 넘어간다.
+      const shot=doorShot;
+      if(shot.lastFrame!==null)shot.elapsed+=Math.min(time-shot.lastFrame,110);
+      shot.lastFrame=time;
+      const swing=clamp((shot.elapsed-shot.closed)/shot.swing,0,1);
+      openness=walkingProgress(swing);
+      model.setDoor(openness);draw();
+      if(shot.elapsed<shot.closed+shot.swing+shot.hold)queue();
+      else{doorShot=null;shot.done?.()}
       return;
     }
     if(zoom!==targetZoom){
@@ -489,20 +486,14 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     }
     if(journey){
       const j=journey,t=clamp((time-j.start)/j.duration,0,1);
-      const aim=j.door?1-(1-clamp(t/.42,0,1))**3:walkingProgress(t);
+      const aim=walkingProgress(t);
       yaw=wrap(j.from+wrap(j.to-j.from)*aim);pitch=j.p+(j.targetPitch-j.p)*aim;
-      if(j.door){
-        const slide=clamp((t-.28)/.68,0,1);
-        openness=slide*slide*(3-2*slide);
-        model?.setDoor(openness);
-      }
       if(t===1){journey=null;j.done?.()}
     }else if(trail && (trail.automatic||onReadyToMove())){
       advanceTrail(time);
     }else if((keys.size||keyVelocity.lengthSq())&&onReadyToMove()){
       yaw=wrap(yaw+(+keys.has('arrowright')-+keys.has('arrowleft'))*1.4*elapsed);
-      pitch=clamp(pitch+(+keys.has('arrowup')-+keys.has('arrowdown'))*elapsed,-1.1,1.1);
-      const front=+keys.has('w')-+keys.has('s'),side=+keys.has('d')-+keys.has('a');
+      const front=+(keys.has('w')||keys.has('arrowup'))-+(keys.has('s')||keys.has('arrowdown')),side=+keys.has('d')-+keys.has('a');
       const scale=1/Math.max(1,Math.hypot(side,front)),blend=reducedMotion.matches?1:1-Math.exp(-elapsed*15);
       keyVelocity.x+=(side*scale-keyVelocity.x)*blend;
       keyVelocity.y+=(front*scale-keyVelocity.y)*blend;
@@ -513,18 +504,20 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     resolutionForMotion(Boolean(trail||journey||zoom!==targetZoom||keys.size||keyVelocity.lengthSq()||drag?.moved),elapsed);
     draw();if(journey||trail||zoom!==targetZoom||keys.size||keyVelocity.lengthSq()||animating)queue();
   }
-  function look(target,door=false,done){
+  function turnTo(to,targetPitch,done){
     trail=null;keys.clear();keyVelocity.set(0,0);
-    const to=heading(target),targetPitch=tilt(target);
     const angle=Math.max(Math.abs(wrap(to-yaw)),Math.abs(targetPitch-pitch));
-    const duration=door?1200:clamp(angle*370,240,1000);
-    journey={from:yaw,p:pitch,to,targetPitch,door,done,start:performance.now(),duration:reducedMotion.matches?1:duration};
+    journey={from:yaw,p:pitch,to,targetPitch,done,start:performance.now(),duration:reducedMotion.matches?1:clamp(angle*370,180,1000)};
     queue();
   }
+  function look(target){turnTo(heading(target),tilt(target))}
   function turn(direction){
-    if(!onReadyToMove()||journey?.door||workbench?.active)return;
+    if(!onReadyToMove()||workbench?.active)return;
     leaveFloor();
     const from=journey?journey.to:yaw;
+    if(room.kind==='sports'){
+      turnTo(wrap(from+direction*Math.PI/6),0);return;
+    }
     const ordered=stopPoints.map(target=>({target,angle:((heading(target)-from)*direction+Math.PI*2)%(Math.PI*2)}))
       .filter(stop=>stop.angle>.07).sort((a,b)=>a.angle-b.angle);
     if(ordered.length)look(ordered[0].target);
@@ -542,7 +535,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     canvas.focus({preventScroll:true});queue();
   }
   function startPointer(e,objectId=null){
-    if(!e.isPrimary||e.button!==0||!onReadyToMove()||journey?.door||workbench?.active)return;
+    if(!e.isPrimary||e.button!==0||!onReadyToMove()||doorShot||workbench?.active)return;
     clearKeys();journey=null;
     drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false,objectId,pointerId:e.pointerId};
     canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});
@@ -552,7 +545,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     if(!drag||drag.pointerId!==e.pointerId)return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y,speed=1.9/Math.max(300,Math.min(width,height));
     if(!drag.moved&&Math.hypot(dx,dy)<7)return;
-    if(viewingFloor){leaveFloor();drag.yaw=yaw;drag.pitch=pitch}
+    if(viewingFloor){drag.moved=true;return}
     drag.moved=true;yaw=wrap(drag.yaw-dx*speed);pitch=clamp(drag.pitch+dy*speed,-1.1,1.1);queue();
   };
   canvas.onpointerup=e=>{
@@ -587,7 +580,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
   canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null;queue()};
   function wheelZoom(e){
     const mode=e.deltaMode;
-    if(e.defaultPrevented||!onReadyToMove()||journey?.door||!e.deltaY)return;
+    if(e.defaultPrevented||!onReadyToMove()||doorShot||!e.deltaY)return;
     e.preventDefault();
     const units=mode===WheelEvent.DOM_DELTA_LINE?3:mode===WheelEvent.DOM_DELTA_PAGE?1:100;
     const steps=clamp(-e.deltaY/units,-2,2);
@@ -595,7 +588,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
   }
   for(const surface of [canvas,spots,workbench?.surface].filter(Boolean))surface.addEventListener('wheel',wheelZoom,{passive:false});
   document.addEventListener('keydown',e=>{
-    if(!onReadyToMove()||journey?.door||e.defaultPrevented||e.altKey)return;
+    if(!onReadyToMove()||doorShot||e.defaultPrevented||e.altKey)return;
     if(e.ctrlKey||e.metaKey){
       if(e.target.isContentEditable||e.target.closest?.('input,select,textarea,.review-jump[open]'))return;
       if(e.key==='+'||e.key==='='||e.code==='Equal'||e.code==='NumpadAdd')setZoom(targetZoom*zoomStep);
@@ -617,14 +610,15 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
   window.addEventListener('blur',clearKeys);
   function movementButton(id,activate){
     const button=document.getElementById(id);
-    button.onpointerup=e=>{if(e.isPrimary&&e.button===0)activate()};
-    button.onclick=e=>{if(e.detail===0)activate()};
+    button.onclick=activate;
   }
   movementButton('left',()=>turn(-1));
   movementButton('right',()=>turn(1));
   function step(distance){
-    if(!onReadyToMove()||journey?.door||workbench?.active)return;
+    if(!onReadyToMove()||workbench?.active)return;
     leaveFloor();
+    // 회전 중에 앞으로 가기를 눌러도 방금 선택한 방향으로 걷는다.
+    if(journey){journey.done=()=>step(distance);return}
     const direction=Math.sign(distance),continuing=trail?.stepDirection===direction?trail:null;
     const from=continuing?.goal??eye;
     const increments=Math.ceil(Math.abs(distance)/.10);
@@ -639,40 +633,44 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
   }
   movementButton('walk',()=>step(1.2));
   movementButton('stepBack',()=>step(-1.2));
+  function enterFloorView(){
+    clearKeys();trail=null;journey=null;
+    if(!viewingFloor){
+      zoom=targetZoom=1;updateProjection();
+      moveEye(room.overview.x,room.overview.z,true);
+      viewingFloor=true;model.onFloorView(true);
+      draw();
+    }
+    queue();
+  }
+  function faceDoor(done){
+    leaveFloor();leaveWorkbench();clearKeys();trail=null;journey=null;
+    // 방마다 지정한 문 앞의 빈자리를 사용한다. 퍼즐을 푼 위치나 마지막 확대 배율은 이어받지 않는다.
+    if(room.doorReveal)moveEye(room.doorReveal.x,room.doorReveal.z,true);
+    yaw=heading(room.door);pitch=tilt(room.door);
+    const distance=Math.hypot(eye.x-room.door[0],eye.z-room.door[2]);
+    const entrance=room.entrance??{height:2.35,width:1.4};
+    const halfView=Math.max(entrance.height*.66,entrance.width*.66/camera.aspect)/Math.max(.5,distance);
+    zoom=targetZoom=Math.min(1,Math.tan(roomViewFov(viewAngle,camera.aspect,1)*Math.PI/360)/halfView);
+    updateProjection();openness=0;
+    doorShot={elapsed:0,lastFrame:null,closed:600,swing:reducedMotion.matches?1:1150,hold:500,done};
+    queue();
+  }
   new ResizeObserver(resize).observe(canvas);resize();
   return {
     clearKeys,walkTo,commandAt,inspectTarget,openWorkbench,leaveWorkbench,lookAtPiano(){inspectTarget('paper')},
     get viewingFloor(){return viewingFloor},
     leaveFloor,
-    viewFloor(done){
-      clearKeys();zoom=targetZoom=1;updateProjection();
-      if(viewingFloor){queue();done?.();return}
-      walkTo(room.overview,room.floorView,()=>{
-        viewingFloor=true;model.onFloorView(true);queue();done?.();
-      },true);
-    },
+    viewFloor(done){enterFloorView();done?.()},
     setDigits(digits,level){model.setDigits(digits,level);queue()},
     setBalls(picked,animate=false){model.setBalls(picked,animate);queue()},
     setEnvelopePicked(picked){model.setEnvelopePicked(picked);queue()},
     setBalance(places,animate=false){model.setBalance(places,animate);queue()},
-    facingDoor(done){
-      leaveFloor();
-      leaveWorkbench();
-      setZoom(1);
-      clearKeys();
-      const open=()=>look(room.door,true,done);
-      if(room.doorReveal&&walkTo(room.doorReveal,room.door,open,true))return;
-      open();
-    },
-    showFinale(view,done){
-      clearKeys();journey=null;
-      finale={...view,done,start:performance.now(),duration:reducedMotion.matches?1:1320};
-      queue();
-    },
+    facingDoor:faceDoor,
     reset(open=false,digits=[0,0]){
       leaveFloor();
       leaveWorkbench();
-      clearKeys();journey=null;trail=null;finale=null;
+      clearKeys();journey=null;trail=null;doorShot=null;
       zoom=targetZoom=1;updateProjection();
       eye.fromArray(width/height<.85&&room.portraitStart?room.portraitStart:room.start);openness=open?1:0;
       if(open&&room.doorReveal){eye.x=room.doorReveal.x;eye.z=room.doorReveal.z}
