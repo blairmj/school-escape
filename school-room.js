@@ -227,6 +227,7 @@ function collectClue(id){
 function inspectClue(id,command){
   const clue=room.clues.find(item=>item.id===id);
   if(!clue)return;
+  if(room.kind==='lobby'){collectClue(id);LobbyGame.clues();return}
   if(id==='powerNote'){
     if(run.found.includes(id)){
       modal('봉투 속 점검 쪽지','<article class="inspection-slip"><p>'+CT.clues[id][1]+'</p><p>'+CT.clues[id][2]+'</p></article>','desk-note');
@@ -253,6 +254,7 @@ function inspectClue(id,command){
   }else modal(clue.name,'<div class="school-clue">'+schoolClueSvg(id)+'</div>');
 }
 function inventory(){
+  if(room.kind==='lobby'){LobbyGame.clues();return}
   modal('찾은 단서','<div class="collected-clues" id="collectedClues"></div>');
   for(const clue of room.clues.filter(clue=>run.found.includes(clue.id))){
     action(byId('collectedClues'),clue.id==='powerNote'?'봉투 속 점검 쪽지':clue.name,()=>{
@@ -456,7 +458,7 @@ function showGameGuide(onStart,offerResume=false){
   const minutes=(story?SCHOOL_ESCAPE_DURATION:SCHOOL_PREVIEW_DURATION)/60_000;
   const lobbyPreview=!story&&room.kind==='lobby';
   modal(story?'학교 탈출':room.place+' 미리보기',
-    '<p id="guideStory">'+(story?'하교 종이 울렸는데 문이 잠겼어요. 일곱 방의 퍼즐을 풀고 로비에서 정문을 열어 보세요.':lobbyPreview?'정문 앞에는 발판이 여섯 개 있어요.':'이 방에 숨은 단서를 찾아 퍼즐을 풀어 보세요. 정답을 맞히면 문이 열려요.')+'</p>'+
+    '<p id="guideStory">'+(story?'하교 종이 울렸는데 문이 잠겼어요. 일곱 방의 퍼즐을 풀고 로비에서 정문을 열어 보세요.':lobbyPreview?'정문 양옆의 파란 안내판과 노란 안내판에 불빛이 가는 길이 그려져 있어요.':'이 방에 숨은 단서를 찾아 퍼즐을 풀어 보세요. 정답을 맞히면 문이 열려요.')+'</p>'+
     '<p id="guideFirstMove">'+(lobbyPreview?puzzle.instructions:'먼저 <strong>문 옆의 출입 패드</strong>를 눌러 문제를 보세요. 아래의 <strong>‹ ›</strong>로 방향을 돌리고 <strong>↑ ↓</strong>로 걸어요.')+'</p>'+
     '<p id="guideTime">'+(onStart&&!offerResume?'게임 시작을 누르면 '+minutes+'분 동안 도전할 수 있어요.':'제한 시간은 '+minutes+'분이에요.')+' 힌트 한 번에 '+HINT_COST_SECONDS+'초가 줄어요.</p>'+
     (offerResume?'<p>풀던 게임이 있어요. 남은 시간으로 이어서 풀거나 처음부터 다시 시작할 수 있어요.</p>':''),
@@ -601,7 +603,9 @@ async function start(){
     history.replaceState(history.state,'',clean);
   }
   const outdated=saved?.revision!==puzzle.revision;
-  restoreRun(saved,outdated);
+  // 두 안내판을 쓰던 로비 저장본은 같은 출제로 돌아왔다. 수집한 단서와 첫 입력을 이어 쓴다.
+  const sameLobbyRoutes=room.kind==='lobby'&&saved?.revision===8;
+  restoreRun(saved,outdated&&!sameLobbyRoutes);
   if(outdated&&!run.solved){
     // 진행 중이던 미리보기의 문제가 개정되어도 시작할 때 정한 마감 시각은 이어 쓴다.
     progress.visits[room.n]={...(resumePreview?visit:{}),restoration:run,...questionFields()};

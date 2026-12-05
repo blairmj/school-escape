@@ -46,9 +46,9 @@ const BROADCAST_COMMANDS = {
   song:{label:'신청곡',display:'SONG',code:'길 길'}
 };
 const SCHOOL_PUZZLES = {
-  lobby:{control:'device',revision:9,title:'정문 출입 패드',
-    instructions:'두 불빛이 화살표 쪽으로 한 칸씩 가요. 두 불빛이 만나는 발판을 눌러 보세요.',
-    hint:'먼저 파란 화살표 바로 옆 칸을 찾아보세요. 노란 화살표도 그 칸을 가리키나요?'},
+  lobby:{control:'device',revision:10,title:'정문 출입 패드',
+    instructions:'두 불빛이 화살표를 따라 동시에 한 칸씩 움직여요. 같은 칸에서 두 번 만나는데, 어느 발판일까요? 만난 순서대로 두 발판을 눌러 보세요.',
+    hint:'두 출발 번호를 짚고 첫 번째 세로줄의 화살표대로 하나씩 옮겨 보세요. 두 위치가 같으면 그 번호를 기억하고 다음 줄로 가요.'},
   sports:{control:'pin',revision:2,title:'문 옆 번호판',keys:Array.from('1234567890'),get answer(){return countBallMoves(BALLS,schoolQuestion.pickup)},
     instructions:'회수표대로 공을 하나씩 빼 보세요. 그때마다 남은 공 중 몇 개가 자리를 옮겼나요? 네 번의 기록이 비밀번호예요.',
     hint:'공을 빼면 그 오른쪽에 있던 공들만 왼쪽으로 한 칸씩 움직여요. 몇 개였는지 선반 아래 기록에서 확인해 보세요.'},

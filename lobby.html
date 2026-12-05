@@ -8,20 +8,35 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="music.css?v=approach79">
   <link rel="stylesheet" href="route-ui.css?v=school80">
-  <link rel="stylesheet" href="lobby.css?v=lobby81">
+  <link rel="stylesheet" href="lobby.css?v=lobby82">
   <link rel="stylesheet" href="ct-devices.css?v=hallway76">
   <link rel="stylesheet" href="lesson.css?v=survey1">
 </head>
 <body data-room="lobby">
   <main id="musicGame" aria-label="학교 탈출 1층 학교 로비">
-    <canvas id="roomView" tabindex="0" aria-label="학교 로비 내부. 바닥을 눌러 이동하고 화면을 끌어 둘러보세요."></canvas>
+    <div id="lobbyStage">
+      <canvas id="roomView" tabindex="0" aria-label="학교 로비 내부. 바닥을 눌러 이동하고 화면을 끌어 둘러보세요."></canvas>
+      <div id="spots" role="group" aria-label="안내판과 바닥 발판. 윗줄은 1, 2, 3번이고 아랫줄은 4, 5, 6번이에요."></div>
+    </div>
     <header class="room-head">
       <strong class="school"><span>1F</span>학교 로비</strong>
       <nav aria-label="메뉴"><button id="bag" type="button" hidden>찾은 단서</button><button id="map" type="button">안내도</button></nav>
-      <p id="floorFeedback" role="status" aria-atomic="true" hidden></p>
     </header>
-    <div id="spots" role="group" aria-label="바닥 발판. 윗줄은 1, 2, 3번이고 아랫줄은 4, 5, 6번이에요."></div>
-    <div id="lobbyControls" hidden><button id="floorView" type="button">발판 보기</button></div>
+    <aside id="floorGuide" aria-label="불빛의 길과 내 답" hidden>
+      <p class="floor-question">만난 발판 두 개를 차례로 눌러 보세요.</p>
+      <div id="floorRoutes"></div>
+      <p class="route-tip">세로줄 하나가 한 차례예요. 두 화살표를 함께 따라가요.</p>
+      <div class="meeting-strip" aria-label="내가 고른 발판">
+        <span>첫 만남 <b id="firstMeeting">–</b></span>
+        <span>두 번째 만남 <b id="secondMeeting">–</b></span>
+      </div>
+      <p id="floorFeedback" role="status" aria-atomic="true"></p>
+      <div class="board-actions">
+        <button id="leaveFloor" type="button">로비 둘러보기</button>
+        <button id="clearPads" type="button" hidden>선택 지우기</button>
+      </div>
+    </aside>
+    <div id="lobbyControls" hidden><p id="signPrompt"></p><button id="floorView" type="button">발판 보기</button></div>
     <footer class="room-foot">
       <div class="movement" aria-label="이동">
         <button id="left" type="button" aria-label="왼쪽 보기">‹</button>
@@ -48,18 +63,18 @@
   <script src="review-rooms.js?v=school80"></script>
   <script src="school-routes.js?v=lobby77"></script>
   <script src="school-map.js?v=lobby77"></script>
-  <script src="school-questions.js?v=lobby81"></script>
-  <script src="school-puzzles.js?v=lobby81"></script>
-  <script src="ct-devices.js?v=lobby81"></script>
+  <script src="school-questions.js?v=lobby82"></script>
+  <script src="school-puzzles.js?v=lobby82"></script>
+  <script src="ct-devices.js?v=lobby82"></script>
   <script src="ct-panels.js?v=hallway76"></script>
   <script src="music-art.js?v=sets71"></script>
   <script src="music-world.js?v=lobby81"></script>
   <script src="interior-artwork.js?v=webgl50"></script>
   <script src="school-corridor.js?v=sets71"></script>
   <script src="school-interiors.js?v=school80"></script>
-  <script src="lobby-floor.js?v=lobby81"></script>
-  <script src="lobby-game.js?v=lobby81"></script>
+  <script src="lobby-floor.js?v=lobby82"></script>
+  <script src="lobby-game.js?v=lobby82"></script>
   <script src="school-room-art.js?v=lobby77"></script>
-  <script src="school-room.js?v=lobby81"></script>
+  <script src="school-room.js?v=lobby82"></script>
 </body>
 </html>
