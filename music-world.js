@@ -370,7 +370,7 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorStroke,onFloorPe
     const rect=canvas.getBoundingClientRect();
     aimRay(clientX-rect.left,clientY-rect.top);
     const hit=floorHit();
-    return hit&&model.floorInk.point(hit.x,hit.z);
+    return hit&&{x:hit.x,z:hit.z};
   }
   function firstSceneHit(){
     const meshes=[];
@@ -508,7 +508,8 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorStroke,onFloorPe
       move(keyVelocity.y*elapsed*2.2,keyVelocity.x*elapsed*2.2);
     }
     const animating=model.animate?.(dt,reducedMotion.matches);
-    resolutionForMotion(Boolean(trail||journey||zoom!==targetZoom||keys.size||keyVelocity.lengthSq()||drag?.moved),elapsed);
+    // 발판을 잇는 동안 카메라는 고정돼 있으므로 화살표판도 원래 해상도로 그린다.
+    resolutionForMotion(!viewingFloor&&Boolean(trail||journey||zoom!==targetZoom||keys.size||keyVelocity.lengthSq()||drag?.moved),elapsed);
     draw();if(journey||trail||zoom!==targetZoom||keys.size||keyVelocity.lengthSq()||animating)queue();
   }
   function turnTo(to,targetPitch,done){

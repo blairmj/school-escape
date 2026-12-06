@@ -122,11 +122,8 @@ const CT = (() => {
         if(s.pen==='yellow')base.pen='yellow';
         if(Array.isArray(s.strokes)){
           for(const stroke of s.strokes){
-            const points=stroke?.points;
-            if((stroke?.color==='blue'||stroke?.color==='yellow')&&Array.isArray(points)&&points.length>=4&&
-               points.length%2===0&&points.every(n=>Number.isInteger(n)&&n>=-1000&&n<=2000)){
-              base.strokes.push({color:stroke.color,points:points.slice()});
-            }
+            const restored=LobbyPadGrid.restoreStroke(stroke);
+            if(restored)base.strokes.push(restored);
           }
         }
         break;

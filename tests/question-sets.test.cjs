@@ -9,7 +9,7 @@ function gameContext(){
   const ctx=vm.createContext({localStorage:{
     getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)
   }});
-  for(const file of ['school-questions.js','school-puzzles.js','ct-devices.js','review-rooms.js']){
+  for(const file of ['school-questions.js','school-puzzles.js','ct-devices.js','lobby-ink.js','review-rooms.js']){
     vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),ctx);
   }
   return ctx;
@@ -92,15 +92,34 @@ test('every floor route has five adjacent moves, exactly two distinct meetings a
   assert.equal(variants.size,20);assert.ok(answers.size>=8);
 });
 
-test('a lobby visit restores hand-drawn ink independently of the two answers',()=>{
+test('a drag joins actual neighboring pads, including fast moves, without drawing inside a single pad',()=>{
+  const grid=vm.runInContext('LobbyPadGrid',gameContext());
+  const point=(n,x=0,z=0)=>({x:grid.tiles[n-1].x+x,z:grid.tiles[n-1].z+z});
+  const cross=(...samples)=>{
+    const edges=[];
+    for(let i=1;i<samples.length;i++)grid.addCrossings(edges,samples[i-1],samples[i]);
+    return edges;
+  };
+  assert.deepEqual(cross(point(1,-.55,.45),point(1,.5,-.4)),[]);
+  assert.deepEqual(cross(point(1,.4,.37),point(2,-.3,.45),point(2,.42,-.2),point(5,.35,-.4)),['1-2','2-5']);
+  assert.deepEqual(cross(point(3),point(1)),['2-3','1-2']);
+  assert.deepEqual(cross(point(1),point(2),point(1)),['1-2']);
+  assert.deepEqual(cross(point(1),point(5)),[],'a shared corner is not an edge');
+  assert.deepEqual(cross(point(1),point(1,0,-1.3),point(3,0,-1.3),point(3)),[],'no shortcut via the arrow board');
+});
+
+test('a lobby visit restores centered lines, including earlier freehand saves, independently of answers',()=>{
   const ct=vm.runInContext('CT',gameContext());
   const restore=state=>JSON.parse(JSON.stringify(ct.restore('lobby',state,ct.fresh('lobby'))));
   assert.deepEqual(restore({steps:[5]}),{steps:[5],strokes:[],pen:'blue'});
-  const blue={color:'blue',points:[80,140,510,160,530,720]};
-  const yellow={color:'yellow',points:[820,130,1550,180,760,720]};
+  const blue={color:'blue',edges:['1-2','2-5']};
+  const yellow={color:'yellow',edges:['3-6','5-6']};
   const saved={steps:[],strokes:[blue,yellow],pen:'yellow'};
   assert.deepEqual(restore(saved),saved);
-  assert.deepEqual(restore({strokes:[blue,{color:'red',points:[0,0,1,1]},null,{color:'blue',points:[0,0,2]}]}).strokes,[blue]);
+  const legacy={color:'blue',points:[80,140,510,160,530,720]};
+  assert.deepEqual(restore({steps:[5],strokes:[legacy],pen:'yellow'}),{steps:[5],strokes:[blue],pen:'yellow'});
+  assert.deepEqual(restore({strokes:[blue,{color:'yellow',edges:['1-5']},{color:'red',edges:['1-2']},null,
+    {color:'blue',points:[0,0,2]},{color:'blue',points:[100,100,120,130]}]}).strokes,[blue]);
 });
 
 test('the lobby accepts two ordered meetings and replays all five moves before opening',()=>{

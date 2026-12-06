@@ -19,6 +19,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'classroom-interior.js'),'utf8')+
  '\nglobalThis.classroom=ClassroomInterior;',layoutContext);
 vm.runInContext(fs.readFileSync(path.join(root,'specialty-interiors.js'),'utf8')+
  '\nglobalThis.specialty=SpecialtyInteriors;',layoutContext);
+vm.runInContext(fs.readFileSync(path.join(root,'lobby-ink.js'),'utf8'),layoutContext);
 vm.runInContext(fs.readFileSync(path.join(root,'lobby-floor.js'),'utf8')+'\nglobalThis.lobby=LobbyFloor;',layoutContext);
 for(const kind of ['classroom','music','art','sports','computer','library','science','broadcast','print','council','lobby'])test(kind+' has reachable clues',()=>{
  const interiors=kind==='classroom'?layoutContext.classroom:

@@ -3,13 +3,9 @@
 const LobbyFloor=(()=>{
   const {box,flat,patchPlane,cylinder,rod,enclosure,groundShadow,standard}=SchoolInterior;
   const map=InteriorArtwork.canvasMap;
-  const width=11.6,depth=11.5,height=3.8,spacing=1.39,tileWidth=1.30;
-  const centerZ=3.60;
-  const deckWidth=3*spacing+.09, padDepth=2*spacing+.09, guideDepth=1.48;
+  const width=11.6,depth=11.5,height=3.8,guideDepth=1.48;
+  const {tiles,tileAt,tileWidth,centerZ,deckWidth,padDepth}=LobbyPadGrid;
   const guideZ=centerZ-padDepth/2-guideDepth/2, deckCenter=centerZ-guideDepth/2;
-  const tiles=Array.from({length:6},(_,i)=>({
-    n:i+1,x:(i%3-1)*spacing,z:centerZ+(Math.floor(i/3)-.5)*spacing
-  }));
   const colors={blue:'#1769be',yellow:'#e9a925'};
   const font=' "Malgun Gothic","Apple SD Gothic Neo",Arial,sans-serif';
   const names={blue:'파란불',yellow:'노란불'};
@@ -45,9 +41,6 @@ const LobbyFloor=(()=>{
       });
       g.fillStyle='#728190';g.fillRect(18,h/2-1,w-36,3);
     });
-  }
-  function tileAt(x,z){
-    return tiles.find(tile=>Math.abs(x-tile.x)<=tileWidth/2&&Math.abs(z-tile.z)<=tileWidth/2)?.n??0;
   }
   function definition(){
     const clues=['blue','yellow'].map((color,i)=>{
@@ -192,7 +185,8 @@ const LobbyFloor=(()=>{
       grad.addColorStop(0,'#fffef7');grad.addColorStop(1,'#e9e9ed');
       g.fillStyle=grad;g.fillRect(0,0,w,h);
       g.lineWidth=pressed?12:4;g.strokeStyle=pressed?'#465563':'#b4bbc3';g.strokeRect(8,8,w-16,h-16);
-      g.font='bold 112px Arial';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#303346';g.fillText(n,w/2,h*.52);
+      g.font='bold 84px Arial';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#303346';g.fillText(n,w*.25,h*.25);
+      g.fillStyle='#a8b5bd';g.beginPath();g.arc(w/2,h/2,6,0,Math.PI*2);g.fill();
     });
   }
   // 학생이 직접 고른 순서와 정답 재생에서 불빛이 지나온 길을 따로 그린다.
@@ -222,23 +216,20 @@ const LobbyFloor=(()=>{
     rim.userData.pickThrough=()=>true;
     return rim;
   }
-  function lightPosition(color,n){
-    const offset=color==='blue'?-.38:.38;
-    return {n,x:tiles[n-1].x+offset,z:tiles[n-1].z+offset};
-  }
   function lightRoute(scene,color,path){
-    const blue=color==='blue',points=path.map(n=>lightPosition(color,n));
-    const head=blue?cylinder(scene,.145,.145,.048,0,.12,0,standard('#267ec9'))
-      :box(scene,.26,.048,.26,0,.12,0,standard('#ffc436'));
+    const blue=color==='blue',points=path.map(n=>tiles[n-1]);
+    const head=blue?cylinder(scene,.16,.16,.038,0,.12,0,standard('#267ec9'))
+      :box(scene,.18,.026,.18,0,.15,0,standard('#ffc436'));
     const outline=new School3D.MeshBasicMaterial({color:blue?'#165484':'#945f0d'});
     const ink=new School3D.MeshBasicMaterial({color:blue?'#439ee0':'#ffca44'});
-    // 두 색은 서로 다른 레인에 놓여 같은 구간을 지나도 한 색이 다른 색을 덮지 않는다.
+    // 학생이 이은 중심선을 따라 재생한다. 만난 자리에서는 파란 원 위로 노란 네모가 보인다.
     const links=points.slice(1).map((to,i)=>{
       const from=points[i],dx=to.x-from.x,dz=to.z-from.z,horizontal=dx!==0;
       const link=new School3D.Group();scene.add(link);link.visible=false;
       const y=blue?.068:.078;
-      box(link,horizontal?1:.083,.004,horizontal?.083:1,0,y,0,outline);
-      box(link,horizontal?1:.055,.004,horizontal?.055:1,0,y+.004,0,ink);
+      const outer=blue?.115:.054,inner=blue?.092:.040;
+      box(link,horizontal?1:outer,.004,horizontal?outer:1,0,y,0,outline);
+      box(link,horizontal?1:inner,.004,horizontal?inner:1,0,y+.004,0,ink);
       return {link,from,dx,dz,horizontal,shown:0};
     });
     return function draw(turn,progress,pressed=0){
@@ -252,7 +243,8 @@ const LobbyFloor=(()=>{
         else part.link.scale.z=Math.abs(part.dz)*amount;
       });
       const from=points[Math.max(0,turn-1)],to=points[turn],n=progress<.5?from.n:to.n;
-      head.position.set(from.x+(to.x-from.x)*progress,pressed===n?.097:.120,from.z+(to.z-from.z)*progress);
+      const headY=(blue?.12:.156)-(pressed===n?.023:0);
+      head.position.set(from.x+(to.x-from.x)*progress,headY,from.z+(to.z-from.z)*progress);
       head.userData.floorTile=n;
     };
   }
@@ -277,8 +269,8 @@ const LobbyFloor=(()=>{
     deck.userData.floorGuide=true;
     const guide=flat(scene,deckWidth-.06,guideDepth-.04,0,.059,guideZ,guideMap());
     guide.userData.floorGuide=true;
-    const starts=['blue','yellow'].map(color=>({color,...lightPosition(color,schoolQuestion[color][0])}));
-    const floorInk=createLobbyInk(scene,deckWidth,padDepth,centerZ,starts);
+    const starts=['blue','yellow'].map(color=>({color,...tiles[schoolQuestion[color][0]-1]}));
+    const floorInk=createLobbyInk(scene,starts);
     const pads=tiles.map(({n,x,z})=>{
       const group=new School3D.Group();group.position.set(x,0,z);scene.add(group);
       const edge=box(group,tileWidth,.036,tileWidth,0,.040,0,standard('#a2a6b3'));
