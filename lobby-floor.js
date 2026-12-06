@@ -199,6 +199,64 @@ const LobbyFloor=(()=>{
       g.font='bold 112px Arial';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#303346';g.fillText(n,w/2,h*.52);
     });
   }
+  // 학생이 직접 고른 순서와 정답 재생에서 불빛이 지나온 길을 따로 그린다.
+  function choiceBadge(scene,order){
+    const ink=map(128,128,g=>{
+      g.beginPath();g.arc(64,64,56,0,2*Math.PI);
+      g.fillStyle='#26374b';g.fill();g.strokeStyle='#fffef5';g.lineWidth=7;g.stroke();
+      g.fillStyle='white';g.textAlign='center';g.textBaseline='middle';
+      g.font='bold 78px Arial';g.fillText(String(order),64,67);
+    });
+    const badge=flat(scene,.39,.39,0,.101,0,ink);
+    badge.material.alphaTest=.12;badge.material.transparent=true;
+    badge.visible=false;
+    return badge;
+  }
+  function meetingRim(scene){
+    const ink=map(256,256,g=>{
+      const pair=g.createLinearGradient(0,0,256,128);
+      pair.addColorStop(0,'#1673b9');pair.addColorStop(.47,'#439ada');
+      pair.addColorStop(.51,'#ffcf49');pair.addColorStop(1,'#eba324');
+      g.beginPath();g.roundRect(14,14,228,228,16);
+      g.strokeStyle='#fffef5';g.lineWidth=24;g.stroke();
+      g.strokeStyle=pair;g.lineWidth=14;g.stroke();
+    });
+    const rim=flat(scene,tileWidth-.02,tileWidth-.02,0,.094,0,ink);
+    rim.material.transparent=true;rim.material.depthWrite=false;rim.visible=false;
+    rim.userData.pickThrough=()=>true;
+    return rim;
+  }
+  function lightRoute(scene,color,path){
+    const blue=color==='blue',offset=blue?-.38:.38;
+    const points=path.map(n=>({n,x:tiles[n-1].x+offset,z:tiles[n-1].z+offset}));
+    const head=blue?cylinder(scene,.145,.145,.048,0,.12,0,standard('#267ec9'))
+      :box(scene,.26,.048,.26,0,.12,0,standard('#ffc436'));
+    const outline=new School3D.MeshBasicMaterial({color:blue?'#165484':'#945f0d'});
+    const ink=new School3D.MeshBasicMaterial({color:blue?'#439ee0':'#ffca44'});
+    // 두 색은 서로 다른 레인에 놓여 같은 구간을 지나도 한 색이 다른 색을 덮지 않는다.
+    const links=points.slice(1).map((to,i)=>{
+      const from=points[i],dx=to.x-from.x,dz=to.z-from.z,horizontal=dx!==0;
+      const link=new School3D.Group();scene.add(link);link.visible=false;
+      const y=blue?.068:.078;
+      box(link,horizontal?1:.083,.004,horizontal?.083:1,0,y,0,outline);
+      box(link,horizontal?1:.055,.004,horizontal?.055:1,0,y+.004,0,ink);
+      return {link,from,dx,dz,horizontal,shown:0};
+    });
+    return function draw(turn,progress,pressed=0){
+      links.forEach((part,index)=>{
+        const amount=index+1<turn?1:index+1===turn?progress:0;
+        if(amount===part.shown)return;
+        part.shown=amount;part.link.visible=amount>0;
+        if(!amount)return;
+        part.link.position.set(part.from.x+part.dx*amount/2,0,part.from.z+part.dz*amount/2);
+        if(part.horizontal)part.link.scale.x=Math.abs(part.dx)*amount;
+        else part.link.scale.z=Math.abs(part.dz)*amount;
+      });
+      const from=points[Math.max(0,turn-1)],to=points[turn],n=progress<.5?from.n:to.n;
+      head.position.set(from.x+(to.x-from.x)*progress,pressed===n?.097:.120,from.z+(to.z-from.z)*progress);
+      head.userData.floorTile=n;
+    };
+  }
   function build(scene,room){
     scene.add(new School3D.HemisphereLight('#fff8ec','#bcbfc8',2.15));
     const sun=new School3D.DirectionalLight('#fff3d4',1.15);sun.position.set(-3,5,1);scene.add(sun);
@@ -228,18 +286,20 @@ const LobbyFloor=(()=>{
       edge.userData.floorTile=face.userData.floorTile=n;
       return {group,face,normal};
     });
-    const lights={
-      blue:cylinder(scene,.143,.143,.042,0,.088,0,standard('#267ec9')),
-      yellow:box(scene,.252,.042,.252,0,.088,0,standard('#ffc436'))
-    };
-    const start={blue:schoolQuestion.blue[0],yellow:schoolQuestion.yellow[0]};
-    let locations=start,pressed=0,release=0,guideMask='';
-    function placeLights(){
-      for(const [color,light] of Object.entries(lights)){
-        const n=locations[color],tile=tiles[n-1];
-        light.position.set(tile.x+(color==='blue'?-.37:.37),.088+pads[n-1].group.position.y,tile.z-.37);
-        light.userData.floorTile=n;
-      }
+    const routes=['blue','yellow'].map(color=>lightRoute(scene,color,schoolQuestion[color]));
+    const badges=[choiceBadge(scene,1),choiceBadge(scene,2)],meeting=meetingRim(scene);
+    let choices=[],pressed=0,release=0,leg=null,glowUntil=0,guideMask='';
+    function drawRoutes(turn,progress){
+      for(const draw of routes)draw(turn,progress,pressed);
+    }
+    function placeBadges(){
+      badges.forEach((badge,i)=>{
+        const n=choices[i];badge.visible=!!n;
+        if(!n)return;
+        const tile=tiles[n-1];
+        badge.position.set(tile.x+.425,.101+pads[n-1].group.position.y,tile.z-.425);
+        badge.userData.floorTile=n;
+      });
     }
     function setPressed(n){
       if(pressed){
@@ -250,9 +310,9 @@ const LobbyFloor=(()=>{
         const pad=pads[n-1];pad.group.position.y=-.023;
         pad.face.material.map=pad.pressed??=tileTexture(n,true);
       }
-      placeLights();
+      placeBadges();
     }
-    placeLights();
+    drawRoutes(0,1);
     document.getElementById('roomView').dataset.interior='lobby';
     const floorCamera=new School3D.PerspectiveCamera(56,1,.04,42);
     // 발판과 위쪽 화살표판을 한 물체로 맞춘다. 카메라는 로비 천장 아래에 둔다.
@@ -278,12 +338,37 @@ const LobbyFloor=(()=>{
         if(mask===guideMask)return;
         guide.material.map.dispose();guide.material.map=guideMap(found);guideMask=mask;
       },
-      setDigits(_device,effect){
-        // 답으로 누른 번호는 아래 응답란에만 남는다. 색 표시는 정답 확인 뒤의 재생에서만 이동한다.
-        locations=effect?.frame??start;
-        setPressed(effect?.press??0);release=pressed?performance.now()+190:0;
+      setDigits(device,effect){
+        const now=performance.now();
+        choices=device?.steps??[];
+        setPressed(effect?.press??0);release=pressed?now+190:0;
+        meeting.visible=false;glowUntil=0;
+        leg=effect?.frame?{...effect.frame,start:now,arrive:effect.onArrive}:null;
+        drawRoutes(leg?.turn??0,leg?.turn?0:1);
       },
-      animate(){if(release&&performance.now()>=release){release=0;setPressed(0)}return !!release}
+      animate(_dt,reducedMotion){
+        const now=performance.now();
+        if(release&&now>=release){release=0;setPressed(0);if(!leg)drawRoutes(0,1)}
+        if(leg){
+          const t=reducedMotion||leg.turn===0?1:Math.min(1,(now-leg.start)/500);
+          drawRoutes(leg.turn,t);
+          if(t===1){
+            const done=leg;leg=null;
+            if(done.turn>0&&done.blue===done.yellow){
+              const tile=tiles[done.blue-1];
+              meeting.position.set(tile.x,.094,tile.z);meeting.visible=true;
+              meeting.material.opacity=1;glowUntil=reducedMotion?0:now+620;
+            }
+            done.arrive();
+          }
+        }
+        if(glowUntil){
+          const t=Math.min(1,1-(glowUntil-now)/620);
+          meeting.material.opacity=.64+.36*Math.sin(Math.PI*t);
+          if(t===1)glowUntil=0;
+        }
+        return !!(release||leg||glowUntil);
+      }
     };
   }
   return {definition,build,routeMarks,names};

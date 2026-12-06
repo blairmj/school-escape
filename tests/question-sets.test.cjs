@@ -95,7 +95,7 @@ test('every floor route has five adjacent moves, exactly two distinct meetings a
 test('the lobby accepts two ordered meetings and replays all five moves before opening',()=>{
   const q={blue:[1,2,5,6,3,2],yellow:[3,6,5,4,1,2],meetings:[5,2]};
   const run={found:[],device:{steps:[]},solved:false};
-  const nodes=new Map(),timers=[],frames=[];
+  const nodes=new Map(),timers=[],frames=[],arrivals=[],selections=[];
   const byId=id=>{
     if(!nodes.has(id))nodes.set(id,{querySelectorAll:()=>[],classList:{toggle:()=>{}}});
     return nodes.get(id);
@@ -104,7 +104,13 @@ test('the lobby accepts two ordered meetings and replays all five moves before o
   const ctx=vm.createContext({run,schoolQuestion:q,byId,opening:false,finished:false,dialog:{open:false},movement:{},
     countdown:{check:()=>false},logPlay:()=>{},save:()=>true,setTimeout:fn=>timers.push(fn),
     world:{viewingFloor:false,viewFloor(){this.viewingFloor=true},
-      setDigits:(_device,effect)=>{if(effect.frame)frames.push([effect.frame.blue,effect.frame.yellow])}},
+      setDigits:(device,effect)=>{
+        selections.push([...device.steps]);
+        if(effect.frame){
+          assert.equal(effect.frame.turn,frames.length);
+          frames.push([effect.frame.blue,effect.frame.yellow]);arrivals.push(effect.onArrive);
+        }
+      }},
     solve:replay=>{run.solved=true;replay(()=>doors++)}
   });
   const source=fs.readFileSync(path.join(__dirname,'..','lobby-game.js'),'utf8');
@@ -117,12 +123,20 @@ test('the lobby accepts two ordered meetings and replays all five moves before o
   run.found.push('yellowRoute');
   game.step(2);game.step(5);
   assert.equal(run.solved,false);assert.equal(run.device.steps.length,0);
+  assert.deepEqual(selections.at(-1),[]);
   game.step(5);
   assert.equal(byId('firstMeeting').textContent,'5번');assert.equal(run.solved,false);
   assert.deepEqual(frames,[]);
+  assert.deepEqual(selections.at(-1),[5]);
   game.step(2);
   assert.equal(run.solved,true);assert.equal(doors,0);
-  while(timers.length)timers.shift()();
+  assert.deepEqual(selections.at(-1),[5,2]);
+  for(let i=0;i<q.blue.length;i++){
+    timers.shift()();
+    assert.equal(timers.length,0);assert.equal(doors,0);
+    arrivals.shift()();
+  }
+  timers.shift()();
   assert.deepEqual(frames,q.blue.map((v,i)=>[v,q.yellow[i]]));assert.equal(doors,1);
 });
 function solution(ctx,room,q) {

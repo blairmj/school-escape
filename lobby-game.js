@@ -100,11 +100,14 @@ const LobbyGame=(()=>{
     byId('floorQuestion').textContent='두 불빛의 길을 확인해 보세요.';
     function frame(i){
       const blue=schoolQuestion.blue[i],yellow=schoolQuestion.yellow[i];
-      world.setDigits(run.device,{frame:{blue,yellow}});
-      if(blue===yellow)sound(blue);
-      byId('floorFeedback').textContent=i===0?'두 불빛이 출발해요.':blue===yellow
-        ?i+'번째 이동에서 두 불빛이 '+blue+'번에서 만났어요.':i+'번째 이동 · 파란불 '+blue+'번, 노란불 '+yellow+'번';
-      setTimeout(()=>{if(i+1<schoolQuestion.blue.length)frame(i+1);else openDoor()},blue===yellow?1000:700);
+      // 도착이 실제로 화면에 나타난 뒤에 만남을 알리고 다음 차례로 넘어간다.
+      world.setDigits(run.device,{frame:{turn:i,blue,yellow},onArrive(){
+        if(blue===yellow)sound(blue);
+        byId('floorFeedback').textContent=i===0?'두 불빛이 출발해요.':blue===yellow
+          ?i+'번째 이동에서 두 불빛이 '+blue+'번에서 만났어요.':i+'번째 이동 · 파란불 '+blue+'번, 노란불 '+yellow+'번';
+        if(i+1===schoolQuestion.blue.length)setTimeout(openDoor,1400);
+        else setTimeout(()=>frame(i+1),i===0?650:blue===yellow?950:380);
+      }});
     }
     setTimeout(()=>frame(0),650);
   }
@@ -121,7 +124,7 @@ const LobbyGame=(()=>{
       answerSlots('두 번 만난 발판을 찾았어요!');solve(replay);return;
     }
     const [first,second]=steps;
-    logPlay('wrong');run.device.steps=[];save();
+    logPlay('wrong');run.device.steps=[];save();world.setDigits(run.device,{press:n});
     answerSlots(first+'번, '+second+'번 순서는 맞지 않아요. 첫 만남부터 다시 골라 보세요.');
   }
   function celebrate(){
