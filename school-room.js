@@ -227,7 +227,7 @@ function collectClue(id){
 function inspectClue(id,command){
   const clue=room.clues.find(item=>item.id===id);
   if(!clue)return;
-  if(room.kind==='lobby'){collectClue(id);LobbyGame.clues();return}
+  if(room.kind==='lobby'){LobbyGame.inspectSign(id);return}
   if(id==='powerNote'){
     if(run.found.includes(id)){
       modal('봉투 속 점검 쪽지','<article class="inspection-slip"><p>'+CT.clues[id][1]+'</p><p>'+CT.clues[id][2]+'</p></article>','desk-note');

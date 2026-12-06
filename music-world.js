@@ -205,7 +205,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
       const v=point.project(view),px=width*(1+v.x)/2,py=height*(1-v.y)/2;
       const b=target.button;
       const behindSurface=!target.inspectFromAnySide&&target.normal.dot(corner.subVectors(view.position,target.point))<.025;
-      const atEdge=px<20||px>width-20||py<55||py>height-56;
+      const atEdge=!(viewingFloor&&target.floorTile)&&(px<20||px>width-20||py<55||py>height-56);
       b.hidden=behindSurface||v.z<0||v.z>=1||(atEdge&&!modelTargets.has(target.id))||!!journey||!!doorShot||
         (openness===1&&devices.includes(target))||model.canInspect?.(target.id)===false||targetOccluded(target,view.position);
       if(b.hidden)continue;
@@ -343,9 +343,9 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
   function inspectTarget(id,command){
     const object=targets.find(t=>t.id===id);
     if(object?.floorTile){
-      // 한 칸을 직접 선택해야 답으로 센다. 로비를 둘러보며 발판 위를 지나갈 때는 계속 걸을 수 있다.
-      enterFloorView();
-      onInspect(id,'step');
+      // 밖에서 한 번 누르면 발판과 단서를 함께 보여 준다. 그다음 클릭부터 답이다.
+      if(viewingFloor)onInspect(id,'step');
+      else enterFloorView();
       return;
     }
     if(object){leaveFloor();approachObject(object,true,command)}
@@ -402,6 +402,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     // A click on a table, chair or door should stop at the surface the student actually saw.
     const first=firstSceneHit();
     const surface=first&&first.distance<=raycaster.ray.origin.distanceTo(destination)+.005?first:null;
+    if(surface?.object.userData.floorGuide){enterFloorView();return}
     const selection=sceneSelection(surface);
     if(selection){inspectTarget(selection.id,selection.command);return}
     if(!room.interior&&legacyId){
@@ -577,13 +578,14 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     const mode=e.deltaMode;
     if(e.defaultPrevented||!onReadyToMove()||doorShot||!e.deltaY)return;
     e.preventDefault();
+    if(viewingFloor)return;
     const units=mode===WheelEvent.DOM_DELTA_LINE?3:mode===WheelEvent.DOM_DELTA_PAGE?1:100;
     const steps=clamp(-e.deltaY/units,-2,2);
     setZoom(targetZoom*(zoomStep**steps));
   }
   for(const surface of [canvas,spots,workbench?.surface].filter(Boolean))surface.addEventListener('wheel',wheelZoom,{passive:false});
   document.addEventListener('keydown',e=>{
-    if(!onReadyToMove()||doorShot||e.defaultPrevented||e.altKey)return;
+    if(!onReadyToMove()||doorShot||viewingFloor||e.defaultPrevented||e.altKey)return;
     if(e.ctrlKey||e.metaKey){
       if(e.target.isContentEditable||e.target.closest?.('input,select,textarea,.review-jump[open]'))return;
       if(e.key==='+'||e.key==='='||e.code==='Equal'||e.code==='NumpadAdd')setZoom(targetZoom*zoomStep);
@@ -595,7 +597,6 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     if(workbench?.active)return;
     const k=e.key.toLowerCase();
     if(['w','s','a','d','arrowleft','arrowright','arrowup','arrowdown'].includes(k)){
-      leaveFloor();
       e.preventDefault();journey=null;trail=null;
       if(!keys.size&&!keyVelocity.lengthSq())previousTime=performance.now();
       keys.add(k);queue();
@@ -631,7 +632,6 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
   function enterFloorView(){
     clearKeys();trail=null;journey=null;
     if(!viewingFloor){
-      zoom=targetZoom=1;updateProjection();
       moveEye(room.overview.x,room.overview.z,true);
       viewingFloor=true;model.onFloorView(true);
       draw();
@@ -658,6 +658,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     leaveFloor,
     viewFloor(done){enterFloorView();done?.()},
     setDigits(digits,level){model.setDigits(digits,level);queue()},
+    setFloorRoutes(found){model.setFloorRoutes(found);queue()},
     setBalls(picked,animate=false){model.setBalls(picked,animate);queue()},
     setEnvelopePicked(picked){model.setEnvelopePicked(picked);queue()},
     setBalance(places,animate=false){model.setBalance(places,animate);queue()},

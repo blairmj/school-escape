@@ -2,7 +2,7 @@
 
 const LobbyGame=(()=>{
   const colors=['blue','yellow'];
-  let audio,beat=1;
+  let audio;
   const found=color=>run.found.includes(color+'Route');
   const canPlay=()=>!run.solved&&!opening&&!finished&&countdown&&!countdown.check();
   function sound(tile){
@@ -18,55 +18,33 @@ const LobbyGame=(()=>{
     if(dialog.open)close();
     world.inspectTarget(color+'Route');
   }
-  function markBeat(index){
-    beat=index;
-    for(const cell of byId('floorRoutes').querySelectorAll('[data-beat]')){
-      const selected=Number(cell.dataset.beat)===index;
-      cell.classList.toggle('tracked',selected);
-      cell.querySelector('button')?.setAttribute('aria-pressed',String(selected));
-    }
-  }
-  // 한 열은 같은 시각이다. 열을 짚어도 두 불의 위치나 정답은 미리 보여 주지 않는다.
-  function routeTable(onFloor){
+  // 안내판 팝업과 스크린 리더에 바닥 화살표판과 같은 순서로 단서를 제공한다.
+  function routeTable(){
     const table=document.createElement('table');table.className='route-table';
     const heading=table.createTHead().insertRow();
     const label=document.createElement('th');label.scope='col';label.textContent='차례';heading.append(label);
-    ['출발','1','2','3','4','5'].forEach((text,i)=>{
-      const th=document.createElement('th');th.scope='col';th.dataset.beat=i;
-      if(onFloor){
-        const button=document.createElement('button');button.type='button';button.textContent=text;
-        const description=i?'이동 '+i+' 차례 표시':'출발 위치 표시';
-        button.setAttribute('aria-label',description);button.title=description;
-        th.append(button);
-      }else th.textContent=text;
+    ['출발','1','2','3','4','5'].forEach(text=>{
+      const th=document.createElement('th');th.scope='col';th.textContent=text;
       heading.append(th);
     });
     const body=table.createTBody();
     for(const color of colors){
-      if(!onFloor&&!found(color))continue;
+      if(!found(color))continue;
       const row=body.insertRow();row.className=color;
       const name=document.createElement('th');name.scope='row';name.textContent=LobbyFloor.names[color];row.append(name);
-      if(!found(color)){
-        const cell=row.insertCell();cell.colSpan=6;
-        action(cell,(color==='blue'?'파란':'노란')+' 안내판 보기',()=>readSign(color));continue;
-      }
       const path=schoolQuestion[color],marks=LobbyFloor.routeMarks(path),words=LobbyFloor.routeMarks(path,true);
-      const origin=row.insertCell();origin.dataset.beat=0;
+      const origin=row.insertCell();
       origin.innerHTML='<span class="origin">'+path[0]+'</span>';
       marks.forEach((mark,i)=>{
-        const cell=row.insertCell();cell.dataset.beat=i+1;
+        const cell=row.insertCell();
         cell.innerHTML='<span class="arrow" aria-hidden="true" data-direction="'+mark+'">'+mark+'</span><span class="sr-only">'+words[i]+'</span>';
       });
     }
-    if(onFloor)table.addEventListener('click',event=>{
-      const cell=event.target.closest('[data-beat]');
-      if(cell&&canPlay())markBeat(Number(cell.dataset.beat));
-    });
     table.setAttribute('aria-label','출발 번호와 다섯 차례의 화살표');
     return table;
   }
   function guidance(){
-    if(colors.every(found))return '두 안내판의 길을 발판과 함께 볼 수 있어요.';
+    if(colors.every(found))return '두 불빛이 어디에서 만날까요?';
     if(found('blue'))return '정문 오른쪽의 노란 안내판을 찾아보세요.';
     if(found('yellow'))return '정문 왼쪽의 파란 안내판을 찾아보세요.';
     return '정문 양옆의 파란 안내판과 노란 안내판을 눌러 보세요.';
@@ -82,8 +60,15 @@ const LobbyGame=(()=>{
     byId('floorFeedback').textContent=message;
   }
   function refreshGuide(){
-    byId('floorRoutes').replaceChildren(routeTable(true));markBeat(beat);
+    world.setFloorRoutes(run.found);
+    byId('floorRoutes').replaceChildren(routeTable());
+    const missing=byId('missingRoutes');missing.replaceChildren();
+    for(const color of colors.filter(c=>!found(c))){
+      action(missing,(color==='blue'?'파란':'노란')+' 안내판 보기',()=>readSign(color));
+    }
     byId('signPrompt').textContent=guidance();
+    byId('floorQuestion').textContent=colors.every(found)
+      ?'두 불빛이 만날 발판을 차례로 하나씩 누르세요.':guidance();
     answerSlots(run.device.steps.length?'두 번째로 만난 발판을 눌러 보세요.':'');
   }
   function goToFloor(){
@@ -95,7 +80,7 @@ const LobbyGame=(()=>{
     const known=colors.filter(found),missing=colors.find(color=>!found(color));
     const title=known.length===1?LobbyFloor.names[known[0]]+' 안내판':'두 불빛의 길';
     modal(atDoor?puzzle.title:title,atDoor?deviceInstructions():'','floor-sign');
-    if(known.length)content.append(routeTable(false));
+    if(known.length)content.append(routeTable());
     if(missing){
       const note=document.createElement('p');note.textContent=guidance();content.append(note);
       action(actions(),(missing==='blue'?'파란':'노란')+' 안내판으로 가기',()=>readSign(missing),true);
@@ -103,11 +88,17 @@ const LobbyGame=(()=>{
     if(atDoor)appendRoomTextHint(content,countdown,puzzle.hint);
     refreshGuide();
   }
+  function inspectSign(id){
+    const isNew=!run.found.includes(id);
+    collectClue(id);
+    if(isNew&&colors.every(found)){
+      refreshGuide();goToFloor();
+    }else clues();
+  }
   function replay(openDoor){
     byId('lobbyControls').hidden=true;byId('leaveFloor').hidden=true;movement.hidden=true;
-    byId('floorRoutes').querySelectorAll('button').forEach(button=>button.disabled=true);
+    byId('floorQuestion').textContent='두 불빛의 길을 확인해 보세요.';
     function frame(i){
-      markBeat(i);
       const blue=schoolQuestion.blue[i],yellow=schoolQuestion.yellow[i];
       world.setDigits(run.device,{frame:{blue,yellow}});
       if(blue===yellow)sound(blue);
@@ -119,7 +110,7 @@ const LobbyGame=(()=>{
   }
   function step(n){
     if(dialog.open||!canPlay())return;
-    if(!world.viewingFloor)world.viewFloor();
+    if(!world.viewingFloor){goToFloor();return}
     if(!colors.every(found)){answerSlots(guidance());return}
     sound(n);
     const steps=run.device.steps;steps.push(n);
@@ -130,7 +121,7 @@ const LobbyGame=(()=>{
       answerSlots('두 번 만난 발판을 찾았어요!');solve(replay);return;
     }
     const [first,second]=steps;
-    logPlay('wrong');run.device.steps=[];save();world.setDigits(run.device,{press:n});
+    logPlay('wrong');run.device.steps=[];save();
     answerSlots(first+'번, '+second+'번 순서는 맞지 않아요. 첫 만남부터 다시 골라 보세요.');
   }
   function celebrate(){
@@ -171,5 +162,5 @@ const LobbyGame=(()=>{
       event.preventDefault();world.inspectTarget('tile'+event.key);
     });
   }
-  return {start,step,clues,panel:()=>clues(true),celebrate};
+  return {start,step,clues,inspectSign,panel:()=>clues(true),celebrate};
 })();

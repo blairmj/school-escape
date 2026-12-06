@@ -103,18 +103,23 @@ test('the lobby accepts two ordered meetings and replays all five moves before o
   let doors=0;
   const ctx=vm.createContext({run,schoolQuestion:q,byId,opening:false,finished:false,dialog:{open:false},movement:{},
     countdown:{check:()=>false},logPlay:()=>{},save:()=>true,setTimeout:fn=>timers.push(fn),
-    world:{viewingFloor:true,setDigits:(_device,effect)=>{if(effect.frame)frames.push([effect.frame.blue,effect.frame.yellow])}},
+    world:{viewingFloor:false,viewFloor(){this.viewingFloor=true},
+      setDigits:(_device,effect)=>{if(effect.frame)frames.push([effect.frame.blue,effect.frame.yellow])}},
     solve:replay=>{run.solved=true;replay(()=>doors++)}
   });
   const source=fs.readFileSync(path.join(__dirname,'..','lobby-game.js'),'utf8');
   const game=vm.runInContext(source+'\nLobbyGame',ctx);
-  game.step(5);
-  assert.equal(run.device.steps.length,0);
   run.found.push('blueRoute','yellowRoute');
+  game.step(5); // An approach click opens the board with both clues before accepting answers.
+  assert.equal(ctx.world.viewingFloor,true);assert.equal(run.device.steps.length,0);
+  run.found.pop();game.step(5);
+  assert.equal(run.device.steps.length,0);
+  run.found.push('yellowRoute');
   game.step(2);game.step(5);
   assert.equal(run.solved,false);assert.equal(run.device.steps.length,0);
   game.step(5);
   assert.equal(byId('firstMeeting').textContent,'5번');assert.equal(run.solved,false);
+  assert.deepEqual(frames,[]);
   game.step(2);
   assert.equal(run.solved,true);assert.equal(doors,0);
   while(timers.length)timers.shift()();

@@ -5,6 +5,8 @@ const LobbyFloor=(()=>{
   const map=InteriorArtwork.canvasMap;
   const width=11.6,depth=11.5,height=3.8,spacing=1.39,tileWidth=1.30;
   const centerZ=3.60;
+  const deckWidth=3*spacing+.09, padDepth=2*spacing+.09, guideDepth=1.48;
+  const guideZ=centerZ-padDepth/2-guideDepth/2, deckCenter=centerZ-guideDepth/2;
   const tiles=Array.from({length:6},(_,i)=>({
     n:i+1,x:(i%3-1)*spacing,z:centerZ+(Math.floor(i/3)-.5)*spacing
   }));
@@ -15,6 +17,38 @@ const LobbyFloor=(()=>{
   const directions={1:'오른쪽','-1':'왼쪽',3:'아래','-3':'위'};
   function routeMarks(path,words=false){
     return path.slice(1).map((n,i)=>(words?directions:arrows)[n-path[i]]);
+  }
+  // 두 안내판을 모으면 바닥에도 같은 화살표가 나타난다. 한 세로줄은 같은 시각이다.
+  function guideMap(known){
+    return map(1440,500,(g,w,h)=>{
+      g.fillStyle='#1d2b3b';g.fillRect(0,0,w,h);
+      const startWidth=345,col=(w-startWidth-28)/5;
+      g.textAlign='center';g.textBaseline='middle';
+      ['blue','yellow'].forEach((color,r)=>{
+        const cy=(r+.5)*h/2,ink=r?'#ffd052':'#7ac8ff',path=schoolQuestion[color];
+        g.fillStyle=ink;g.beginPath();
+        if(r)g.roundRect(25,cy-57,114,114,12);else g.arc(82,cy,58,0,2*Math.PI);
+        g.fill();g.fillStyle='#182536';g.font='bold 83px Arial';
+        g.fillText(known.includes(color+'Route')?path[0]:'?',82,cy+3);
+        g.fillStyle=ink;g.font='bold 67px'+font;g.fillText('출발',238,cy);
+        if(!known.includes(color+'Route')){
+          g.fillStyle='#eff4fa';g.font='bold 58px'+font;g.fillText(r?'정문 오른쪽 안내판':'정문 왼쪽 안내판',startWidth+(w-startWidth)/2,cy);
+          return;
+        }
+        routeMarks(path).forEach((mark,i)=>{
+          const x=startWidth+i*col,top=r*h/2;
+          if(i%2){g.fillStyle='#2b4054';g.fillRect(x,top,col,h/2)}
+          g.fillStyle='#657687';g.fillRect(x,top+8,3,h/2-16);
+          g.save();g.translate(startWidth+(i+.5)*col,cy);
+          g.rotate({'→':0,'↓':Math.PI/2,'←':Math.PI,'↑':-Math.PI/2}[mark]);
+          g.scale(1.13,1.13);
+          g.fillStyle=ink;g.beginPath();g.moveTo(-61,-14);g.lineTo(8,-14);
+          g.lineTo(8,-46);g.lineTo(66,0);g.lineTo(8,46);g.lineTo(8,14);g.lineTo(-61,14);
+          g.closePath();g.fill();g.restore();
+        });
+      });
+      g.fillStyle='#728190';g.fillRect(18,h/2-1,w-36,3);
+    });
   }
   function tileAt(x,z){
     return tiles.find(tile=>Math.abs(x-tile.x)<=tileWidth/2&&Math.abs(z-tile.z)<=tileWidth/2)?.n??0;
@@ -156,25 +190,13 @@ const LobbyFloor=(()=>{
     });
     patchPlane(scene,1.38,.31,0,2.98,.075,sign);
   }
-  function tileTexture(n,state){
+  function tileTexture(n,pressed=false){
     return map(240,240,(g,w,h)=>{
-      const start=state==='blueStart'||state==='yellowStart';
-      const light=start?state.replace('Start',''):state;
-      const palettes={idle:['#fffef7','#e9e9ed'],press:['#ffc057','#ed7132'],first:['#ffd055','#ff903c'],second:['#ffac55','#f56e39'],blue:['#79cdff','#338ee5'],yellow:['#ffeb91','#ffbd3d'],both:['#76c6fd','#ffd456']};
-      const [a,b]=palettes[light];const grad=g.createLinearGradient(0,0,w,h);
-      grad.addColorStop(0,a);if(state==='both'){grad.addColorStop(.48,a);grad.addColorStop(.52,b)}grad.addColorStop(1,b);
+      const grad=g.createLinearGradient(0,0,w,h);
+      grad.addColorStop(0,'#fffef7');grad.addColorStop(1,'#e9e9ed');
       g.fillStyle=grad;g.fillRect(0,0,w,h);
-      g.lineWidth=state==='idle'?4:10;g.strokeStyle=state==='idle'?'#c4c7cf':'#493740';g.strokeRect(8,8,w-16,h-16);
+      g.lineWidth=pressed?12:4;g.strokeStyle=pressed?'#465563':'#b4bbc3';g.strokeRect(8,8,w-16,h-16);
       g.font='bold 112px Arial';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#303346';g.fillText(n,w/2,h*.52);
-      if(light==='blue'||light==='both'){g.beginPath();g.arc(41,39,13,0,2*Math.PI);g.fill()}
-      if(light==='yellow'||light==='both'){g.fillRect(w-54,26,26,26)}
-      if(start||light==='both'){
-        g.font='bold 32px'+font;g.fillText(start?'출발':'만남',120,194);
-      }
-      if(state==='first'||state==='second'){
-        g.fillStyle='#3b303c';g.fillRect(52,166,136,43);
-        g.fillStyle='#fff';g.font='bold 29px'+font;g.fillText(state==='first'?'첫 번째':'두 번째',120,188);
-      }
     });
   }
   function build(scene,room){
@@ -186,10 +208,6 @@ const LobbyFloor=(()=>{
       const color=clue.id==='blueRoute'?'blue':'yellow',[x,y,z]=clue.xyz;
       box(scene,clue.surface.width+.07,clue.surface.height+.07,.06,x,y,z-.05,rim);
       patchPlane(scene,clue.surface.width,clue.surface.height,x,y,z,signMap(color,schoolQuestion[color]));
-      const inlay=standard(color==='blue'?'#4885b2':'#efad31'),side=Math.sign(x);
-      box(scene,.025,1.05,.01,x,.54,.025,inlay);
-      box(scene,.026,.004,centerZ-.25,x,.006,(centerZ-.25)/2,inlay);
-      box(scene,Math.abs(x)-spacing*1.5,.004,.025,(x+side*spacing*1.5)/2,.006,centerZ-.26,inlay);
     }
     const [x,y,z]=room.lock.center;
     box(scene,.35,.46,.12,x,y,z-.07,rim);
@@ -198,41 +216,53 @@ const LobbyFloor=(()=>{
       for(let i=0;i<6;i++)g.fillRect(21+(i%3)*28,67+Math.floor(i/3)*29,20,20);
     });
     patchPlane(scene,.34,.44,x,y,z,padMap);
-    box(scene,spacing*3+.09,.028,spacing*2+.09,0,.014,centerZ,rim);
+    const deck=box(scene,deckWidth,.028,padDepth+guideDepth,0,.014,deckCenter,rim);
+    deck.userData.floorGuide=true;
+    const guide=flat(scene,deckWidth-.06,guideDepth-.04,0,.059,guideZ,guideMap([]));
+    guide.userData.floorGuide=true;
     const pads=tiles.map(({n,x,z})=>{
       const group=new School3D.Group();group.position.set(x,0,z);scene.add(group);
       const edge=box(group,tileWidth,.036,tileWidth,0,.040,0,standard('#a2a6b3'));
-      const idle=tileTexture(n,'idle');
-      const face=flat(group,tileWidth-.025,tileWidth-.025,0,.060,0,idle);
+      const normal=tileTexture(n);
+      const face=flat(group,tileWidth-.025,tileWidth-.025,0,.060,0,normal);
       edge.userData.floorTile=face.userData.floorTile=n;
-      return {n,group,face,edge,cache:{idle},state:'idle'};
+      return {group,face,normal};
     });
-    let steps=[],frame=null,pressed=0,release=0;
-    function paint(){
-      for(const p of pads){
-        const b=frame?.blue===p.n,y=frame?.yellow===p.n;
-        let state='idle';
-        if(frame)state=b&&y?'both':b?'blue':y?'yellow':'idle';
-        else if(steps[1]===p.n)state='second';
-        else if(steps[0]===p.n)state='first';
-        else if(pressed===p.n)state='press';
-        else if(schoolQuestion.blue[0]===p.n)state='blueStart';
-        else if(schoolQuestion.yellow[0]===p.n)state='yellowStart';
-        p.group.position.y=pressed===p.n?-.024:0;
-        if(p.state===state)continue;
-        p.edge.material.color.set({idle:'#a2a6b3',press:'#a84a20',first:'#9e491a',second:'#8d3b1c',blueStart:'#369de0',yellowStart:'#eeb43d',blue:'#369de0',yellow:'#eeb43d',both:'#ffe095'}[state]);
-        p.face.material.map=p.cache[state]??=tileTexture(p.n,state);p.state=state;
+    const lights={
+      blue:cylinder(scene,.143,.143,.042,0,.088,0,standard('#267ec9')),
+      yellow:box(scene,.252,.042,.252,0,.088,0,standard('#ffc436'))
+    };
+    const start={blue:schoolQuestion.blue[0],yellow:schoolQuestion.yellow[0]};
+    let locations=start,pressed=0,release=0,guideMask='';
+    function placeLights(){
+      for(const [color,light] of Object.entries(lights)){
+        const n=locations[color],tile=tiles[n-1];
+        light.position.set(tile.x+(color==='blue'?-.37:.37),.088+pads[n-1].group.position.y,tile.z-.37);
+        light.userData.floorTile=n;
       }
     }
+    function setPressed(n){
+      if(pressed){
+        const pad=pads[pressed-1];pad.group.position.y=0;pad.face.material.map=pad.normal;
+      }
+      pressed=n;
+      if(n){
+        const pad=pads[n-1];pad.group.position.y=-.023;
+        pad.face.material.map=pad.pressed??=tileTexture(n,true);
+      }
+      placeLights();
+    }
+    placeLights();
     document.getElementById('roomView').dataset.interior='lobby';
     const floorCamera=new School3D.PerspectiveCamera(56,1,.04,42);
-    floorCamera.position.set(0,3.27,centerZ+2.04);floorCamera.lookAt(0,.06,centerZ);
-    const distance=Math.hypot(3.21,2.04),nearEdge=distance-(spacing+.08)*2.04/distance;
-    function press(n,duration){pressed=n;release=performance.now()+duration;paint()}
+    // 발판과 위쪽 화살표판을 한 물체로 맞춘다. 카메라는 로비 천장 아래에 둔다.
+    const rise=3.47,offset=.36,halfDepth=(padDepth+guideDepth)/2+.10;
+    const distance=Math.hypot(rise,offset),nearEdge=distance-halfDepth*offset/distance;
+    floorCamera.position.set(0,rise+.06,deckCenter+offset);floorCamera.lookAt(0,.06,deckCenter);
     return {setDoor,tileAt,
-      floorCamera(aspect,zoom){
-        const halfHeight=Math.max((spacing+.36)/nearEdge,(spacing*1.5+.25)/(nearEdge*aspect));
-        const fov=2*Math.atan(halfHeight/zoom)*180/Math.PI;
+      floorCamera(aspect){
+        const halfHeight=Math.max(halfDepth*rise/distance,(deckWidth/2+.10)/aspect)/nearEdge;
+        const fov=2*Math.atan(halfHeight)*180/Math.PI;
         if(floorCamera.aspect!==aspect||floorCamera.fov!==fov){
           floorCamera.aspect=aspect;floorCamera.fov=fov;floorCamera.updateProjectionMatrix();
         }
@@ -241,13 +271,19 @@ const LobbyFloor=(()=>{
       onFloorView(active){
         document.getElementById('musicGame').classList.toggle('floor-mode',active);
         document.getElementById('floorGuide').hidden=!active;
+        document.getElementById('floorResponse').hidden=!active;
       },
-      setDigits(value,effect){
-        steps=value?.steps?.slice()??[];frame=effect?.frame??null;
-        if(effect?.press)press(effect.press,700);
-        else{pressed=0;release=0;paint()}
+      setFloorRoutes(found){
+        const mask=['blueRoute','yellowRoute'].filter(id=>found.includes(id)).join(',');
+        if(mask===guideMask)return;
+        guide.material.map.dispose();guide.material.map=guideMap(found);guideMask=mask;
       },
-      animate(){if(release&&performance.now()>=release){release=0;pressed=0;paint()}return !!release}
+      setDigits(_device,effect){
+        // 답으로 누른 번호는 아래 응답란에만 남는다. 색 표시는 정답 확인 뒤의 재생에서만 이동한다.
+        locations=effect?.frame??start;
+        setPressed(effect?.press??0);release=pressed?performance.now()+190:0;
+      },
+      animate(){if(release&&performance.now()>=release){release=0;setPressed(0)}return !!release}
     };
   }
   return {definition,build,routeMarks,names};
