@@ -45,7 +45,7 @@ function cameraPath(start,waypoints,clearSegment){
   return points;
 }
 
-async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildRoom=buildPaintedRoom}){
+async function createMusicWorld({onInspect,onReadyToMove,onFloorStroke,onFloorPen,room=paintedRoom,buildRoom=buildPaintedRoom}){
   // Each interior supplies the same metre-based limits as its geometry.
   const roomLimits = room.bounds ?? {left:-9.06, right:9.06, front:-7.54, back:4.94};
   const obstacles = [...(room.obstacles ?? [[-3.96,-1.10,-4.96,-1.96],[1.10,3.96,-4.96,-1.96]])];
@@ -223,6 +223,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
   function queue(){if(!raf)raf=requestAnimationFrame(frame)}
   function leaveFloor(){
     if(!viewingFloor)return;
+    cancelPointer();
     viewingFloor=false;model.onFloorView(false);
     yaw=heading(room.door);pitch=tilt(room.door);queue();
   }
@@ -360,6 +361,17 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     mousePoint.set(2*x/width-1,1-2*y/height);
     raycaster.setFromCamera(mousePoint,viewingFloor?model.floorCamera(camera.aspect,zoom):camera);
   }
+  function floorHit(){
+    const ray=raycaster.ray;
+    if(ray.direction.y>=0)return null;
+    return ray.at((room.floorView[1]-ray.origin.y)/ray.direction.y,destination);
+  }
+  function inkPoint(clientX,clientY){
+    const rect=canvas.getBoundingClientRect();
+    aimRay(clientX-rect.left,clientY-rect.top);
+    const hit=floorHit();
+    return hit&&model.floorInk.point(hit.x,hit.z);
+  }
   function firstSceneHit(){
     const meshes=[];
     scene.traverseVisible(object=>{if(object.isMesh)meshes.push(object)});
@@ -390,10 +402,9 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     aimRay(x,y);
     if(viewingFloor){
       // 전체 보기에서는 발판 윗면만 누른다. 칸 사이 틈과 다른 발판의 클릭 영역이 겹치지 않는다.
-      const ray=raycaster.ray;
-      if(ray.direction.y<0){
-        ray.at((room.floorView[1]-ray.origin.y)/ray.direction.y,destination);
-        const tile=model.tileAt(destination.x,destination.z);
+      const hit=floorHit();
+      if(hit){
+        const tile=model.tileAt(hit.x,hit.z);
         if(tile)inspectTarget('tile'+tile);
       }
       return;
@@ -534,11 +545,31 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     if(!e.isPrimary||e.button!==0||!onReadyToMove()||doorShot||workbench?.active)return;
     clearKeys();journey=null;
     drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false,objectId,pointerId:e.pointerId};
+    if(viewingFloor&&model.floorInk)drag.floorStart=inkPoint(e.clientX,e.clientY);
     canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});
+  }
+  function traceFloor(e){
+    if(!onReadyToMove()){cancelPointer();return}
+    if(!drag.moved){
+      const threshold=e.pointerType==='mouse'?4:7;
+      if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<threshold)return;
+      drag.moved=true;drag.drawing=model.floorInk.begin(drag.floorStart);
+      if(drag.drawing)onFloorPen?.(drag.drawing);
+    }
+    if(drag.drawing&&model.floorInk.extend(inkPoint(e.clientX,e.clientY)))queue();
+  }
+  function cancelPointer(){
+    if(drag?.drawing)model.floorInk.cancel();
+    drag=null;queue();
   }
   canvas.onpointerdown=e=>startPointer(e);
   canvas.onpointermove=e=>{
     if(!drag||drag.pointerId!==e.pointerId)return;
+    if(viewingFloor&&model.floorInk){
+      for(const sample of e.getCoalescedEvents?.()??[]){if(drag)traceFloor(sample)}
+      if(drag)traceFloor(e);
+      return;
+    }
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y,speed=1.9/Math.max(300,Math.min(width,height));
     if(!drag.moved&&Math.hypot(dx,dy)<7)return;
     if(viewingFloor){drag.moved=true;return}
@@ -546,6 +577,15 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
   };
   canvas.onpointerup=e=>{
     if(!drag||drag.pointerId!==e.pointerId)return;
+    if(viewingFloor&&model.floorInk){
+      traceFloor(e);
+      if(!drag)return;
+      if(drag.drawing){
+        const stroke=model.floorInk.finish();drag=null;
+        if(stroke&&!onFloorStroke?.(stroke))model.floorInk.cancel();
+        queue();return;
+      }
+    }
     const {objectId}=drag,tapped=!drag.moved;drag=null;
     if(!tapped||!onReadyToMove()){queue();return}
     const rect=canvas.getBoundingClientRect();
@@ -573,7 +613,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     });
     spots.addEventListener('pointerleave',clearHover);
   }
-  canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null;queue()};
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.pointerId===e.pointerId)cancelPointer()};
   function wheelZoom(e){
     const mode=e.deltaMode;
     if(e.defaultPrevented||!onReadyToMove()||doorShot||!e.deltaY)return;
@@ -604,6 +644,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
   });
   document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
   window.addEventListener('blur',clearKeys);
+  if(model.floorInk)window.addEventListener('blur',cancelPointer);
   function movementButton(id,activate){
     const button=document.getElementById(id);
     button.onclick=activate;
@@ -658,7 +699,7 @@ async function createMusicWorld({onInspect,onReadyToMove,room=paintedRoom,buildR
     leaveFloor,
     viewFloor(done){enterFloorView();done?.()},
     setDigits(digits,level){model.setDigits(digits,level);queue()},
-    setFloorRoutes(found){model.setFloorRoutes(found);queue()},
+    setFloorInk(device){model.floorInk.restore(device);queue()},
     setBalls(picked,animate=false){model.setBalls(picked,animate);queue()},
     setEnvelopePicked(picked){model.setEnvelopePicked(picked);queue()},
     setBalance(places,animate=false){model.setBalance(places,animate);queue()},

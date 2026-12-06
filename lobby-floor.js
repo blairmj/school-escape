@@ -18,8 +18,8 @@ const LobbyFloor=(()=>{
   function routeMarks(path,words=false){
     return path.slice(1).map((n,i)=>(words?directions:arrows)[n-path[i]]);
   }
-  // 두 안내판을 모으면 바닥에도 같은 화살표가 나타난다. 한 세로줄은 같은 시각이다.
-  function guideMap(known){
+  // 두 줄은 발판에 고정된 안내판이다. 학생이 누르거나 선을 긋는 동안에도 그대로 읽을 수 있다.
+  function guideMap(){
     return map(1440,500,(g,w,h)=>{
       g.fillStyle='#1d2b3b';g.fillRect(0,0,w,h);
       const startWidth=345,col=(w-startWidth-28)/5;
@@ -29,12 +29,8 @@ const LobbyFloor=(()=>{
         g.fillStyle=ink;g.beginPath();
         if(r)g.roundRect(25,cy-57,114,114,12);else g.arc(82,cy,58,0,2*Math.PI);
         g.fill();g.fillStyle='#182536';g.font='bold 83px Arial';
-        g.fillText(known.includes(color+'Route')?path[0]:'?',82,cy+3);
+        g.fillText(path[0],82,cy+3);
         g.fillStyle=ink;g.font='bold 67px'+font;g.fillText('출발',238,cy);
-        if(!known.includes(color+'Route')){
-          g.fillStyle='#eff4fa';g.font='bold 58px'+font;g.fillText(r?'정문 오른쪽 안내판':'정문 왼쪽 안내판',startWidth+(w-startWidth)/2,cy);
-          return;
-        }
         routeMarks(path).forEach((mark,i)=>{
           const x=startWidth+i*col,top=r*h/2;
           if(i%2){g.fillStyle='#2b4054';g.fillRect(x,top,col,h/2)}
@@ -226,9 +222,12 @@ const LobbyFloor=(()=>{
     rim.userData.pickThrough=()=>true;
     return rim;
   }
+  function lightPosition(color,n){
+    const offset=color==='blue'?-.38:.38;
+    return {n,x:tiles[n-1].x+offset,z:tiles[n-1].z+offset};
+  }
   function lightRoute(scene,color,path){
-    const blue=color==='blue',offset=blue?-.38:.38;
-    const points=path.map(n=>({n,x:tiles[n-1].x+offset,z:tiles[n-1].z+offset}));
+    const blue=color==='blue',points=path.map(n=>lightPosition(color,n));
     const head=blue?cylinder(scene,.145,.145,.048,0,.12,0,standard('#267ec9'))
       :box(scene,.26,.048,.26,0,.12,0,standard('#ffc436'));
     const outline=new School3D.MeshBasicMaterial({color:blue?'#165484':'#945f0d'});
@@ -276,8 +275,10 @@ const LobbyFloor=(()=>{
     patchPlane(scene,.34,.44,x,y,z,padMap);
     const deck=box(scene,deckWidth,.028,padDepth+guideDepth,0,.014,deckCenter,rim);
     deck.userData.floorGuide=true;
-    const guide=flat(scene,deckWidth-.06,guideDepth-.04,0,.059,guideZ,guideMap([]));
+    const guide=flat(scene,deckWidth-.06,guideDepth-.04,0,.059,guideZ,guideMap());
     guide.userData.floorGuide=true;
+    const starts=['blue','yellow'].map(color=>({color,...lightPosition(color,schoolQuestion[color][0])}));
+    const floorInk=createLobbyInk(scene,deckWidth,padDepth,centerZ,starts);
     const pads=tiles.map(({n,x,z})=>{
       const group=new School3D.Group();group.position.set(x,0,z);scene.add(group);
       const edge=box(group,tileWidth,.036,tileWidth,0,.040,0,standard('#a2a6b3'));
@@ -288,7 +289,7 @@ const LobbyFloor=(()=>{
     });
     const routes=['blue','yellow'].map(color=>lightRoute(scene,color,schoolQuestion[color]));
     const badges=[choiceBadge(scene,1),choiceBadge(scene,2)],meeting=meetingRim(scene);
-    let choices=[],pressed=0,release=0,leg=null,glowUntil=0,guideMask='';
+    let choices=[],pressed=0,release=0,leg=null,glowUntil=0;
     function drawRoutes(turn,progress){
       for(const draw of routes)draw(turn,progress,pressed);
     }
@@ -319,7 +320,7 @@ const LobbyFloor=(()=>{
     const rise=3.47,offset=.36,halfDepth=(padDepth+guideDepth)/2+.10;
     const distance=Math.hypot(rise,offset),nearEdge=distance-halfDepth*offset/distance;
     floorCamera.position.set(0,rise+.06,deckCenter+offset);floorCamera.lookAt(0,.06,deckCenter);
-    return {setDoor,tileAt,
+    return {setDoor,tileAt,floorInk,
       floorCamera(aspect){
         const halfHeight=Math.max(halfDepth*rise/distance,(deckWidth/2+.10)/aspect)/nearEdge;
         const fov=2*Math.atan(halfHeight)*180/Math.PI;
@@ -333,13 +334,9 @@ const LobbyFloor=(()=>{
         document.getElementById('floorGuide').hidden=!active;
         document.getElementById('floorResponse').hidden=!active;
       },
-      setFloorRoutes(found){
-        const mask=['blueRoute','yellowRoute'].filter(id=>found.includes(id)).join(',');
-        if(mask===guideMask)return;
-        guide.material.map.dispose();guide.material.map=guideMap(found);guideMask=mask;
-      },
       setDigits(device,effect){
         const now=performance.now();
+        floorInk.restore(device);
         choices=device?.steps??[];
         setPressed(effect?.press??0);release=pressed?now+190:0;
         meeting.visible=false;glowUntil=0;

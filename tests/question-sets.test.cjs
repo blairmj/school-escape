@@ -92,6 +92,17 @@ test('every floor route has five adjacent moves, exactly two distinct meetings a
   assert.equal(variants.size,20);assert.ok(answers.size>=8);
 });
 
+test('a lobby visit restores hand-drawn ink independently of the two answers',()=>{
+  const ct=vm.runInContext('CT',gameContext());
+  const restore=state=>JSON.parse(JSON.stringify(ct.restore('lobby',state,ct.fresh('lobby'))));
+  assert.deepEqual(restore({steps:[5]}),{steps:[5],strokes:[],pen:'blue'});
+  const blue={color:'blue',points:[80,140,510,160,530,720]};
+  const yellow={color:'yellow',points:[820,130,1550,180,760,720]};
+  const saved={steps:[],strokes:[blue,yellow],pen:'yellow'};
+  assert.deepEqual(restore(saved),saved);
+  assert.deepEqual(restore({strokes:[blue,{color:'red',points:[0,0,1,1]},null,{color:'blue',points:[0,0,2]}]}).strokes,[blue]);
+});
+
 test('the lobby accepts two ordered meetings and replays all five moves before opening',()=>{
   const q={blue:[1,2,5,6,3,2],yellow:[3,6,5,4,1,2],meetings:[5,2]};
   const run={found:[],device:{steps:[]},solved:false};
@@ -115,12 +126,8 @@ test('the lobby accepts two ordered meetings and replays all five moves before o
   });
   const source=fs.readFileSync(path.join(__dirname,'..','lobby-game.js'),'utf8');
   const game=vm.runInContext(source+'\nLobbyGame',ctx);
-  run.found.push('blueRoute','yellowRoute');
-  game.step(5); // An approach click opens the board with both clues before accepting answers.
+  game.step(5); // The board itself has both clues even before either wall sign is collected.
   assert.equal(ctx.world.viewingFloor,true);assert.equal(run.device.steps.length,0);
-  run.found.pop();game.step(5);
-  assert.equal(run.device.steps.length,0);
-  run.found.push('yellowRoute');
   game.step(2);game.step(5);
   assert.equal(run.solved,false);assert.equal(run.device.steps.length,0);
   assert.deepEqual(selections.at(-1),[]);

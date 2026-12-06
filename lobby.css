@@ -13,7 +13,7 @@ html:has(.floor-mode),body:has(.floor-mode){overscroll-behavior:none}
 .floor-mode>#lobbyControls,.floor-mode>.room-foot{display:none}
 .floor-mode #spots .spot:not([data-object^="tile"]){display:none}
 .floor-mode #roomView,.floor-mode #roomView:active{cursor:default}
-.floor-mode .scene-picking .spot[data-object^="tile"]{cursor:pointer}
+.floor-mode .scene-picking .spot[data-object^="tile"]{cursor:crosshair}
 #floorGuide,#floorResponse{
   min-width:0;padding:clamp(5px,1vh,12px) max(10px,var(--edge-left));color:#243240;
   text-align:center;font:500 clamp(14px,1.35vw,19px)/1.4 "Malgun Gothic",system-ui,sans-serif;word-break:keep-all;
@@ -45,7 +45,15 @@ html:has(.floor-mode),body:has(.floor-mode){overscroll-behavior:none}
 #floorFeedback{grid-area:2/1/3/-1;min-height:1.45em;font-size:.94em;font-weight:650;color:#304d61}
 .board-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:5px}
 #floorResponse .board-actions{grid-area:1/2}
-#missingRoutes:not(:empty){margin-top:4px}
+#inkTools{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;margin-top:5px}
+#inkTools[inert]{opacity:.65}
+.ink-tip{margin-right:3px;font-size:.89em;color:#435561}
+#inkTools button{display:inline-flex;align-items:center;justify-content:center;gap:.36em;padding:4px 9px;border:1px solid #aab7bf;border-radius:5px;background:#fff;color:#293a46;font:600 clamp(13px,1.15vw,16px)/1.4 "Malgun Gothic",system-ui,sans-serif;white-space:nowrap}
+#inkTools :disabled{opacity:.52;cursor:default}
+#bluePen i,#yellowPen i{width:.77em;height:.77em;background:#1978b8;border-radius:50%}
+#yellowPen i{background:#edb52e;border-radius:2px}
+#bluePen[aria-pressed="true"]{background:#deeffb;border-color:#2674a5;box-shadow:inset 0 0 0 1px #2674a5}
+#yellowPen[aria-pressed="true"]{background:#fff1bd;border-color:#9d741d;box-shadow:inset 0 0 0 1px #9d741d}
 #inspect[data-panel="floor-sign"]{width:min(31rem,94vw);color:#303346}
 #inspect .route-table{margin:.6rem 0;font-size:clamp(15px,2.2vw,23px)}
 .spot[data-object^="tile"]{-webkit-tap-highlight-color:transparent}
@@ -79,6 +87,9 @@ html:has(.floor-mode),body:has(.floor-mode){overscroll-behavior:none}
   #floorFeedback{width:100%;min-height:2.8em;align-content:center}
   .route-table :is(th,td){height:2em}.route-table thead th{height:1.65em}
   .board-actions button{padding:4px 9px}
+  #inkTools{gap:3px}
+  #inkTools button{padding:4px 6px}
+  .ink-tip{font-size:12px}
 }
 @media(max-width:640px),(orientation:landscape) and (max-height:500px){
   .floor-mode>.room-head{display:flex;align-items:center;padding:4px var(--edge-right) 4px var(--edge-left);gap:4px}
@@ -95,7 +106,10 @@ html:has(.floor-mode),body:has(.floor-mode){overscroll-behavior:none}
   #floorGuide,#floorResponse{padding:7px;border:0;text-align:left;font-size:14px}
   #floorGuide{align-self:center}
   #floorResponse{display:flex;flex-direction:column;align-items:stretch}
-  #floorResponse .board-actions,#missingRoutes{justify-content:flex-start}
+  #floorResponse .board-actions,#inkTools{justify-content:flex-start}
+  #inkTools{gap:3px}
+  #inkTools button{font-size:12px;padding:3px 6px}
+  .ink-tip{width:100%;font-size:12px}
   #floorFeedback{min-height:2.8em}
   .floor-question{font-size:1.06em}
   .route-table{font-size:13px}.route-table :is(th,td){height:1.95em}.route-table thead th{height:1.6em}

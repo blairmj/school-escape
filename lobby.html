@@ -8,7 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="music.css?v=approach79">
   <link rel="stylesheet" href="route-ui.css?v=school80">
-  <link rel="stylesheet" href="lobby.css?v=lobby83">
+  <link rel="stylesheet" href="lobby.css?v=lobby85">
   <link rel="stylesheet" href="ct-devices.css?v=hallway76">
   <link rel="stylesheet" href="lesson.css?v=survey1">
 </head>
@@ -26,7 +26,12 @@
       <p id="floorQuestion" class="floor-question"></p>
       <p class="route-tip">왼쪽부터 한 열씩, 두 불빛은 동시에 움직여요.</p>
       <div id="floorRoutes" class="sr-only"></div>
-      <div id="missingRoutes" class="board-actions"></div>
+      <div id="inkTools" role="group" aria-label="발판에 길 그리기">
+        <span class="ink-tip">드래그로 길 그리기</span>
+        <button id="bluePen" type="button" aria-pressed="true"><i aria-hidden="true"></i>파란 펜</button>
+        <button id="yellowPen" type="button" aria-pressed="false"><i aria-hidden="true"></i>노란 펜</button>
+        <button id="undoStroke" type="button" disabled>마지막 선 지우기</button>
+      </div>
     </section>
     <section id="floorResponse" aria-label="내 답" hidden>
       <div class="meeting-strip" aria-label="내가 고른 발판">
@@ -36,7 +41,7 @@
       <p id="floorFeedback" role="status" aria-atomic="true"></p>
       <div class="board-actions">
         <button id="leaveFloor" type="button">로비 둘러보기</button>
-        <button id="clearPads" type="button" hidden>선택 지우기</button>
+        <button id="clearPads" type="button" hidden>답 지우기</button>
       </div>
     </section>
     <div id="lobbyControls" hidden><p id="signPrompt"></p><button id="floorView" type="button">발판 보기</button></div>
@@ -68,16 +73,17 @@
   <script src="school-map.js?v=lobby77"></script>
   <script src="school-questions.js?v=lobby82"></script>
   <script src="school-puzzles.js?v=lobby83"></script>
-  <script src="ct-devices.js?v=lobby82"></script>
+  <script src="ct-devices.js?v=lobby85"></script>
   <script src="ct-panels.js?v=hallway76"></script>
   <script src="music-art.js?v=sets71"></script>
-  <script src="music-world.js?v=lobby83"></script>
+  <script src="music-world.js?v=lobby85"></script>
   <script src="interior-artwork.js?v=webgl50"></script>
   <script src="school-corridor.js?v=sets71"></script>
   <script src="school-interiors.js?v=school80"></script>
-  <script src="lobby-floor.js?v=lobby84"></script>
-  <script src="lobby-game.js?v=lobby84"></script>
+  <script src="lobby-ink.js?v=lobby85"></script>
+  <script src="lobby-floor.js?v=lobby85"></script>
+  <script src="lobby-game.js?v=lobby85"></script>
   <script src="school-room-art.js?v=lobby77"></script>
-  <script src="school-room.js?v=lobby83"></script>
+  <script src="school-room.js?v=lobby85"></script>
 </body>
 </html>
