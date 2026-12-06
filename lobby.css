@@ -9,6 +9,7 @@ html:has(.floor-mode),body:has(.floor-mode){overscroll-behavior:none}
   grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;background:#fafbf8;
 }
 .floor-mode>.room-head{position:relative;grid-area:hud;background:#f8faf9;border-bottom:1px solid #d5d9d8}
+.floor-sidebar{display:contents}
 .floor-mode>#lobbyStage{position:relative;inset:auto;grid-area:stage;min-width:0;min-height:0}
 .floor-mode>#lobbyControls,.floor-mode>.room-foot{display:none}
 .floor-mode #spots .spot:not([data-object^="tile"]){display:none}
@@ -102,15 +103,17 @@ html:has(.floor-mode),body:has(.floor-mode){overscroll-behavior:none}
   .floor-mode .room-head svg{width:21px;height:21px}
 }
 @media(orientation:landscape) and (max-height:500px){
-  #musicGame.floor-mode{grid-template-areas:"hud hud" "guide stage" "response stage";grid-template-columns:clamp(136px,25%,215px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  #musicGame.floor-mode{grid-template-areas:"hud hud" "side stage";grid-template-columns:clamp(154px,32%,230px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .floor-mode>.floor-sidebar{display:flex;flex-direction:column;grid-area:side;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .floor-sidebar>section{flex:none}
   #floorGuide,#floorResponse{padding:7px;border:0;text-align:left;font-size:14px}
-  #floorGuide{align-self:center}
   #floorResponse{display:flex;flex-direction:column;align-items:stretch}
   #floorResponse .board-actions,#inkTools{justify-content:flex-start}
   #inkTools{gap:3px}
   #inkTools button{font-size:12px;padding:3px 6px}
   .ink-tip{width:100%;font-size:12px}
   #floorFeedback{min-height:2.8em}
+  #floorFeedback:empty{display:none}
   .floor-question{font-size:1.06em}
   .route-table{font-size:13px}.route-table :is(th,td){height:1.95em}.route-table thead th{height:1.6em}
   .meeting-strip{flex-direction:column;gap:3px}.meeting-strip>span{min-width:0;padding:3px;font-size:13px}.meeting-strip b{min-width:1.65em}
