@@ -31,11 +31,18 @@ const SchoolQuestions = (() => {
     form.photoOrder.forEach((id,i)=>{photos[id]={left:seams[i],right:seams[i+1]}});
     return {...form,photos};
   }
-  // Each arrow fixes the direction of the four-wire loop. The last branch leads to the door.
-  const forwardLoop=[2,1,4,5,2];
-  const floorForms=[[2,1],[1,2],[4,1],[1,4],[4,5],[5,4],[5,2],[2,5]].map(oneWay=>({
-    oneWay, loopForward:forwardLoop[forwardLoop.indexOf(oneWay[0])+1]===oneWay[1]
-  }));
+  // Adjacent switches share a lane unless listed in gaps. Each board uses two one-way lanes.
+  // Start positions and answers are inferred by playing, never assigned by the question bank.
+  const floorForms=[
+    {gaps:[[3,7],[6,7],[10,14]],arrows:[[14,13],[7,8]]},
+    {gaps:[[2,3],[5,6],[9,10]],arrows:[[12,8],[14,13]]},
+    {gaps:[[2,6],[3,7],[10,14],[11,12]],arrows:[[3,4],[10,11]]},
+    {gaps:[[2,6],[5,9],[10,14]],arrows:[[13,14],[11,7]]},
+    {gaps:[[2,3],[5,6],[7,8]],arrows:[[4,8],[11,10]]},
+    {gaps:[[5,6],[7,8],[10,14]],arrows:[[5,9],[11,10]]},
+    {gaps:[[6,10],[11,15],[8,12]],arrows:[[12,16],[5,1]]},
+    {gaps:[[6,7],[11,12],[14,15]],arrows:[[15,16],[2,1]]}
+  ].map((layout,boardId)=>({...layout,boardId}));
   const sets=forms.map(([hour,minuteMark,columns,pickup,loan],id)=>{
     const error=(9+7*id)%16,correct=['1100','0110','0011','1001'];
     const lights=correct.map((_,row)=>Array.from({length:4},(_,col)=>{
@@ -95,7 +102,7 @@ const SchoolQuestions = (() => {
       case 'sports': return a.pickup.join('') !== b.pickup.join('');
       case 'library': return a.loan !== b.loan;
       case 'science': return a.top !== b.top || a.lower !== b.lower;
-      case 'lobby': return a.loopForward!==b.loopForward;
+      case 'lobby': return a.boardId!==b.boardId;
     }
   }
   function drawRoom(room, previous, random = Math.random) {

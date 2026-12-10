@@ -46,9 +46,9 @@ const BROADCAST_COMMANDS = {
   song:{label:'신청곡',display:'SONG',code:'길 길'}
 };
 const SCHOOL_PUZZLES = {
-  lobby:{control:'device',revision:11,title:'정문 전원',
-    instructions:'2번에서 출발해 전선을 한 번씩 모두 지나 6번에 도착하세요. 화살표가 있는 전선은 그 방향으로만 갈 수 있어요.',
-    hint:'6번으로 가는 전선은 하나예요. 그 전선은 마지막에 남겨 두고, 왼쪽 네 발판을 어떤 방향으로 돌아야 할지 살펴보세요.'},
+  lobby:{control:'device',revision:12,title:'정문 스위치',
+    instructions:'어느 스위치에서 시작하면 좋을까요? 16개의 스위치를 한 번씩 켜고, 마지막에 6번을 켜세요. 화살표가 있는 길은 그 방향으로만 갈 수 있어요.',
+    hint:'모서리의 스위치를 살펴보세요. 그 옆 스위치를 먼저 둘 다 켜 버리면, 나중에 그 모서리로 들어가거나 나올 길이 남을까요?'},
   sports:{control:'pin',revision:2,title:'문 옆 번호판',keys:Array.from('1234567890'),get answer(){return countBallMoves(BALLS,schoolQuestion.pickup)},
     instructions:'회수표대로 공을 하나씩 빼 보세요. 그때마다 남은 공 중 몇 개가 자리를 옮겼나요? 네 번의 기록이 비밀번호예요.',
     hint:'공을 빼면 그 오른쪽에 있던 공들만 왼쪽으로 한 칸씩 움직여요. 몇 개였는지 선반 아래 기록에서 확인해 보세요.'},

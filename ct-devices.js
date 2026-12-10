@@ -36,7 +36,7 @@ const CT = (() => {
       case 'science':return {top:null,lower:null};
       case 'broadcast':return {channels:[]};
       case 'computer':return {photos:[]};
-      case 'lobby':return {path:[LobbyPadGrid.start]};
+      case 'lobby':return {path:[]};
       case 'print':return {jobs:Array(6).fill('')};
       case 'council':return {columns:[]};
     }
@@ -118,7 +118,7 @@ const CT = (() => {
         if(validList(s.photos,[0,1,2,3,4],5)&&new Set(s.photos).size===s.photos.length)base.photos=s.photos.slice();
         break;
       case 'lobby':
-        if(LobbyPadGrid.valid(s.path,schoolQuestion.oneWay))base.path=s.path.slice();
+        if(LobbyPadGrid.circuit(schoolQuestion).valid(s.path))base.path=s.path.slice();
         break;
       case 'print':if(validList(s.jobs,['',...posters],6)&&s.jobs.length===6)base.jobs=s.jobs.slice();break;
       case 'council':if(validList(s.columns,Object.keys(fields),2)&&new Set(s.columns).size===s.columns.length)base.columns=s.columns.slice();break;

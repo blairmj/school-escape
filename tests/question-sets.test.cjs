@@ -69,82 +69,106 @@ test('saved games from each of the original 22 sets still agree with their clues
 });
 
 const rooms=['classroom','music','art','sports','library','science','lobby'];
-function wireSolutions(grid,arrow,path=[grid.start]){
-  if(grid.complete(path,arrow))return [path.join('')];
-  return Array.from(grid.neighbors(path.at(-1))).filter(n=>!grid.problem(path,n,arrow))
-    .flatMap(n=>wireSolutions(grid,arrow,[...path,n]));
+// Enumerate routes using the displayed grid, its missing links and arrow directions.
+// This solver is independent of the game's accept/reject code and ships only in the tests.
+function switchSolutions(question){
+  const moves=Array.from({length:17},()=>[]);
+  const blocked=new Set(question.gaps.flatMap(([a,b])=>[a+':'+b,b+':'+a]));
+  for(const [a,b] of question.arrows)blocked.add(b+':'+a);
+  for(let a=1;a<=16;a++)for(const b of [a-4,a+4,a-1,a+1]){
+    if(b<1||b>16||Math.abs((a-1)%4-(b-1)%4)>1||blocked.has(a+':'+b))continue;
+    moves[a].push(b);
+  }
+  const answers=[];
+  function walk(path){
+    const n=path.at(-1);
+    if(n===6){if(path.length===16)answers.push(path);return}
+    for(const next of moves[n])if(!path.includes(next))walk([...path,next]);
+  }
+  for(let n=1;n<=16;n++)walk([n]);
+  return answers;
+}
+function switchExample(ctx){
+  return vm.runInContext("SchoolQuestions.forRoom('lobby',SchoolQuestions.sharedRoom('lobby','v1-'+'0'.repeat(31)+'8'))",ctx);
 }
 
-test('every arrow yields one legal all-wire route, and the shared example has the posted direction',()=>{
+test('all eight switch boards accept any first switch and have a distinct complete route to the gate',()=>{
   const ctx=gameContext(),grid=vm.runInContext('LobbyPadGrid',ctx),bank=vm.runInContext('SchoolQuestions',ctx);
-  const variants=new Set(),solutions=new Set();
+  const firsts=new Set(),solutions=new Set();
   for(let variant=0;;variant++){
     const q=bank.forRoom('lobby',{variant,detail:0});
     if(q.id!==undefined)break;
-    const routes=wireSolutions(grid,q.oneWay);
-    assert.equal(routes.length,1);
-    variants.add(q.oneWay.join('-'));solutions.add(routes[0]);
+    const board=grid.circuit(q),answers=switchSolutions(q);
+    assert.equal(answers.length,1);
+    const route=answers[0];
+    assert.equal(new Set(route).size,16);assert.equal(route.at(-1),6);
+    assert.ok(board.links.length>route.length-1,'some visible lanes remain unused on a winning board');
+    assert.ok(board.complete(route));
+    assert.ok(route.filter((n,i)=>board.neighbors(n).filter(b=>!board.problem(route.slice(0,i+1),b)).length>1).length>=3,
+      'the solver must choose between plausible moves at several switches');
+    for(let n=1;n<=16;n++)assert.ok(board.valid([n]));
+    assert.ok(!board.complete([]));assert.ok(!board.complete([...route,route[0]]));
+    assert.ok(!Object.hasOwn(q,'start'));assert.ok(!Object.hasOwn(q,'solution'));
+    firsts.add(route[0]);solutions.add(route.join('-'));
   }
-  assert.equal(variants.size,8);assert.deepEqual([...solutions].sort(),['2145236','2541236']);
-  const key='v1-'+'0'.repeat(31)+'8';
-  const picked=bank.forRoom('lobby',bank.sharedRoom('lobby',key));
-  assert.deepEqual(Array.from(picked.oneWay),[1,4]);assert.deepEqual(wireSolutions(grid,picked.oneWay),['2145236']);
+  assert.ok(firsts.size>=5);assert.equal(solutions.size,8);
 });
 
-test('wire strokes reach pad centres, preserve their order and reject gaps, repeats and reverse arrows',()=>{
-  const grid=vm.runInContext('LobbyPadGrid',gameContext());
+test('mouse and touch select the first centre and follow adjacent, unlit switches only',()=>{
+  const ctx=gameContext(),grid=vm.runInContext('LobbyPadGrid',ctx),q=switchExample(ctx),board=grid.circuit(q);
   const at=(n,dx=0,dz=0)=>({x:grid.tiles[n-1].x+dx,z:grid.tiles[n-1].z+dz});
-  function stroke(path,from,points){
-    const accepted=[...path],errors=[],preview=[];
-    const drag=grid.begin(from,path.at(-1),n=>{
-      const error=grid.problem(accepted,n,[1,4]);
-      if(error){errors.push(error);return false}
+  function stroke(path,start,points){
+    const accepted=[...path],messages=[],preview=[];
+    const drag=board.begin(start,path.at(-1),n=>{
+      const message=board.problem(accepted,n);
+      if(message){messages.push(message);return false}
       accepted.push(n);return true;
-    },s=>errors.push(s),s=>{if(s)preview.push(s)});
-    for(const point of points)drag?.move(point);
-    drag?.end();return {accepted,errors,preview};
+    },msg=>messages.push(msg),p=>{if(p)preview.push(p)});
+    for(const p of points)drag?.move(p);
+    drag?.end();return {accepted,messages,preview};
   }
-  assert.deepEqual(stroke([2],at(1),[at(4)]).errors,['start']);
-  const halfway=stroke([2],at(2),[at(2,-.70)]);
-  assert.deepEqual(halfway.accepted,[2]);assert.ok(halfway.preview.some(p=>p.from===2&&p.to===1&&p.t>.45));
-  assert.deepEqual(stroke([2],at(2),[at(1),at(4),at(5),at(2),at(3),at(6)]).accepted,[2,1,4,5,2,3,6]);
-  assert.deepEqual(stroke([2,1],at(1),[at(3)]).errors,['used']);
-  assert.deepEqual(stroke([2,5,4],at(4),[at(1)]).errors,['direction']);
-  assert.deepEqual(stroke([2,5],at(5),[at(6)]).errors,['gap']);
-  assert.deepEqual(stroke([2],at(2),[at(4)]).accepted,[2]);
-  assert.deepEqual(stroke([2],at(2),[at(2,0,-1.3),at(1,0,-1.3),at(1)]).accepted,[2]);
-  assert.deepEqual(stroke([2,1,4,5],at(5),[at(2)]).accepted,[2,1,4,5,2]);
-  assert.deepEqual(stroke([2,1,4,5,2],at(2),[at(3),at(6)]).accepted,[2,1,4,5,2,3,6]);
-  assert.deepEqual(stroke([2,1,4],at(4),[at(6)]).accepted,[2,1,4,5]);
+  for(let n=1;n<=16;n++)assert.deepEqual(stroke([],at(n),[]).accepted,[n]);
+  assert.deepEqual(stroke([],at(10,.52),[]).accepted,[]);
+  assert.deepEqual(stroke([10],at(9),[at(13)]).messages,['start']);
+  const mid=stroke([],at(10),[at(10,-.54)]);
+  assert.deepEqual(mid.accepted,[10]);assert.ok(mid.preview.some(p=>p.from===10&&p.to===9&&p.t>.45));
+  const route=switchSolutions(q)[0];
+  assert.deepEqual(stroke([],at(route[0]),route.slice(1).map(n=>at(n))).accepted,route);
+  assert.deepEqual(stroke([],at(1),[at(4)]).accepted,[1,2,3,4]);
+  assert.deepEqual(stroke([2],at(2),[at(6)]).messages,['gap']);
+  assert.deepEqual(stroke([14],at(14),[at(13)]).messages,['direction']);
+  assert.deepEqual(stroke([1,2,3],at(3),[at(2)]).messages,['used']);
+  assert.deepEqual(stroke([5,6],at(6),[at(7)]).messages,['finish']);
+  assert.deepEqual(stroke([],at(1),[at(6)]).accepted,[1]);
 });
 
-test('only continuous legal wire progress can resume, and old two-light saves start at the power supply',()=>{
-  const ctx=gameContext();
-  const ct=vm.runInContext('schoolQuestion={oneWay:[1,4]};CT',ctx);
-  const restore=state=>Array.from(ct.restore('lobby',state,ct.fresh('lobby')).path);
-  assert.deepEqual(restore({path:[2,1,4,5,2]}),[2,1,4,5,2]);
-  for(const saved of [{steps:[5],strokes:[{edges:['1-2']}]},{path:[]},{path:[1,4]},
-    {path:[2,1,2]},{path:[2,5,4,1]},{path:[2,5,6]},{path:[2,1.5]}])assert.deepEqual(restore(saved),[2]);
+test('new games and obsolete registration data start completely unlit; only legal switch sequences resume',()=>{
+  const ctx=gameContext(),q=switchExample(ctx);ctx.selected=q;
+  const ct=vm.runInContext('schoolQuestion=selected;CT',ctx),route=switchSolutions(q)[0];
+  const restore=s=>Array.from(ct.restore('lobby',s,ct.fresh('lobby')).path);
+  assert.deepEqual(Array.from(ct.fresh('lobby').path),[]);
+  assert.deepEqual(restore({path:route.slice(0,7)}),route.slice(0,7));
+  for(const s of [{steps:[5]},{path:[2,6]},{path:[14,13]},{path:[1,2,1]},{path:[4,4]},
+    {path:[1.5]},{path:[6,7]},{path:[0]},null])assert.deepEqual(restore(s),[]);
 });
 
-test('the last wire opens the door once without a release, an answer button or a second simulation',()=>{
-  const ctx=gameContext(),nodes=new Map(),paint=[];
-  const run={device:{path:[2]},solved:false};
-  let opened=0;
-  Object.assign(ctx,{run,opening:false,finished:false,dialog:{open:false},countdown:{check:()=>false},
+test('pressing the sixteenth distinct switch at the gate opens the door once without release',()=>{
+  const ctx=gameContext(),q=switchExample(ctx),grid=vm.runInContext('LobbyPadGrid',ctx);
+  const board=grid.circuit(q),route=switchSolutions(q)[0],nodes=new Map(),paint=[];
+  const run={device:{path:[]},solved:false};let opened=0;
+  Object.assign(ctx,{run,room:{circuit:board},opening:false,finished:false,dialog:{open:false},countdown:{check:()=>false},
     byId(id){if(!nodes.has(id))nodes.set(id,{});return nodes.get(id)},
     save:()=>true,logPlay:()=>{},world:{viewingFloor:true,setDigits:()=>{}},
     requestAnimationFrame:fn=>paint.push(fn),solve(fn){run.solved=true;fn(()=>opened++)}});
-  vm.runInContext('schoolQuestion={oneWay:[1,4]}',ctx);
-  const src=fs.readFileSync(path.join(__dirname,'..','lobby-game.js'),'utf8');
-  const game=vm.runInContext(src+'\nLobbyGame',ctx);
-  assert.equal(game.visit(3),true);assert.equal(game.visit(6),true);
-  assert.equal(run.solved,false);assert.equal(opened,0);assert.match(ctx.byId('floorFeedback').textContent,/꺼진 전선/);
-  run.device.path=[2];
-  for(const n of [1,4,5,2,3]){assert.equal(game.visit(n),true);assert.equal(opened,0);assert.equal(run.solved,false)}
+  const source=fs.readFileSync(path.join(__dirname,'..','lobby-game.js'),'utf8');
+  const game=vm.runInContext(source+'\nLobbyGame',ctx);
+  game.visit(5);game.visit(6);assert.equal(run.solved,false);assert.match(ctx.byId('floorFeedback').textContent,/마지막/);
+  run.device.path=[];
+  for(const n of route.slice(0,-1)){assert.equal(game.visit(n),true);assert.equal(run.solved,false)}
+  assert.equal(ctx.byId('wireCount').textContent,'15 / 16');
   assert.equal(game.visit(6),true);assert.equal(run.solved,true);assert.equal(game.visit(6),false);
   while(paint.length)paint.shift()();
-  assert.equal(opened,1);assert.equal(ctx.byId('wireCount').textContent,'6 / 6');
+  assert.equal(opened,1);assert.equal(ctx.byId('wireCount').textContent,'16 / 16');
 });
 function solution(ctx,room,q) {
   ctx.q=q;
@@ -179,7 +203,7 @@ function solution(ctx,room,q) {
       assert.ok(ctx.validLibraryShelf(shelf)&&shelf.includes(q.loan));return q.loan;
     }
     case 'science': return ct.recordedCups().join(',');
-    case 'lobby': return wireSolutions(vm.runInContext('LobbyPadGrid',ctx),q.oneWay)[0];
+    case 'lobby': return switchSolutions(q)[0].join('-');
   }
 }
 

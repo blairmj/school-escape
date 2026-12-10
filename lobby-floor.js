@@ -3,17 +3,17 @@
 const LobbyFloor=(()=>{
   const {box,flat,patchPlane,cylinder,rod,enclosure,groundShadow,standard}=SchoolInterior;
   const map=InteriorArtwork.canvasMap;
-  const width=11.6,depth=11.5,height=3.8,guideDepth=.69;
+  const width=11.6,depth=11.5,height=3.8,guideDepth=.54;
   const {tiles,tileWidth,centerZ,deckWidth,padDepth}=LobbyPadGrid;
   const guideZ=centerZ-padDepth/2-guideDepth/2, deckCenter=centerZ-guideDepth/2;
   const font=' "Malgun Gothic","Apple SD Gothic Neo",Arial,sans-serif';
-  const signTitles={wirePlan:'정문 전원',oneWaySign:'한쪽으로 가는 전선'};
+  const signTitles={wirePlan:'정문 스위치',oneWaySign:'한쪽으로 가는 길'};
   function guideMap(){
     return map(1280,200,(g,w,h)=>{
       g.fillStyle='#283746';g.fillRect(0,0,w,h);
       g.fillStyle='#ffb53e';g.fillRect(0,0,18,h);
       g.fillStyle='#fff9e8';g.font='bold 97px'+font;g.textBaseline='middle';
-      g.fillText('정문 전원',73,h/2);
+      g.fillText('정문 스위치',73,h/2);
       g.lineWidth=12;g.strokeStyle='#ffc557';g.lineCap='round';
       g.beginPath();g.arc(w-110,h/2+5,43,-Math.PI*.27,Math.PI*1.27);g.stroke();
       g.beginPath();g.moveTo(w-110,h/2-51);g.lineTo(w-110,h/2-4);g.stroke();
@@ -26,16 +26,16 @@ const LobbyFloor=(()=>{
     });
     const lock={center:[1.67,1.24,.16],width:.34,height:.44};
     const pads=tiles.map(({n,x,z})=>({
-      id:'tile'+n,name:n+'번 발판'+(n===2?', 전원':n===6?', 정문':''),floorTile:n,
-      xyz:[x,.071,z],surface:{width:tileWidth,height:tileWidth,tilt:-Math.PI/2},
+      id:'tile'+n,name:n+'번 스위치'+(n===LobbyPadGrid.exit?', 정문':''),floorTile:n,
+      xyz:[x,.166,z],surface:{width:tileWidth,height:tileWidth,tilt:-Math.PI/2},
       approach:{x,z},inspectFromAnySide:true
     }));
-    const overview={x:0,z:6.8},floorView=[0,.06,centerZ];
-    return {...RECOVERY_ROOMS.find(r=>r.kind==='lobby'),interior:true,kind:'lobby',
+    const overview={x:0,z:6.8},floorView=[0,.166,centerZ];
+    return {...RECOVERY_ROOMS.find(r=>r.kind==='lobby'),interior:true,kind:'lobby',circuit:LobbyPadGrid.circuit(schoolQuestion),
       wall:{width,height,z:0,back:depth},depth,ceilingMinimum:height,viewAngle:60,
       bounds:{left:-width/2+.25,right:width/2-.25,front:.32,back:depth-.28},
       entrance:{x:0,width:2.55,height:2.70},door:[0,1.35,.04],lock,clues,
-      targets:[{id:'lock',name:'정문 전원 패드',xyz:lock.center,surface:lock,approach:{x:1.72,z:1.80}},...clues,...pads],
+      targets:[{id:'lock',name:'정문 스위치 안내판',xyz:lock.center,surface:lock,approach:{x:1.72,z:1.80}},...clues,...pads],
       obstacles:[[-5.77,-4.76,1.85,6.55],[4.76,5.77,1.85,6.55]],
       start:[0,1.55,8.55],portraitStart:[0,1.55,11.12],firstView:[0,.88,2.0],portraitView:[0,.74,2.0],
       overview,floorView,doorReveal:{x:0,z:2.35,holdClosedMs:0},
@@ -48,8 +48,8 @@ const LobbyFloor=(()=>{
       g.font='bold 45px'+font;g.textAlign='center';g.textBaseline='middle';
       g.fillStyle='#fff8e6';g.fillText(signTitles[id],w/2,43);
       g.fillStyle='#384651';g.font='bold 60px'+font;
-      const [a,b]=schoolQuestion.oneWay;
-      g.fillText(id==='wirePlan'?'2번 전원  →  6번 정문':a+'번  →  '+b+'번',w/2,175);
+      if(id==='wirePlan')g.fillText('마지막 스위치   6번',w/2,175);
+      else schoolQuestion.arrows.forEach(([a,b],i)=>g.fillText(a+'  →  '+b,w*(.26+.48*i),175));
     });
   }
   function surface(name,span,h,side){
@@ -146,14 +146,30 @@ const LobbyFloor=(()=>{
     });
     patchPlane(scene,1.38,.31,0,2.98,.075,sign);
   }
-  function tileTexture(n){
-    return map(240,240,(g,w,h)=>{
-      const grad=g.createLinearGradient(0,0,w,h);
-      grad.addColorStop(0,'#fffef7');grad.addColorStop(1,'#e9e9ed');
-      g.fillStyle=grad;g.fillRect(0,0,w,h);
-      g.lineWidth=3;g.strokeStyle='#bbc3c6';g.strokeRect(8,8,w-16,h-16);
-      g.font='bold 84px Arial';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#303346';g.fillText(n,w*.25,h*.25);
-    });
+  // Each numbered rocker tilts about its own hinge. Returning to a switch keeps it lit.
+  function makeSwitch(scene,{n,x,z},plate,metal){
+    const rim=box(scene,tileWidth,.038,tileWidth,x,.041,z,metal);
+    const base=flat(scene,tileWidth-.010,tileWidth-.010,x,.062,z,plate);
+    const socket=box(scene,.55,.055,.42,x,.092,z,standard('#303c46'));
+    const hinge=new School3D.Group();hinge.position.set(x,.129,z);scene.add(hinge);
+    const key=box(hinge,.47,.074,.355,0,0,0,standard('#4d5b66'));
+    const faces=[false,true].map(lit=>map(224,170,(g,w,h)=>{
+      const color=g.createLinearGradient(0,0,0,h);
+      color.addColorStop(0,lit?'#ffe499':'#758692');color.addColorStop(.60,lit?'#ffc64d':'#526372');
+      color.addColorStop(1,lit?'#e8911b':'#354553');g.fillStyle=color;g.fillRect(0,0,w,h);
+      g.fillStyle=lit?'#392800':'#ffffff';g.textAlign='center';g.textBaseline='middle';
+      g.font='bold 105px Arial,sans-serif';g.fillText(n,w/2,h*.48);
+      g.fillStyle=lit?'#fff3c7':'#b6c2c8';g.fillRect(w*.37,h*.85,w*.26,5);
+    }));
+    const face=flat(hinge,.467,.35,0,.039,0,faces[0]);
+    for(const part of [rim,base,socket,key,face])part.userData.floorTile=n;
+    let powered=null;
+    function setOn(lit){
+      if(lit===powered)return;
+      powered=lit;hinge.rotation.x=lit ? .12 : -.15;face.material.map=faces[Number(lit)];
+    }
+    setOn(false);
+    return {n,setOn};
   }
   function build(scene,room){
     scene.add(new School3D.HemisphereLight('#fff8ec','#bcbfc8',2.15));
@@ -168,23 +184,24 @@ const LobbyFloor=(()=>{
     const [x,y,z]=room.lock.center;
     box(scene,.35,.46,.12,x,y,z-.07,rim);
     const padMap=map(120,160,(g,w,h)=>{
-      g.fillStyle='#393e56';g.fillRect(0,0,w,h);g.fillStyle='#f6f2de';g.textAlign='center';g.font='bold 23px'+font;g.fillText('발판',60,40);
-      for(let i=0;i<6;i++)g.fillRect(21+(i%3)*28,67+Math.floor(i/3)*29,20,20);
+      g.fillStyle='#393e56';g.fillRect(0,0,w,h);g.fillStyle='#f6f2de';g.textAlign='center';g.font='bold 23px'+font;g.fillText('스위치',60,40);
+      for(let i=0;i<16;i++)g.fillRect(18+(i%4)*22,56+Math.floor(i/4)*22,15,15);
     });
     patchPlane(scene,.34,.44,x,y,z,padMap);
     const deck=box(scene,deckWidth,.028,padDepth+guideDepth,0,.014,deckCenter,rim);
     deck.userData.floorGuide=true;
     const guide=flat(scene,deckWidth-.06,guideDepth-.04,0,.059,guideZ,guideMap());
     guide.userData.floorGuide=true;
-    const floorCircuit=createLobbyCircuit(scene,schoolQuestion.oneWay);
-    for(const {n,x,z} of tiles){
-      const edge=box(scene,tileWidth,.036,tileWidth,x,.040,z,standard('#a2a6b3'));
-      const face=flat(scene,tileWidth-.025,tileWidth-.025,x,.060,z,tileTexture(n));
-      edge.userData.floorTile=face.userData.floorTile=n;
-    }
+    const plate=map(128,128,(g,w,h)=>{
+      g.fillStyle='#eeeae2';g.fillRect(0,0,w,h);
+      g.strokeStyle='#d5d7d3';g.lineWidth=1;g.strokeRect(2,2,w-4,h-4);
+    });
+    const metal=standard('#c5cacc');
+    const switches=tiles.map(tile=>makeSwitch(scene,tile,plate,metal));
+    const floorCircuit=createLobbyCircuit(scene,room.circuit,switches);
     document.getElementById('roomView').dataset.interior='lobby';
     const floorCamera=new School3D.PerspectiveCamera(56,1,.04,42);
-    // 발판과 전원 표시를 한 물체로 맞춘다. 카메라는 로비 천장 아래에 둔다.
+    // 스위치판 전체가 보이도록 맞춘다. 카메라는 로비 천장 아래에 둔다.
     const rise=3.47,offset=.36,halfDepth=(padDepth+guideDepth)/2+.10;
     const distance=Math.hypot(rise,offset),nearEdge=distance-halfDepth*offset/distance;
     floorCamera.position.set(0,rise+.06,deckCenter+offset);floorCamera.lookAt(0,.06,deckCenter);
@@ -202,7 +219,14 @@ const LobbyFloor=(()=>{
         document.getElementById('floorGuide').hidden=!active;
         document.getElementById('floorResponse').hidden=!active;
       },
-      setDigits(device){floorCircuit.setPath(device?.path??[LobbyPadGrid.start])}
+      setDigits(device){
+        const path=device?.path??[];
+        floorCircuit.setPath(path);
+        for(const button of document.querySelectorAll('#spots [data-object^="tile"]')){
+          const number=Number(button.dataset.object.slice(4));
+          button.setAttribute('aria-pressed',String(path.includes(number)));
+        }
+      }
     };
   }
   return {definition,build,signTitles};

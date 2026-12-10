@@ -504,7 +504,7 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorVisit,onFloorMis
       move(keyVelocity.y*elapsed*2.2,keyVelocity.x*elapsed*2.2);
     }
     const animating=model.animate?.(dt,reducedMotion.matches);
-    // 발판을 잇는 동안 카메라는 고정돼 있으므로 전선도 원래 해상도로 그린다.
+    // 스위치를 잇는 동안에는 카메라가 고정되므로 번호를 원래 해상도로 그린다.
     resolutionForMotion(!viewingFloor&&Boolean(trail||journey||zoom!==targetZoom||keys.size||keyVelocity.lengthSq()||drag?.moved),elapsed);
     draw();if(journey||trail||zoom!==targetZoom||keys.size||keyVelocity.lengthSq()||animating)queue();
   }
