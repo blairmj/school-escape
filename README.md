@@ -51,6 +51,8 @@
 
 [우리 반 교실](https://blairmj.github.io/school-escape/classroom.html?review=1) · [음악실](https://blairmj.github.io/school-escape/music.html) · [미술실](https://blairmj.github.io/school-escape/art.html) · [체육 준비실](https://blairmj.github.io/school-escape/sports.html) · [도서실](https://blairmj.github.io/school-escape/library.html) · [과학실](https://blairmj.github.io/school-escape/science.html) · [학교 로비](https://blairmj.github.io/school-escape/lobby.html)
 
+로비 수업 리뷰용으로 발판을 잇는 순간부터 정문이 열릴 때까지 실제 플레이를 녹화했습니다. [영상과 같은 문제](https://blairmj.github.io/school-escape/lobby.html?puzzle=v1-00000000000000000000000000000008) · [로비 풀이 영상, 17초](https://blairmj.github.io/school-escape/media/lobby-wire-demo.mp4)
+
 ## 로컬 실행과 배포
 
 저장소 루트에서 `python -m http.server 8000`을 실행한 뒤 브라우저에서 `http://localhost:8000/`을 엽니다. `node --test`로 퍼즐 규칙, 교실 이동, 타이머, WebGL 클릭 판정을 검사할 수 있습니다. GitHub Pages는 `main` 브랜치의 루트에서 배포합니다.
