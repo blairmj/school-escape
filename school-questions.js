@@ -31,19 +31,11 @@ const SchoolQuestions = (() => {
     form.photoOrder.forEach((id,i)=>{photos[id]={left:seams[i],right:seams[i+1]}});
     return {...form,photos};
   }
-  // Views of the same 2-by-3 floor, always read facing the main doors.
-  const floorForms=[];
-  for(const [bluePath,yellowPath] of [
-    ['125632','365412'], ['412365','652145'], ['125636','521456'],
-    ['236541','656321'], ['325654','523214']
-  ]){
-    for(const numbering of ['123456','321654','456123','654321']){
-      const reflect=path=>Array.from(path,n=>Number(numbering[Number(n)-1]));
-      const blue=reflect(bluePath),yellow=reflect(yellowPath);
-      const meetings=blue.filter((tile,i)=>i>0&&tile===yellow[i]);
-      floorForms.push({blue,yellow,meetings});
-    }
-  }
+  // Each arrow fixes the direction of the four-wire loop. The last branch leads to the door.
+  const forwardLoop=[2,1,4,5,2];
+  const floorForms=[[2,1],[1,2],[4,1],[1,4],[4,5],[5,4],[5,2],[2,5]].map(oneWay=>({
+    oneWay, loopForward:forwardLoop[forwardLoop.indexOf(oneWay[0])+1]===oneWay[1]
+  }));
   const sets=forms.map(([hour,minuteMark,columns,pickup,loan],id)=>{
     const error=(9+7*id)%16,correct=['1100','0110','0011','1001'];
     const lights=correct.map((_,row)=>Array.from({length:4},(_,col)=>{
@@ -103,7 +95,7 @@ const SchoolQuestions = (() => {
       case 'sports': return a.pickup.join('') !== b.pickup.join('');
       case 'library': return a.loan !== b.loan;
       case 'science': return a.top !== b.top || a.lower !== b.lower;
-      case 'lobby': return a.meetings.join('')!==b.meetings.join('');
+      case 'lobby': return a.loopForward!==b.loopForward;
     }
   }
   function drawRoom(room, previous, random = Math.random) {
@@ -135,7 +127,6 @@ const SchoolQuestions = (() => {
         choice.detail < 0 || choice.detail >= 0x100000000 || !banks[room]?.[variant]) return get(legacyId);
     const question = {...banks[room][variant]};
     const random = randomFrom(choice.detail);
-    if (room === 'lobby' && random()<.5) return {...question,blue:question.yellow,yellow:question.blue};
     if (room === 'classroom') {
       const rows = pick(columns, random), cols = pick(columns, random);
       const base = ['1100','0110','0011','1001'];

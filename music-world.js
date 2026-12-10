@@ -45,7 +45,7 @@ function cameraPath(start,waypoints,clearSegment){
   return points;
 }
 
-async function createMusicWorld({onInspect,onReadyToMove,onFloorStroke,onFloorPen,room=paintedRoom,buildRoom=buildPaintedRoom}){
+async function createMusicWorld({onInspect,onReadyToMove,onFloorVisit,onFloorMiss,room=paintedRoom,buildRoom=buildPaintedRoom}){
   // Each interior supplies the same metre-based limits as its geometry.
   const roomLimits = room.bounds ?? {left:-9.06, right:9.06, front:-7.54, back:4.94};
   const obstacles = [...(room.obstacles ?? [[-3.96,-1.10,-4.96,-1.96],[1.10,3.96,-4.96,-1.96]])];
@@ -187,6 +187,7 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorStroke,onFloorPe
     wasMoving=moving;
   }
   function draw(){
+    model.floorCircuit?.draw();
     if(workbench?.active){
       renderer.render(scene,workbench.sizeCamera(width,height,zoom));
       workbench.drawTargets();
@@ -344,7 +345,7 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorStroke,onFloorPe
   function inspectTarget(id,command){
     const object=targets.find(t=>t.id===id);
     if(object?.floorTile){
-      // 밖에서 한 번 누르면 발판과 단서를 함께 보여 준다. 그다음 클릭부터 답이다.
+      // Keyboard activation follows the same legal wire as a drag. A room-view click opens the board.
       if(viewingFloor)onInspect(id,'step');
       else enterFloorView();
       return;
@@ -366,7 +367,7 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorStroke,onFloorPe
     if(ray.direction.y>=0)return null;
     return ray.at((room.floorView[1]-ray.origin.y)/ray.direction.y,destination);
   }
-  function inkPoint(clientX,clientY){
+  function floorPoint(clientX,clientY){
     const rect=canvas.getBoundingClientRect();
     aimRay(clientX-rect.left,clientY-rect.top);
     const hit=floorHit();
@@ -401,12 +402,7 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorStroke,onFloorPe
   function walkToPixel(x,y,legacyId){
     aimRay(x,y);
     if(viewingFloor){
-      // 전체 보기에서는 발판 윗면만 누른다. 칸 사이 틈과 다른 발판의 클릭 영역이 겹치지 않는다.
-      const hit=floorHit();
-      if(hit){
-        const tile=model.tileAt(hit.x,hit.z);
-        if(tile)inspectTarget('tile'+tile);
-      }
+      // Pointer input on the board is handled from pointerdown through each crossed centre.
       return;
     }
     if(!raycaster.ray.intersectBox(roomBox,destination))return;
@@ -508,7 +504,7 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorStroke,onFloorPe
       move(keyVelocity.y*elapsed*2.2,keyVelocity.x*elapsed*2.2);
     }
     const animating=model.animate?.(dt,reducedMotion.matches);
-    // 발판을 잇는 동안 카메라는 고정돼 있으므로 화살표판도 원래 해상도로 그린다.
+    // 발판을 잇는 동안 카메라는 고정돼 있으므로 전선도 원래 해상도로 그린다.
     resolutionForMotion(!viewingFloor&&Boolean(trail||journey||zoom!==targetZoom||keys.size||keyVelocity.lengthSq()||drag?.moved),elapsed);
     draw();if(journey||trail||zoom!==targetZoom||keys.size||keyVelocity.lengthSq()||animating)queue();
   }
@@ -546,27 +542,22 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorStroke,onFloorPe
     if(!e.isPrimary||e.button!==0||!onReadyToMove()||doorShot||workbench?.active)return;
     clearKeys();journey=null;
     drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false,objectId,pointerId:e.pointerId};
-    if(viewingFloor&&model.floorInk)drag.floorStart=inkPoint(e.clientX,e.clientY);
+    if(viewingFloor&&model.floorCircuit){
+      drag.wire=model.floorCircuit.begin(floorPoint(e.clientX,e.clientY),onFloorVisit,onFloorMiss);
+    }
     canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});
   }
   function traceFloor(e){
     if(!onReadyToMove()){cancelPointer();return}
-    if(!drag.moved){
-      const threshold=e.pointerType==='mouse'?4:7;
-      if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<threshold)return;
-      drag.moved=true;drag.drawing=model.floorInk.begin(drag.floorStart);
-      if(drag.drawing)onFloorPen?.(drag.drawing);
-    }
-    if(drag.drawing&&model.floorInk.extend(inkPoint(e.clientX,e.clientY)))queue();
+    drag.wire?.move(floorPoint(e.clientX,e.clientY));queue();
   }
   function cancelPointer(){
-    if(drag?.drawing)model.floorInk.cancel();
-    drag=null;queue();
+    drag?.wire?.end();drag=null;queue();
   }
   canvas.onpointerdown=e=>startPointer(e);
   canvas.onpointermove=e=>{
     if(!drag||drag.pointerId!==e.pointerId)return;
-    if(viewingFloor&&model.floorInk){
+    if(viewingFloor&&model.floorCircuit){
       for(const sample of e.getCoalescedEvents?.()??[]){if(drag)traceFloor(sample)}
       if(drag)traceFloor(e);
       return;
@@ -578,14 +569,9 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorStroke,onFloorPe
   };
   canvas.onpointerup=e=>{
     if(!drag||drag.pointerId!==e.pointerId)return;
-    if(viewingFloor&&model.floorInk){
+    if(viewingFloor&&model.floorCircuit){
       traceFloor(e);
-      if(!drag)return;
-      if(drag.drawing){
-        const stroke=model.floorInk.finish();drag=null;
-        if(stroke&&!onFloorStroke?.(stroke))model.floorInk.cancel();
-        queue();return;
-      }
+      cancelPointer();return;
     }
     const {objectId}=drag,tapped=!drag.moved;drag=null;
     if(!tapped||!onReadyToMove()){queue();return}
@@ -645,7 +631,7 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorStroke,onFloorPe
   });
   document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
   window.addEventListener('blur',clearKeys);
-  if(model.floorInk)window.addEventListener('blur',cancelPointer);
+  if(model.floorCircuit)window.addEventListener('blur',cancelPointer);
   function movementButton(id,activate){
     const button=document.getElementById(id);
     button.onclick=activate;
@@ -690,7 +676,7 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorStroke,onFloorPe
     const halfView=Math.max(entrance.height*.66,entrance.width*.66/camera.aspect)/Math.max(.5,distance);
     zoom=targetZoom=Math.min(1,Math.tan(roomViewFov(viewAngle,camera.aspect,1)*Math.PI/360)/halfView);
     updateProjection();openness=0;
-    doorShot={elapsed:0,lastFrame:null,closed:600,swing:reducedMotion.matches?1:1150,hold:500,done};
+    doorShot={elapsed:0,lastFrame:null,closed:room.doorReveal?.holdClosedMs??600,swing:reducedMotion.matches?1:1150,hold:500,done};
     queue();
   }
   new ResizeObserver(resize).observe(canvas);resize();
@@ -700,7 +686,6 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorStroke,onFloorPe
     leaveFloor,
     viewFloor(done){enterFloorView();done?.()},
     setDigits(digits,level){model.setDigits(digits,level);queue()},
-    setFloorInk(device){model.floorInk.restore(device);queue()},
     setBalls(picked,animate=false){model.setBalls(picked,animate);queue()},
     setEnvelopePicked(picked){model.setEnvelopePicked(picked);queue()},
     setBalance(places,animate=false){model.setBalance(places,animate);queue()},

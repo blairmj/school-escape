@@ -69,101 +69,82 @@ test('saved games from each of the original 22 sets still agree with their clues
 });
 
 const rooms=['classroom','music','art','sports','library','science','lobby'];
-test('every floor route has five adjacent moves, exactly two distinct meetings and an asynchronous crossing',()=>{
-  const ctx=gameContext(),bank=vm.runInContext('SchoolQuestions',ctx);
-  const answers=new Set(),variants=new Set();
+function wireSolutions(grid,arrow,path=[grid.start]){
+  if(grid.complete(path,arrow))return [path.join('')];
+  return Array.from(grid.neighbors(path.at(-1))).filter(n=>!grid.problem(path,n,arrow))
+    .flatMap(n=>wireSolutions(grid,arrow,[...path,n]));
+}
+
+test('every arrow yields one legal all-wire route, and the shared example has the posted direction',()=>{
+  const ctx=gameContext(),grid=vm.runInContext('LobbyPadGrid',ctx),bank=vm.runInContext('SchoolQuestions',ctx);
+  const variants=new Set(),solutions=new Set();
   for(let variant=0;;variant++){
-    const q=bank.forRoom('lobby',{variant,detail:variant});
+    const q=bank.forRoom('lobby',{variant,detail:0});
     if(q.id!==undefined)break;
-    for(const path of [q.blue,q.yellow]){
-      assert.equal(path.length,6);
-      for(let i=0;i<path.length;i++){
-        const n=path[i]-1;assert.ok(n>=0&&n<6);
-        if(i){const last=path[i-1]-1;assert.equal(Math.abs(n%3-last%3)+Math.abs((n/3|0)-(last/3|0)),1)}
-      }
-    }
-    assert.notEqual(q.blue[0],q.yellow[0]);
-    const simultaneous=Array.from(q.blue).filter((n,i)=>i&&n===q.yellow[i]);
-    assert.equal(simultaneous.length,2);assert.equal(new Set(simultaneous).size,2);
-    assert.deepEqual(simultaneous,Array.from(q.meetings));
-    assert.ok(q.blue.some(n=>q.yellow.includes(n)&&!simultaneous.includes(n)));
-    answers.add(simultaneous.join(''));variants.add(q.blue.join('')+'/'+q.yellow.join(''));
+    const routes=wireSolutions(grid,q.oneWay);
+    assert.equal(routes.length,1);
+    variants.add(q.oneWay.join('-'));solutions.add(routes[0]);
   }
-  assert.equal(variants.size,20);assert.ok(answers.size>=8);
+  assert.equal(variants.size,8);assert.deepEqual([...solutions].sort(),['2145236','2541236']);
+  const key='v1-'+'0'.repeat(31)+'8';
+  const picked=bank.forRoom('lobby',bank.sharedRoom('lobby',key));
+  assert.deepEqual(Array.from(picked.oneWay),[1,4]);assert.deepEqual(wireSolutions(grid,picked.oneWay),['2145236']);
 });
 
-test('a drag joins actual neighboring pads, including fast moves, without drawing inside a single pad',()=>{
+test('wire strokes reach pad centres, preserve their order and reject gaps, repeats and reverse arrows',()=>{
   const grid=vm.runInContext('LobbyPadGrid',gameContext());
-  const point=(n,x=0,z=0)=>({x:grid.tiles[n-1].x+x,z:grid.tiles[n-1].z+z});
-  const cross=(...samples)=>{
-    const edges=[];
-    for(let i=1;i<samples.length;i++)grid.addCrossings(edges,samples[i-1],samples[i]);
-    return edges;
-  };
-  assert.deepEqual(cross(point(1,-.55,.45),point(1,.5,-.4)),[]);
-  assert.deepEqual(cross(point(1,.4,.37),point(2,-.3,.45),point(2,.42,-.2),point(5,.35,-.4)),['1-2','2-5']);
-  assert.deepEqual(cross(point(3),point(1)),['2-3','1-2']);
-  assert.deepEqual(cross(point(1),point(2),point(1)),['1-2']);
-  assert.deepEqual(cross(point(1),point(5)),[],'a shared corner is not an edge');
-  assert.deepEqual(cross(point(1),point(1,0,-1.3),point(3,0,-1.3),point(3)),[],'no shortcut via the arrow board');
-});
-
-test('a lobby visit restores centered lines, including earlier freehand saves, independently of answers',()=>{
-  const ct=vm.runInContext('CT',gameContext());
-  const restore=state=>JSON.parse(JSON.stringify(ct.restore('lobby',state,ct.fresh('lobby'))));
-  assert.deepEqual(restore({steps:[5]}),{steps:[5],strokes:[],pen:'blue'});
-  const blue={color:'blue',edges:['1-2','2-5']};
-  const yellow={color:'yellow',edges:['3-6','5-6']};
-  const saved={steps:[],strokes:[blue,yellow],pen:'yellow'};
-  assert.deepEqual(restore(saved),saved);
-  const legacy={color:'blue',points:[80,140,510,160,530,720]};
-  assert.deepEqual(restore({steps:[5],strokes:[legacy],pen:'yellow'}),{steps:[5],strokes:[blue],pen:'yellow'});
-  assert.deepEqual(restore({strokes:[blue,{color:'yellow',edges:['1-5']},{color:'red',edges:['1-2']},null,
-    {color:'blue',points:[0,0,2]},{color:'blue',points:[100,100,120,130]}]}).strokes,[blue]);
-});
-
-test('the lobby accepts two ordered meetings and replays all five moves before opening',()=>{
-  const q={blue:[1,2,5,6,3,2],yellow:[3,6,5,4,1,2],meetings:[5,2]};
-  const run={found:[],device:{steps:[]},solved:false};
-  const nodes=new Map(),timers=[],frames=[],arrivals=[],selections=[];
-  const byId=id=>{
-    if(!nodes.has(id))nodes.set(id,{querySelectorAll:()=>[],classList:{toggle:()=>{}}});
-    return nodes.get(id);
-  };
-  let doors=0;
-  const ctx=vm.createContext({run,schoolQuestion:q,byId,opening:false,finished:false,dialog:{open:false},movement:{},
-    countdown:{check:()=>false},logPlay:()=>{},save:()=>true,setTimeout:fn=>timers.push(fn),
-    world:{viewingFloor:false,viewFloor(){this.viewingFloor=true},
-      setDigits:(device,effect)=>{
-        selections.push([...device.steps]);
-        if(effect.frame){
-          assert.equal(effect.frame.turn,frames.length);
-          frames.push([effect.frame.blue,effect.frame.yellow]);arrivals.push(effect.onArrive);
-        }
-      }},
-    solve:replay=>{run.solved=true;replay(()=>doors++)}
-  });
-  const source=fs.readFileSync(path.join(__dirname,'..','lobby-game.js'),'utf8');
-  const game=vm.runInContext(source+'\nLobbyGame',ctx);
-  game.step(5); // The board itself has both clues even before either wall sign is collected.
-  assert.equal(ctx.world.viewingFloor,true);assert.equal(run.device.steps.length,0);
-  game.step(2);game.step(5);
-  assert.equal(run.solved,false);assert.equal(run.device.steps.length,0);
-  assert.deepEqual(selections.at(-1),[]);
-  game.step(5);
-  assert.equal(byId('firstMeeting').textContent,'5번');assert.equal(run.solved,false);
-  assert.deepEqual(frames,[]);
-  assert.deepEqual(selections.at(-1),[5]);
-  game.step(2);
-  assert.equal(run.solved,true);assert.equal(doors,0);
-  assert.deepEqual(selections.at(-1),[5,2]);
-  for(let i=0;i<q.blue.length;i++){
-    timers.shift()();
-    assert.equal(timers.length,0);assert.equal(doors,0);
-    arrivals.shift()();
+  const at=(n,dx=0,dz=0)=>({x:grid.tiles[n-1].x+dx,z:grid.tiles[n-1].z+dz});
+  function stroke(path,from,points){
+    const accepted=[...path],errors=[],preview=[];
+    const drag=grid.begin(from,path.at(-1),n=>{
+      const error=grid.problem(accepted,n,[1,4]);
+      if(error){errors.push(error);return false}
+      accepted.push(n);return true;
+    },s=>errors.push(s),s=>{if(s)preview.push(s)});
+    for(const point of points)drag?.move(point);
+    drag?.end();return {accepted,errors,preview};
   }
-  timers.shift()();
-  assert.deepEqual(frames,q.blue.map((v,i)=>[v,q.yellow[i]]));assert.equal(doors,1);
+  assert.deepEqual(stroke([2],at(1),[at(4)]).errors,['start']);
+  const halfway=stroke([2],at(2),[at(2,-.70)]);
+  assert.deepEqual(halfway.accepted,[2]);assert.ok(halfway.preview.some(p=>p.from===2&&p.to===1&&p.t>.45));
+  assert.deepEqual(stroke([2],at(2),[at(1),at(4),at(5),at(2),at(3),at(6)]).accepted,[2,1,4,5,2,3,6]);
+  assert.deepEqual(stroke([2,1],at(1),[at(3)]).errors,['used']);
+  assert.deepEqual(stroke([2,5,4],at(4),[at(1)]).errors,['direction']);
+  assert.deepEqual(stroke([2,5],at(5),[at(6)]).errors,['gap']);
+  assert.deepEqual(stroke([2],at(2),[at(4)]).accepted,[2]);
+  assert.deepEqual(stroke([2],at(2),[at(2,0,-1.3),at(1,0,-1.3),at(1)]).accepted,[2]);
+  assert.deepEqual(stroke([2,1,4,5],at(5),[at(2)]).accepted,[2,1,4,5,2]);
+  assert.deepEqual(stroke([2,1,4,5,2],at(2),[at(3),at(6)]).accepted,[2,1,4,5,2,3,6]);
+  assert.deepEqual(stroke([2,1,4],at(4),[at(6)]).accepted,[2,1,4,5]);
+});
+
+test('only continuous legal wire progress can resume, and old two-light saves start at the power supply',()=>{
+  const ctx=gameContext();
+  const ct=vm.runInContext('schoolQuestion={oneWay:[1,4]};CT',ctx);
+  const restore=state=>Array.from(ct.restore('lobby',state,ct.fresh('lobby')).path);
+  assert.deepEqual(restore({path:[2,1,4,5,2]}),[2,1,4,5,2]);
+  for(const saved of [{steps:[5],strokes:[{edges:['1-2']}]},{path:[]},{path:[1,4]},
+    {path:[2,1,2]},{path:[2,5,4,1]},{path:[2,5,6]},{path:[2,1.5]}])assert.deepEqual(restore(saved),[2]);
+});
+
+test('the last wire opens the door once without a release, an answer button or a second simulation',()=>{
+  const ctx=gameContext(),nodes=new Map(),paint=[];
+  const run={device:{path:[2]},solved:false};
+  let opened=0;
+  Object.assign(ctx,{run,opening:false,finished:false,dialog:{open:false},countdown:{check:()=>false},
+    byId(id){if(!nodes.has(id))nodes.set(id,{});return nodes.get(id)},
+    save:()=>true,logPlay:()=>{},world:{viewingFloor:true,setDigits:()=>{}},
+    requestAnimationFrame:fn=>paint.push(fn),solve(fn){run.solved=true;fn(()=>opened++)}});
+  vm.runInContext('schoolQuestion={oneWay:[1,4]}',ctx);
+  const src=fs.readFileSync(path.join(__dirname,'..','lobby-game.js'),'utf8');
+  const game=vm.runInContext(src+'\nLobbyGame',ctx);
+  assert.equal(game.visit(3),true);assert.equal(game.visit(6),true);
+  assert.equal(run.solved,false);assert.equal(opened,0);assert.match(ctx.byId('floorFeedback').textContent,/꺼진 전선/);
+  run.device.path=[2];
+  for(const n of [1,4,5,2,3]){assert.equal(game.visit(n),true);assert.equal(opened,0);assert.equal(run.solved,false)}
+  assert.equal(game.visit(6),true);assert.equal(run.solved,true);assert.equal(game.visit(6),false);
+  while(paint.length)paint.shift()();
+  assert.equal(opened,1);assert.equal(ctx.byId('wireCount').textContent,'6 / 6');
 });
 function solution(ctx,room,q) {
   ctx.q=q;
@@ -198,7 +179,7 @@ function solution(ctx,room,q) {
       assert.ok(ctx.validLibraryShelf(shelf)&&shelf.includes(q.loan));return q.loan;
     }
     case 'science': return ct.recordedCups().join(',');
-    case 'lobby': return q.meetings.join('');
+    case 'lobby': return wireSolutions(vm.runInContext('LobbyPadGrid',ctx),q.oneWay)[0];
   }
 }
 
