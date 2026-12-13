@@ -35,9 +35,29 @@ function createOnce(file,make){
   }
   return readFileSync(file,'utf8').trim();
 }
+const instance=createOnce(join(data,'instance.txt'),randomUUID);
+// Windows에서는 전체 네트워크로 연 서버와 127.0.0.1 서버가 같은 포트를 잡을 수 있다.
+// 실행 버튼을 다시 누르면 먼저 이 복사본의 실행 상태를 확인하고 해당 창만 연다.
+async function runningCopy(){
+  try{
+    const response=await fetch(localUrl+'/local-status',{
+      redirect:'error',headers:{Connection:'close'},signal:AbortSignal.timeout(1200)
+    });
+    if(!response.ok)return;
+    const status=await response.json();
+    if(typeof status.instance==='string'&&typeof status.lan==='boolean')return status;
+  }catch{}
+}
+function openRunningCopy(status){
+  if(status.instance===instance&&(!lan||status.lan)){openBrowser();return 0}
+  console.error('같은 포트를 사용 중입니다. 먼저 열어 둔 학교 탈출 실행 창을 닫고 다시 실행하세요.');
+  return 1;
+}
+const running=await runningCopy();
+if(running)process.exit(openRunningCopy(running));
+
 const teacherCode=createOnce(keyFile,()=>String(randomInt(0,1e12)).padStart(12,'0'));
 if(!/^\d{12}$/.test(teacherCode))throw Error('data/teacher-code.txt 파일에 적힌 교사용 코드 12자리를 확인해 주세요.');
-const instance=createOnce(join(data,'instance.txt'),randomUUID);
 const salt=createOnce(join(data,'salt.txt'),()=>randomBytes(16).toString('hex'));
 const config={owner,salt,digest:pbkdf2Sync(teacherCode,Buffer.from(salt,'hex'),100000,32,'sha256').toString('hex')};
 const sql=new DatabaseSync(join(data,'school-escape.sqlite'));
@@ -159,12 +179,9 @@ function openBrowser(){
 }
 server.on('error',async error=>{
   if(error.code==='EADDRINUSE'){
-    try{
-      const response=await fetch(localUrl+'/local-status',{signal:AbortSignal.timeout(1200)});
-      const found=await response.json();
-      if(found.instance===instance&&(!lan||found.lan)){openBrowser();sql.close();return}
-    }catch{}
-    console.error('같은 포트를 사용 중입니다. 먼저 열어 둔 학교 탈출 실행 창을 닫고 다시 실행하세요.');
+    const found=await runningCopy();
+    if(found){sql.close();process.exitCode=openRunningCopy(found);return}
+    console.error('실행 포트를 다른 프로그램이 사용 중입니다.');
   }else console.error('실행할 수 없습니다.',error.message);
   sql.close();process.exitCode=1;
 });
