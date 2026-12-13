@@ -236,7 +236,7 @@ function inspectClue(id,command){
     return;
   }
   if(CT.clues[id]){
-    modal(clue.name,'<div class="ct-clue" id="clueDetail"></div>','ct-clue');
+    modal(clue.name,'<div class="ct-clue" id="clueDetail"></div>',id==='railNote'?'rail-note':'ct-clue');
     CTDeviceUI.clue(id,byId('clueDetail'));
     if(id==='photoDesk')action(actions(),'문 옆 제어판으로 가기',()=>{close();world.inspectTarget('lock')},true);
   }else modal(clue.name,'<div class="school-clue">'+schoolClueSvg(id)+'</div>');

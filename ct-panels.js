@@ -57,15 +57,34 @@ const CTDeviceUI=(()=>{
       nodes.forEach(el=>el.classList.remove('active'));
     });
   }
+  function railJournal(host,description){
+    const page=element(host,'article',undefined,'rail-journal');
+    element(page,'p',description);
+    const entries=element(page,'ol',undefined,'journal-entries');
+    for(const [i,destination] of CT.recordedCups().entries()){
+      const entry=element(entries,'li');
+      element(entry,'span',i===0?'첫 번째 구슬':'두 번째 구슬','journal-order');
+      element(entry,'span',destination+' 컵','journal-destination');
+      const sketch=element(entry,'span',undefined,'journal-sketch');
+      sketch.setAttribute('aria-hidden','true');
+      // 레일을 정면에서 본 순서로 세 컵을 그리고, 도착한 컵의 테두리 안에 구슬을 놓는다.
+      const cups=CT.cups.map((cup,index)=>{
+        const filled=cup===destination;
+        return `<g transform="translate(${4+index*54} 2) rotate(${[-2,1,-1][index]} 23 24)"${filled?' class="has-marble"':''}>
+          <path class="cup-outline" d="M3 15 C3 7 44 6 46 14 L42 34 C40 42 8 42 7 34 Z"/>
+          ${filled?'<circle class="journal-marble" cx="25" cy="12.5" r="6.2"/><path class="marble-shine" d="M22.3 11.5q.6-2 2.8-2.2"/>':''}
+          <path d="M3 15 C6 22 42 22 46 14 M10 30l.7 3.6"/>
+          ${filled?'<path class="pencil-mark" d="M10 44q12 1.1 27-.8"/>':''}
+        </g>`;
+      });
+      sketch.innerHTML='<svg viewBox="0 0 160 50" focusable="false">'+cups.join('')+'</svg>';
+    }
+  }
   function clue(id,host){
     const lines=CT.clues[id];
     if(!lines)return;
     if(id==='printSamples')targetMural(host);
-    else if(id==='railNote'){
-      const page=element(host,'article',undefined,'rail-journal');
-      element(page,'h2',lines[0]);
-      for(const text of lines.slice(1))element(page,'p',text);
-    }
+    else if(id==='railNote')railJournal(host,lines[1]);
     else if(id==='printRule'){
       element(host,'p',lines[1]);
       const demo=element(host,'div',undefined,'ink-demo');

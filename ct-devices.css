@@ -77,15 +77,62 @@ dialog[data-panel="ct-device"],dialog[data-panel="ct-clue"]{--panel-width:clamp(
 .ink-demo{display:grid;width:2rem;margin:auto}.ink-demo span{height:1.8rem;text-align:center;background:#70a5cf;border:1px solid white}
 .rail-legend{text-align:center;font-size:.85rem;color:#334c58}
 .rail-rule{grid-column:1 / -1;padding:.38rem .62rem;border-left:3px solid #3f7e82;background:#f0f6f6;color:#26494c;font-size:.9rem}
-.rail-journal{padding:.6rem 1rem;border-left:.28rem solid #d7a342;background:#fffaf0}
-.rail-journal h2{font-size:1rem;margin:.15rem 0 .5rem}
-.rail-journal p{margin:.32rem 0}
-.rail-journal p:nth-last-child(-n+2){padding:.15rem 0;border-bottom:1px solid #dbd8ca}
+@font-face{
+  font-family:Gaegu;src:url('vendor/gaegu-journal.woff2') format('woff2');
+  font-style:normal;font-weight:400;font-display:swap;
+}
+dialog[data-panel=rail-note]{
+  --panel-width:clamp(24rem,53vw,32rem);
+  --leaf-inset:clamp(1.65rem,5vw,2.65rem);
+  --rule-step:1.82rem;
+  --pen:Gaegu,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  color:#263f54;border:.14rem solid #dfb858;border-left:.36rem solid #334e60;
+  border-radius:.1rem .48rem .46rem .1rem;
+  background:linear-gradient(90deg,#53677b24,transparent .85rem),
+    linear-gradient(90deg,transparent calc(var(--leaf-inset) - .55rem),#dda9a6 calc(var(--leaf-inset) - .55rem) calc(var(--leaf-inset) - .55rem + 1px),transparent 0),#fffef8;
+  box-shadow:0 2px #eeeade,0 4px #c5b783,0 6px #dfb858,0 .65rem 1.8rem #25364440;
+}
+[data-panel=rail-note] .panel-top{padding:.58rem .6rem .34rem var(--leaf-inset)}
+[data-panel=rail-note] #panelTitle{font:400 1.94rem/1.2 var(--pen);letter-spacing:-.045em}
+[data-panel=rail-note] #panelBody{
+  padding:0 clamp(.85rem,3.5vw,1.7rem) .86rem var(--leaf-inset);
+  background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rule-step) - 1px),#cfdee7 calc(var(--rule-step) - 1px) var(--rule-step));
+  background-position:0 -.12rem;
+}
+.rail-journal{font-family:var(--pen);color:#294b6b}
+.rail-journal p{margin:0;font-size:1.28rem;line-height:var(--rule-step);word-break:keep-all;text-wrap:balance}
+.journal-entries{margin:0;padding:.27rem 0 0;list-style:none}
+.journal-entries li{
+  display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);
+  grid-template-rows:repeat(2,var(--rule-step));grid-template-areas:'order sketch' 'cup sketch';
+  align-items:center;column-gap:.35rem;padding-block:calc(var(--rule-step)/2);
+}
+.journal-order{grid-area:order;color:#42586a;font-size:1.18rem}
+.journal-destination{grid-area:cup;justify-self:start;font-size:1.65rem;line-height:1;transform:rotate(-2deg)}
+.journal-entries li:nth-child(2) .journal-destination{transform:rotate(.7deg)}
+.journal-sketch{grid-area:sketch;width:min(100%,8.7rem);justify-self:center;--marble:#edab3d}
+.journal-entries li:nth-child(2) .journal-sketch{--marble:#4e9eb3}
+.journal-sketch svg{display:block;width:100%;fill:none;stroke:#687a83;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.journal-sketch .cup-outline{fill:#fffef8;fill-opacity:.65}
+.journal-sketch .has-marble{stroke:#294b6b;stroke-width:1.95}
+.journal-sketch .journal-marble{fill:var(--marble)}
+.journal-sketch .marble-shine{stroke:#fffdf2;stroke-width:1.2}
+.journal-sketch .pencil-mark{stroke-width:1.4}
+@media (orientation:landscape) and (max-height:520px){
+  dialog[data-panel=rail-note]{--panel-width:min(36rem,90vw);--rule-step:1.58rem}
+  [data-panel=rail-note] .panel-top{padding-block:.18rem}
+  [data-panel=rail-note] #panelBody{padding-bottom:.45rem}
+  .journal-entries li{
+    grid-template-columns:minmax(0,1fr) minmax(0,.85fr) minmax(0,1.25fr);
+    grid-template-rows:auto;grid-template-areas:'order cup sketch';padding:.3rem 0;
+  }
+}
 .rail-submit small{color:#794523;font-size:.8rem;line-height:1.3;word-break:keep-all}
 .rail-results{width:100%;border-collapse:collapse;font-size:.94rem;text-align:center;font-variant-numeric:tabular-nums}
 .rail-results th,.rail-results td{padding:.32rem .45rem;border-bottom:1px solid #cbd9e3}
 .rail-results thead{color:#344e64;background:#edf4f8}
 .rail-results tbody th{text-align:left}
+.rail-results tbody tr:first-child td{background:#fffdf5;color:#294b6b;font:400 1.2em/1.1 Gaegu,"Malgun Gothic",sans-serif}
 .rail-results td[data-match=true]{color:#115d47;background:#e5f3ec;font-weight:700}
 .rail-results td[data-match=false]{color:#8a3326;background:#fff0e9;font-weight:700}
 .rail-gates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
