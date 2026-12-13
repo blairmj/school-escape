@@ -127,7 +127,9 @@ dialog[data-panel=rail-note]{
     grid-template-rows:auto;grid-template-areas:'order cup sketch';padding:.3rem 0;
   }
 }
-.rail-submit small{color:#794523;font-size:.8rem;line-height:1.3;word-break:keep-all}
+.rail-submit{gap:.28rem .65rem}
+#railCost{flex:none;max-width:100%;color:#873820;font-size:clamp(20px,1.13rem,32px);font-weight:700;line-height:1.22;word-break:keep-all}
+#railCost strong{display:inline-block;font-size:1.16em;line-height:1.1;white-space:nowrap}
 .rail-results{width:100%;border-collapse:collapse;font-size:.94rem;text-align:center;font-variant-numeric:tabular-nums}
 .rail-results th,.rail-results td{padding:.32rem .45rem;border-bottom:1px solid #cbd9e3}
 .rail-results thead{color:#344e64;background:#edf4f8}

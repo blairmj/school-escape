@@ -124,9 +124,11 @@ const CTDeviceUI=(()=>{
       }
     }
     const submit=element(host,'div',undefined,'ct-buttons rail-submit');
+    const cost=element(submit,'span','순서가 틀리면 ');
+    cost.id='railCost';
+    element(cost,'strong','−'+RAIL_MISS_SECONDS+'초');
     const roll=button(submit,'구슬 두 개 굴리기',test,{cls:'primary'});
-    const cost=element(submit,'small','순서가 틀리면 −'+RAIL_MISS_SECONDS+'초');
-    cost.id='railCost';roll.setAttribute('aria-describedby',cost.id);
+    roll.setAttribute('aria-describedby',cost.id);
     function refresh(){
       for(const {gate,side,choice} of switches){
         choice.setAttribute('aria-pressed',String(state[gate]===side));choice.disabled=busy;
