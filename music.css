@@ -14,7 +14,7 @@
 #roomView,#spots{position:absolute;inset:0;width:100%;height:100%}
 #roomView{touch-action:none;cursor:grab;display:block}#roomView:active{cursor:grabbing}
 .room-head,.room-foot{position:absolute;z-index:2;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);pointer-events:none}
-.room-head{top:0}.room-foot{bottom:0;justify-content:center}.school{font-size:1rem;font-weight:650;display:flex;align-items:center;gap:.5rem;color:#25313c;background:#fafbfcf2;padding:.44rem .69rem;border-left:3px solid #4d7793;box-shadow:0 1px 3px #101b251e}.school span{font:500 .75rem/1 system-ui;color:#586775;font-variant-numeric:tabular-nums}
+.room-head{top:0}.room-foot{bottom:0;justify-content:center}.school{font-size:1rem;font-weight:650;display:flex;align-items:center;color:#25313c;background:#fafbfcf2;padding:.44rem .69rem;border-left:3px solid #4d7793;box-shadow:0 1px 3px #101b251e}
 .room-head nav,.movement{display:flex;pointer-events:auto}.room-head nav{gap:5px}
 button,.main-button{color:#27323b;border:1px solid #bdc6cc;background:#fafbfc;border-radius:4px;padding:.5rem .8rem;font-weight:500;font-size:.9375rem}
 button:hover,a.main-button:hover{background:#e8edf0}.room-head button{background:#fafbfbed}
@@ -129,7 +129,6 @@ dialog p{font-size:1rem;line-height:1.5;margin:.375rem 0 .75rem;word-break:keep-
 .room-timer.running-low{animation:timer-warning 1s steps(1,end) infinite}
 @keyframes timer-warning{50%{color:#8f1b29;background:#fff0f0;border-color:#ba434e}}
 @media(prefers-reduced-motion:reduce){.room-timer.running-low{animation:none}}
-@media(max-width:450px){.school span{display:none}}
 .clock-score{margin-top:14px}
 .clock-score summary{cursor:pointer;color:#235e55;font-weight:600;min-height:44px;padding:10px 0}
 .clock-score[open] .clue-sheet{margin-top:5px}

@@ -62,7 +62,7 @@ html:has(.floor-mode),body:has(.floor-mode){overscroll-behavior:none}
   .floor-mode>.room-head{display:flex;align-items:center;padding:4px var(--edge-right) 4px var(--edge-left);gap:4px}
   .floor-mode .room-head .room-location,.floor-mode .room-head>nav{display:flex;align-items:center;flex-wrap:wrap;gap:3px}
   .floor-mode .room-location .school{font-size:15px;padding:4px}
-  .floor-mode .room-location .school span,.floor-mode .menu-caption{display:none}
+  .floor-mode .menu-caption{display:none}
   .floor-mode .review-jump summary{min-height:32px;padding:3px 4px;font-size:13px}
   .floor-mode .room-head .menu-icon{width:34px;height:34px;padding:4px}
   .floor-mode .room-head .room-timer{min-width:0;height:34px;padding:3px 6px;font-size:17px}
