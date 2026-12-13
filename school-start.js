@@ -34,7 +34,7 @@ function seatEntry(){
     }
     submit.disabled=solo.disabled=true;seat.readOnly=true;submit.textContent='시작하는 중…';
     try{
-      await SchoolRecords.join(location.hash.slice(1)||null,number);
+      await SchoolRecords.join(number);
       location.replace('./?lesson=1&enter=1');
     }catch(problem){
       error.textContent=problem.message;error.hidden=false;submit.disabled=solo.disabled=false;seat.readOnly=false;submit.textContent='게임 시작';

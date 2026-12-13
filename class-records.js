@@ -1,7 +1,8 @@
 'use strict';
 
 globalThis.SchoolRecords=(()=>{
-  const endpoint='https://school-escape-student-intake.blair-mj.chatgpt.site/api/student/';
+  const endpoint=location.hostname==='blairmj.github.io'
+    ?'https://school-escape-student-intake.blair-mj.chatgpt.site/api/student/':'/api/student/';
   const contextKey='school.escape.class.context',pendingPrefix='school.escape.submit.';
   const params=new URLSearchParams(location.search);
   // Old bookmarked room links also open the playable room directly.
@@ -15,7 +16,14 @@ globalThis.SchoolRecords=(()=>{
   let busy=false,retryTimer=0,delay=1500,storageWarning=false;
   function context(){try{return JSON.parse(sessionStorage.getItem(contextKey))}catch{return null}}
   function setContext(value){sessionStorage.setItem(contextKey,JSON.stringify(value))}
-  function validCode(raw){return String(raw).replace(/[\s-]/g,'').toUpperCase()}
+  function newId(){
+    if(crypto.randomUUID)return crypto.randomUUID();
+    // 교실 내부망의 HTTP 주소에서도 브라우저의 난수로 UUID v4를 만든다.
+    const bytes=crypto.getRandomValues(new Uint8Array(16));
+    bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+    const hex=Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
+    return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+  }
   async function post(action,payload){
     let response;
     try{response=await fetch(endpoint+action,{method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',cache:'no-store',keepalive:true,signal:AbortSignal.timeout(13000)})}
@@ -24,19 +32,19 @@ globalThis.SchoolRecords=(()=>{
     if(!response.ok||!value){const err=Error(value?.error??'기록 서버 응답을 확인할 수 없습니다.');err.status=response.status;throw err}
     return value;
   }
-  async function join(raw,seat){
-    // Only a teacher link carries a group. The plain student link needs just a seat.
-    const code=raw==null?null:validCode(raw);
-    if(code!==null&&!/^[A-HJ-NP-Z2-9]{12}$/.test(code))throw Error('참여 링크를 확인해 주세요.');
+  async function join(seat,legacySeat){
+    // 이미 열어 둔 예전 시작 화면도 두 번째 인수로 보낸 출석번호를 사용할 수 있다.
+    if(legacySeat!==undefined)seat=legacySeat;
     if(!Number.isInteger(seat)||seat<1||seat>99)throw Error('출석번호를 1부터 99까지 입력하세요.');
-    let group;
-    try{group=await post('check',code?{code}:{})}
-    catch(error){if(code&&error.status===404)throw Error('참여 링크를 찾을 수 없어요. 선생님이 보내 준 링크를 다시 열어 주세요.');throw error}
-    const sharedKey=code===null||validCode((location.hash||'').slice(1))===code?linkKey:null;
+    await post('check',{});
     const previous=context();
-    const sameStudent=previous?.session&&previous.seat===seat&&(previous.code??null)===code&&(previous.sharedKey??null)===sharedKey;
-    const next=sameStudent?previous:{session:crypto.randomUUID()};
-    try{setContext({...next,code,seat,label:group.label,sharedKey})}catch{throw Error('이 브라우저에서 게임을 저장할 수 없어요. 브라우저 저장소를 허용해 주세요.')}
+    const sameStudent=previous?.session&&previous.seat===seat&&(previous.sharedKey??null)===linkKey;
+    const next={seat,sharedKey:linkKey,session:sameStudent?previous.session:newId()};
+    if(sameStudent&&previous.pending){
+      next.pending={...previous.pending};
+      if(previous.code)next.pending.legacyCode=previous.code;
+    }
+    try{setContext(next)}catch{throw Error('이 브라우저에서 게임을 저장할 수 없어요. 브라우저 저장소를 허용해 주세요.')}
   }
   function key(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('')}
   // 저장된 예전 시도에는 제한 시간이 없으며, 당시의 제한 시간은 10분이었다.
@@ -46,10 +54,13 @@ globalThis.SchoolRecords=(()=>{
     const c=context();if(!c)throw Error('게임 첫 화면에서 출석번호를 입력해 주세요.');
     const finish='lobby',signature=[...stops,finish,limitMs].join(',');
     if(!c.pending||c.pending.route!==signature){
-      c.pending={id:crypto.randomUUID(),key:key(),route:signature};setContext(c);
+      delete c.code;
+      c.pending={id:newId(),key:key(),route:signature};setContext(c);
     }
     const {id,key:proof}=c.pending;
-    await post('start',{id,key:proof,...(c.code?{code:c.code}:{}),seat:c.seat,stops,finish,limitMs});return {id,key:proof};
+    // 확인 응답을 받기 전에 중단된 예전 출발 요청만 원래 값으로 재전송한다.
+    const legacyCode=c.pending.legacyCode??c.code;
+    await post('start',{id,key:proof,...(legacyCode?{code:legacyCode}:{}),seat:c.seat,stops,finish,limitMs});return {id,key:proof};
   }
   function started(){const c=context();if(c?.pending){delete c.pending;setContext(c)}}
   function savedEntries(){
@@ -79,7 +90,7 @@ globalThis.SchoolRecords=(()=>{
     batch.forEach(([k])=>remove(k));
   }
   async function submitSurvey(ref,answers){
-    if(!lesson||!ref)throw Error('이 플레이의 학급을 확인할 수 없어요.');
+    if(!canSurvey({lessonAttempt:ref}))throw Error('이 플레이의 저장 기록을 확인할 수 없어요.');
     // The survey checks visited rooms on the server. Send this attempt's pending visits first.
     const pending=[...savedEntries()].filter(([,entry])=>entry.id===ref.id);
     for(let offset=0;offset<pending.length;offset+=24)await sendEvents(pending.slice(offset,offset+24));
@@ -106,7 +117,7 @@ globalThis.SchoolRecords=(()=>{
     const ref=book?.lessonAttempt,start=book?.escapeTimer?.startedAt;
     if(!lesson||!ref||!Number.isFinite(start))return;
     const single=['enter','solve','timeout','clue'].includes(kind);
-    const id=single?[room,kind,detail].join('-'):crypto.randomUUID();
+    const id=single?[room,kind,detail].join('-'):newId();
     const k=pendingPrefix+ref.id+'.'+id;
     const elapsed=Math.max(0,Math.min(attemptLimit(book.escapeTimer),Date.now()-start));
     const v={id:ref.id,key:ref.key,event:{id,room,kind,detail,elapsed}};
@@ -123,8 +134,14 @@ globalThis.SchoolRecords=(()=>{
   window.addEventListener('pagehide',flush);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
   const active=context();
+  if(solo&&active&&!active.suspended)setContext({...active,suspended:true});
   const sharedKey=lesson?(isSharedKey(active?.sharedKey)?active.sharedKey:null):linkKey;
   const testKey='school.escape.test.'+(sharedKey??'random');
-  const storyKey=roomTest?testKey:lesson?(active?'school.escape.lesson.'+active.session:null):(sharedKey?'school.escape.preview.'+sharedKey:null);
-  return {lesson,solo,roomTest,testKey,context,join,reserve,started,event,flush,submitSurvey,attemptLimit,sharedKey,storyKey};
+  const storyKey=roomTest?testKey:lesson?(active?.session&&!active.suspended?'school.escape.lesson.'+active.session:null):(sharedKey?'school.escape.preview.'+sharedKey:null);
+  function canSurvey(book){
+    const c=context(),ref=book?.lessonAttempt;
+    return Boolean(lesson&&c?.session&&!c.suspended&&storyKey==='school.escape.lesson.'+c.session&&
+      Number.isInteger(c.seat)&&c.seat>=1&&c.seat<=99&&ref?.id&&ref.key);
+  }
+  return {lesson,solo,roomTest,testKey,context,join,reserve,started,event,flush,canSurvey,submitSurvey,attemptLimit,sharedKey,storyKey};
 })();

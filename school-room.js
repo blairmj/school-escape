@@ -133,7 +133,7 @@ function resetWorld(){
 }
 
 function openSurvey(){
-  location.assign(playLink('survey.html'));
+  if(SchoolRecords.canSurvey(book()))location.assign(playLink('survey.html'));
 }
 
 function showFinish(){
@@ -151,8 +151,9 @@ function showFinish(){
   panel.querySelector('p').textContent=message+' 남은 시간 '+byId('roomTime').textContent;
   LobbyGame.celebrate();
   const buttons=document.createElement('div');buttons.className='survey-actions';panel.append(buttons);
-  action(buttons,'학생 설문',openSurvey,true);
-  action(buttons,'처음부터',restartSchool);
+  const hasSurvey=SchoolRecords.canSurvey(progress);
+  if(hasSurvey)action(buttons,'학생 설문',openSurvey,true);
+  action(buttons,'처음부터',restartSchool,!hasSurvey);
   panel.querySelector('h1').focus({preventScroll:true});
 }
 
@@ -319,10 +320,10 @@ function directory(){
   }
   if(SchoolRecords.lesson){
     const student=SchoolRecords.context();
-    const name=document.createElement('span');name.textContent=student.label+' · '+student.seat+'번';menu.append(name);
+    const name=document.createElement('span');name.textContent='출석번호 '+student.seat+'번';menu.append(name);
   }
   link('교사용 대시보드','teacher.html');
-  if(schoolEscapeTimer(readSchoolBook(SCHOOL_PREVIOUS_KEY))){
+  if(SchoolRecords.canSurvey(readSchoolBook(SCHOOL_PREVIOUS_KEY))){
     link('지난 게임 설문',playLink('survey.html?previous=1'));
   }
   content.append(menu);
@@ -346,7 +347,7 @@ function beginTimer(){
       progress.surveyTimeoutRoom=room.kind;
       writeSchoolBook(bookKey,progress);
     }
-    action(content.querySelector('.actions'),'학생 설문',openSurvey);
+    if(SchoolRecords.canSurvey(progress))action(content.querySelector('.actions'),'학생 설문',openSurvey);
   });
   const canPlay=!countdown.check();
   if(canPlay&&!run.solved)logPlay('enter');
@@ -384,7 +385,7 @@ async function start(){
     if(room.kind!=='classroom'){
       const entry=new URL('./',location.href);
       if(params.has('puzzle'))entry.searchParams.set('puzzle',params.get('puzzle'));
-      entry.hash=location.hash;location.replace(entry);return;
+      location.replace(entry);return;
     }
     showGameGuide(null,false,null,true);
     await loadRoomWorld();restoreRun(null,true);resetWorld();return;

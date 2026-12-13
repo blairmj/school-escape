@@ -29,13 +29,13 @@ function openPage(search, sessionStorage, localStorage, fetch, hash='') {
   return context.SchoolRecords;
 }
 
-test('the teacher link keeps common questions only for the class printed on that link',async()=>{
+test('공통 문제는 문제 링크로 고정되고 예전 학급 주소에서도 출석번호만 보낸다',async()=>{
   const key='v1-'+'a'.repeat(32),code='ABCDEFGHJKLM';
-  const fetch=async()=>Response.json({label:'연습 학급'});
-  for(const [param,fragment,expected] of [[key,code,key],[key,'BCDEFGHJKLMN',null],['bad',code,null],['',code,null]]){
+  const fetch=async(_url,req)=>{assert.deepEqual(JSON.parse(req.body),{});return Response.json({label:'수업'})};
+  for(const [param,fragment,expected] of [[key,code,key],[key,'BCDEFGHJKLMN',key],['bad',code,null],['',code,null]]){
     const session=storage(),local=storage();
     const landing=openPage('?puzzle='+param,session,local,fetch,'#'+fragment);
-    await landing.join(code,5);
+    await landing.join(5);
     const enrolled=openPage('?lesson=1',session,local,fetch);
     assert.equal(enrolled.sharedKey,expected);
     assert.ok(enrolled.storyKey.startsWith('school.escape.lesson.'));
@@ -87,7 +87,7 @@ test('기록은 각 도전의 제한 시간까지 실제 경과 시간을 보낸
   assert.equal(await record({startedAt:Date.now()-1_500_000}), 600_000);
 });
 
-test('기본 주소에서는 번호만 제출하고 같은 탭의 다른 번호와 수업은 별도 기록을 사용한다',async()=>{
+test('기본 주소에서는 번호만 제출하고 같은 탭에서 번호나 문제가 달라지면 별도 기록을 사용한다',async()=>{
   const session=storage(),local=storage(),requests=[];
   const fetch=async(url,init)=>{
     requests.push({url,body:JSON.parse(init.body)});
@@ -95,7 +95,6 @@ test('기본 주소에서는 번호만 제출하고 같은 탭의 다른 번호�
   };
   const landing=openPage('',session,local,fetch);
   for(const invalid of [0,100,1.5,NaN])await assert.rejects(landing.join(null,invalid),/출석번호/);
-  await assert.rejects(landing.join('bad',12),/참여 링크/);
   assert.equal(requests.length,0);
   await landing.join(null,12);
   assert.deepEqual(requests[0].body,{});
@@ -110,7 +109,7 @@ test('기본 주소에서는 번호만 제출하고 같은 탭의 다른 번호�
   const next=openPage('?lesson=1',session,local,fetch);
   assert.notEqual(next.storyKey,classroom.storyKey);assert.equal(next.context().pending,undefined);
   await landing.join('ABCDEFGHJKLM',13);
-  assert.notEqual(openPage('?lesson=1',session,local,fetch).storyKey,next.storyKey);
+  assert.equal(openPage('?lesson=1',session,local,fetch).storyKey,next.storyKey);
   const key='v1-'+'a'.repeat(32);
   await openPage('?puzzle='+key,session,local,fetch).join(null,13);
   assert.equal(openPage('?lesson=1',session,local,fetch).sharedKey,key);
@@ -210,6 +209,7 @@ test('교실 바로가기는 실제 퍼즐과 남은 시간을 이어 쓰며 건
 
 test('설문 전에는 이 플레이의 미전송 기록부터 보내고 다른 플레이의 대기 기록은 보존한다', async () => {
   const session = storage(), local = storage(), posts = [];
+  await openPage('',session,local,async()=>Response.json({label:'수업'})).join(7);
   const fetch = async (url, options) => {
     const action=url.split('/').at(-1), data=JSON.parse(options.body);
     posts.push({action,data});
@@ -229,4 +229,20 @@ test('설문 전에는 이 플레이의 미전송 기록부터 보내고 다른 
   assert.deepEqual(posts[1].data.answers,choices);
   assert.equal(local.length,1);
   assert.ok(local.key(0).includes(another.lessonAttempt.id));
+});
+
+test('설문은 출석번호로 시작한 플레이에서만 보이고 번호 없이 입장하면 이전 자격도 잠긴다',async()=>{
+  const session=storage(),local=storage(),ok=async()=>Response.json({label:'수업'});
+  const record={lessonAttempt:{id:'attempt',key:'proof'}};
+  await openPage('',session,local,ok).join(9);
+  const enrolled=openPage('?lesson=1',session,local,ok);
+  assert.ok(enrolled.canSurvey(record));
+  assert.equal(enrolled.canSurvey({}),false);
+  assert.equal(openPage('?test=1',session,local,ok).canSurvey(record),false);
+  const guest=openPage('?solo=1',session,local,ok);
+  assert.equal(guest.canSurvey(record),false);
+  assert.equal(enrolled.canSurvey(record),false);
+  assert.equal(openPage('?lesson=1',session,local,ok).canSurvey(record),false);
+  await openPage('',session,local,ok).join(9);
+  assert.ok(openPage('?lesson=1',session,local,ok).canSurvey(record));
 });
