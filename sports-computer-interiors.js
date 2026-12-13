@@ -96,7 +96,7 @@ const SportsComputerInteriors = (() => {
       doorReveal:sports?{x:4.32,z:2.79}:{x:4.42,z:2.76},
       obstacles, occluders, clues,
       targets,
-      // 체육 준비실은 라커 사이 통로를 정면으로 보고 시작한다. 첫 자리에서도 뒤로 한 걸음 갈 수 있다.
+      // 락커룸은 라커 사이 통로를 정면으로 보고 시작한다. 첫 자리에서도 뒤로 한 걸음 갈 수 있다.
       start:[startX,1.55,depth-(sports?1.65:.32)], firstView:[sports?startX:0,1.27,0],
       portraitView:[startX,1.31,0],
       stops:[...targets.map(target=>target.xyz),[width/2,1.42,depth/2],

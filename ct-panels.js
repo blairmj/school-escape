@@ -197,12 +197,12 @@ const CTDeviceUI=(()=>{
           else if(state.drops.length<CT.inkLimit)state.drops.push(i);
           else{message('물감을 다 썼어요. 옮기고 싶은 방울을 다시 누르세요.');return}
           change();message('');draw();
+          controls.querySelector('button[data-tile="'+i+'"]').focus({preventScroll:true});
           if(CT.artSolved(state.drops)){message('견본과 같은 무늬예요.');solve(750);return}
           if(state.drops.length===CT.inkLimit)incorrect('견본과 다른 칸을 찾아 방울을 옮겨 보세요.');
         });
         element(controls,'p','남은 물감 '+(CT.inkLimit-state.drops.length)+'방울');
         if(!hasSample)element(controls,'p','작업대에서 견본을 찾아 가져오세요.');
-        if(state.drops.length)again('마지막 방울 지우기',()=>state.drops.pop());
       }else if(kind==='broadcast'){
         const order=element(controls,'ol',undefined,'ct-seq ct-broadcast-order');
         order.setAttribute('aria-label','방송 순서');

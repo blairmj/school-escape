@@ -10,7 +10,7 @@
 2. 가고 싶은 곳의 바닥을 누르고, 방향을 바꿀 때는 화면을 끕니다. 문 옆 출입 패드를 클릭하거나 탭하면 그 방의 문제를 읽을 수 있습니다. 단서나 실험 도구를 누르면 그 물건을 가까이에서 살펴봅니다.
 3. 퍼즐을 풀면 문 너머로 다음 방의 풍경이 보이고 그곳으로 이동합니다. 로비 정문 밖에는 학교 바깥길이 보입니다. **힌트 보기**를 누른 뒤 확인하면 남은 시간에서 30초가 줄어듭니다. 마지막 10초에는 타이머가 빨갛게 깜빡입니다.
 
-**교실 순서**　우리 반 교실 → 음악실 → 미술실 → 체육 준비실 → 도서실 → 과학실 → 학교 로비
+**교실 순서**　우리 반 교실 → 음악실 → 미술실 → 락커룸 → 도서실 → 과학실 → 학교 로비
 
 살펴본 쪽지는 **찾은 단서**에서 다시 읽을 수 있습니다. 화면 아래의 ‹ ›로 방향을 돌리고 ↑ ↓로 앞으로 걷거나 뒤로 물러섭니다. 키보드에서도 ← →로 회전하고 ↑ ↓ 또는 W·A·S·D로 걸을 수 있습니다. 마우스 휠이나 Ctrl과 +/−로 확대·축소하고 Ctrl과 0으로 원래 배율로 돌아갑니다.
 
@@ -35,8 +35,8 @@
 | --- | --- | --- |
 | 우리 반 교실 | 모둠 책상의 봉투를 열어 점검 쪽지를 읽습니다. 쪽지의 규칙에 맞게 4×4 패드에서 불 하나를 바꿉니다. | 그 가로줄에서 꼭 이 칸을 골라야 하는 이유는 뭘까요? |
 | 음악실 | 투명 악보의 네 기록에서 두 바늘과 수 사이의 규칙을 찾아 멈춘 시계에 적용합니다. | 두 바늘이 가리키는 수로 첫 기록을 어떻게 설명할 수 있을까요? 다른 세 기록에도 맞나요? |
-| 미술실 | 작업대에서 **작업대 견본 얻기**를 누른 뒤, 물감판에서 6행 4열 견본과 같은 무늬를 일곱 방울로 만듭니다. 물감을 떨어뜨리면 그 칸의 바로 위아래에 있는 칸도 함께 칠해집니다. | 한 세로줄을 먼저 완성하면 다른 줄도 바뀔까요? |
-| 체육 준비실 | 회수표대로 공을 뺍니다. 매번 자리를 옮긴 나머지 공의 수가 기록되면 그 네 수를 순서대로 입력합니다. | 다음 공을 빼면 어떤 공들이 움직일까요? |
+| 미술실 | 작업대에서 **작업대 견본 얻기**를 누른 뒤, 물감판에서 6행 4열 견본과 같은 무늬를 일곱 방울로 만듭니다. 물감을 떨어뜨리면 그 칸의 바로 위아래에 있는 칸도 함께 칠해집니다. 방울을 놓은 칸을 다시 누르면 그 방울을 지울 수 있습니다. | 한 세로줄을 먼저 완성하면 다른 줄도 바뀔까요? |
+| 락커룸 | 회수표를 보고 공을 하나씩 뺍니다. 남은 공 중 자리를 옮긴 공이 몇 개인지 보고, 네 번의 기록을 순서대로 번호판에 입력합니다. | 다음 공을 빼면 어떤 공들이 움직일까요? |
 | 도서실 | 책 사이에 꽂힌 대출 쪽지를 읽고, 번호순으로 꽂힌 일곱 권에서 세 번 안에 목표 책을 찾습니다. | 방금 펼친 책 덕분에 더 펼쳐 보지 않아도 되는 책은 어느 쪽에 있나요? |
 | 과학실 | 실험대의 노란 관찰 일지를 읽고 레일의 두 갈림판을 맞춥니다. 구슬은 금속 레일을 따라 컵에 떨어지고, 지나간 갈림판만 돌아갑니다. 두 구슬의 도착 순서가 일지와 같으면 문이 열리고, 틀리면 한 번에 30초가 줄어듭니다. | 첫 구슬이 오른쪽 컵에 떨어졌다면 어느 갈림판이 돌아갔을까요? 두 번째 기록으로 또 무엇을 알 수 있나요? |
 | 학교 로비 | 16개 스위치가 모두 꺼진 상태에서 첫 번호를 직접 고릅니다. 화살표 방향을 지키며 각 스위치를 한 번씩 켜고 6번에서 끝내면 정문이 열립니다. | 다음 스위치를 켠 뒤에도 아직 꺼진 모서리까지 갈 수 있을까요? |
@@ -49,7 +49,7 @@
 
 왼쪽 위의 **교실 바로가기**에서 살펴볼 방을 고를 수 있습니다. 학생용 게임에서는 미리보기가 새 탭에 열립니다. 이미 시작한 10분 도전은 원래 탭에서 계속됩니다. 아래 링크로도 열 수 있는 미리보기는 한 방에 2분이며 진행 기록을 따로 저장합니다.
 
-[우리 반 교실](https://blairmj.github.io/school-escape/classroom.html?review=1) · [음악실](https://blairmj.github.io/school-escape/music.html?review=1) · [미술실](https://blairmj.github.io/school-escape/art.html?review=1) · [체육 준비실](https://blairmj.github.io/school-escape/sports.html?review=1) · [도서실](https://blairmj.github.io/school-escape/library.html?review=1) · [과학실](https://blairmj.github.io/school-escape/science.html?review=1) · [학교 로비](https://blairmj.github.io/school-escape/lobby.html?review=1)
+[우리 반 교실](https://blairmj.github.io/school-escape/classroom.html?review=1) · [음악실](https://blairmj.github.io/school-escape/music.html?review=1) · [미술실](https://blairmj.github.io/school-escape/art.html?review=1) · [락커룸](https://blairmj.github.io/school-escape/sports.html?review=1) · [도서실](https://blairmj.github.io/school-escape/library.html?review=1) · [과학실](https://blairmj.github.io/school-escape/science.html?review=1) · [학교 로비](https://blairmj.github.io/school-escape/lobby.html?review=1)
 
 [녹화와 같은 스위치판 미리보기](https://blairmj.github.io/school-escape/lobby.html?review=1&puzzle=v1-00000000000000000000000000000008) · [정문까지 푸는 영상 보기, 22초](https://blairmj.github.io/school-escape/media/lobby-wire-demo.mp4?v=switch89)
 

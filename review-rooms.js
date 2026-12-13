@@ -3,7 +3,7 @@
 const REVIEW_ROOMS = [
   {n:203, place:'음악실', href:'music.html', kind:'music'},
   {n:207, place:'미술실', href:'art.html', kind:'art'},
-  {n:208, place:'체육 준비실', href:'sports.html', kind:'sports'},
+  {n:208, place:'락커룸', href:'sports.html', kind:'sports'},
   {n:205, place:'도서실', href:'library.html', kind:'library'},
   {n:204, place:'과학실', href:'science.html', kind:'science'},
   {n:209, place:'학교 로비', href:'lobby.html', kind:'lobby'}

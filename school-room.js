@@ -380,7 +380,7 @@ function ballLockerPanel(){
   }
   function prompt(){
     const n=run.picked;
-    if(!n)status.textContent='선반에 공이 여섯 개 있어요. 회수표의 첫 번째 공을 눌러 보세요.';
+    if(!n)status.textContent=puzzle.instructions;
     else if(animating)status.textContent=schoolQuestion.pickup[n-1]+' 공을 빼는 중이에요.';
     else status.textContent=schoolQuestion.pickup[n-1]+' 공을 빼자 남은 공 '+puzzle.answer[n-1]+'개가 왼쪽으로 움직였어요.';
     const complete=!animating&&n===schoolQuestion.pickup.length;

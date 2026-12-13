@@ -50,7 +50,7 @@ const SCHOOL_PUZZLES = {
     instructions:'어느 스위치에서 시작하면 좋을까요? 16개의 스위치를 한 번씩 켜고, 마지막에 6번을 켜세요. 화살표가 있는 길은 그 방향으로만 갈 수 있어요.',
     hint:'모서리의 스위치를 살펴보세요. 그 옆 스위치를 먼저 둘 다 켜 버리면, 나중에 그 모서리로 들어가거나 나올 길이 남을까요?'},
   sports:{control:'pin',revision:2,title:'문 옆 번호판',keys:Array.from('1234567890'),get answer(){return countBallMoves(BALLS,schoolQuestion.pickup)},
-    instructions:'회수표대로 공을 하나씩 빼 보세요. 그때마다 남은 공 중 몇 개가 자리를 옮겼나요? 네 번의 기록이 비밀번호예요.',
+    instructions:'회수표를 보고 공을 하나씩 빼 보세요. 공을 뺄 때마다 남은 공 중 이동하는 공의 개수가 비밀번호에요.',
     hint:'공을 빼면 그 오른쪽에 있던 공들만 왼쪽으로 한 칸씩 움직여요. 몇 개였는지 선반 아래 기록에서 확인해 보세요.'},
   library:{control:'shelf',revision:2,title:'곡선 서가',doorTitle:'도서실 탈출',
     instructions:'대출하려는 책은 어디에 있는지 찾아보세요.',
