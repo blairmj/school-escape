@@ -255,7 +255,8 @@ function inspectClue(id,command){
     return;
   }
   if(id==='paper'){MusicClock.showPaper();return}
-  if(id!=='printSamples')collectClue(id);
+  const needsPickup=id==='printSamples'||id==='ballOrder';
+  if(!needsPickup)collectClue(id);
   if(id==='clock'){MusicClock.showClock(command==='overlay'&&run.device.overlay&&run.found.includes('paper')?0:null);return}
   if(clue.lines){
     modal(clue.lines.join(' '),'','library-note');
@@ -264,14 +265,14 @@ function inspectClue(id,command){
   if(CT.clues[id]){
     modal(clue.name,'<div class="ct-clue" id="clueDetail"></div>','ct-clue');
     CTDeviceUI.clue(id,byId('clueDetail'));
-    if(id==='printSamples'&&!run.found.includes(id)){
-      action(actions(),'작업대 견본 얻기',()=>{
-        if(countdown.check())return;
-        collectClue(id);close();
-      },true);
-    }
     if(id==='photoDesk')action(actions(),'문 옆 제어판으로 가기',()=>{close();world.inspectTarget('lock')},true);
   }else modal(clue.name,'<div class="school-clue">'+schoolClueSvg(id)+'</div>');
+  if(needsPickup&&!run.found.includes(id)){
+    action(actions(),clue.name+' 얻기',()=>{
+      if(countdown.check())return;
+      collectClue(id);close();
+    },true);
+  }
 }
 function inventory(){
   if(room.kind==='lobby'){LobbyGame.clues();return}
@@ -341,7 +342,10 @@ function shelfPanel(){
 function ballLockerPanel(){
   if(run.solved)return;
   collectClue('ballLine');
+  const orderSlip=run.found.includes('ballOrder')
+    ? '<p class="ball-order-slip"><strong>회수표</strong> '+schoolQuestion.pickup.join(' → ')+'</p>' : '';
   modal('공 꺼내기','<p class="ball-task" id="ballTask" role="status"></p>'+
+    orderSlip+
     '<div class="ball-slots" aria-hidden="true">'+BALLS.map((_,i)=>'<span>'+(i+1)+'</span>').join('')+'</div>'+
     '<div class="ball-lane" id="ballCurrent" role="group" aria-label="여섯 자리 공 선반"></div>'+
     '<div class="ball-moves" id="ballMoves" role="status" aria-atomic="true" hidden><strong>움직인 공</strong><ol></ol></div>'+

@@ -11,6 +11,9 @@
 .spot[data-object=ballLine]{touch-action:none}
 #spots [data-object=ballLine] span{display:none}
 .ball-task{margin:.3rem 0 .45rem;font-size:.9375rem;font-weight:650}
+.ball-order-slip{margin:.35rem 0 .6rem;padding:.35rem .65rem;background:#eef2ed;border-left:3px solid #47756b;color:#263f39}
+.ball-order-slip strong{margin-right:.4rem}
+.school-clue svg{max-height:max(6rem,calc(100dvh - 9.5rem))}
 .locker-ball{border-radius:50%}
 .locker-ball,.locker-ball:hover,.locker-ball:disabled{
   display:grid;

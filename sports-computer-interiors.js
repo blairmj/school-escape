@@ -25,7 +25,7 @@ const SportsComputerInteriors = (() => {
     ];
     const compartments = [
       {bank: 0, column: 5, span: 2, tier: 1, id: 'ballLine', name: '공의 배열'},
-      {bank: 1, column: 2, span: 1, tier: 1, id: 'ballOrder', name: '공 회수 순서'}
+      {bank: 1, column: 2, span: 1, tier: 1, id: 'ballOrder', name: '회수표'}
     ].map(slot => {
       const position = lockerPosition(banks[slot.bank],slot.column,slot.tier,slot.span);
       const [x,,z] = position;
