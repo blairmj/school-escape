@@ -17,7 +17,8 @@ function showStudentSurvey() {
   if (!lesson && !SchoolRecords.roomTest && !params.has('solo') && context?.session) {
     const enrolled = readSchoolBook('school.escape.lesson.' + context.session);
     if (enrolled.lessonAttempt && enrolled.escapeTimer?.startedAt >= (timer?.startedAt ?? 0)) {
-      location.replace('survey.html?lesson=1');
+      params.set('lesson', '1');
+      location.replace('survey.html?' + params);
       return;
     }
   }
@@ -28,7 +29,8 @@ function showStudentSurvey() {
   const timedOut = timer && !timer.stopped && timer.deadline <= Date.now() && progress.surveyTimeoutRoom;
   const validLesson = !lesson || (SchoolRecords.storyKey && progress.lessonAttempt);
   const formerRooms = [{kind:'broadcast',place:'방송실',n:206},{kind:'print',place:'인쇄실',n:210},{kind:'council',place:'학생회실',n:211}];
-  const oldFinish=progress.route?.path?.at(-1)==='computer'&&progress.visits[last.n]?.restoration?.revision!==8;
+  const lastRevision = progress.visits[last.n]?.restoration?.revision;
+  const oldFinish = progress.route?.path?.at(-1) === 'computer' && (lastRevision ?? 0) < 8;
   const finalRoom=oldFinish?{...last,kind:'computer',place:'컴퓨터실'}:last;
   const surveyRooms = [...RECOVERY_ROOMS.slice(0,-1),finalRoom,...(plan?[]:formerRooms)];
   const stops = plan?.stops ?? progress.route?.stops;
@@ -43,8 +45,9 @@ function showStudentSurvey() {
 
   back.textContent = previous ? '게임으로 돌아가기' : timedOut ? '다시 도전하기' : '결과로 돌아가기';
   const course=['classroom', ...new Set(stops), finalRoom.kind];
-  // 학급 설문은 서버에 실제 방문 기록이 있는 이번 시도의 방을 대상으로 한다.
-  const visited = course.slice(lesson?Math.max(0,course.indexOf(progress.retryFrom)):0)
+  // 다시 도전하면 이번 도전에 포함된 방부터 고른다. 이전에 저장한 개인 설문의 선택지는 유지한다.
+  const firstRoom = lesson || timer.limitMs ? Math.max(0, course.indexOf(progress.retryFrom)) : 0;
+  const visited = course.slice(firstRoom)
     .map(id => surveyRooms.find(room => room.kind === id))
     .filter(room => room && (roomRestored(progress, room) || room.kind === timedOut));
   const saved = progress.survey;
@@ -58,10 +61,17 @@ function showStudentSurvey() {
     if (focus) message.focus();
   }
   if (saved?.status === 'sent') { done(); return; }
-  if (!lesson) note.textContent = '풀어 본 퍼즐을 떠올려 보세요. 답은 이 기기에 저장돼요.';
+  if (!lesson) note.textContent += ' 응답은 이 기기에 저장돼요.';
   form.hidden = false;
   for (const select of selects) {
-    for (const room of visited) select.add(new Option(room.place, room.kind));
+    for (const room of visited) {
+      const puzzle = SCHOOL_PUZZLES[room.kind];
+      const revision = progress.visits[room.n]?.restoration?.revision;
+      // 예전 설문을 다시 열어도 그때와 다른 퍼즐의 이름을 붙이지 않는다.
+      const samePuzzle = revision === puzzle?.revision || (revision == null && timer.limitMs);
+      const label = samePuzzle && puzzle?.surveyName ? room.place + ' · ' + puzzle.surveyName : room.place;
+      select.add(new Option(label, room.kind));
+    }
     select.add(new Option('잘 모르겠어요', 'unsure'));
     select.hidden = false;
     const previous = saved?.answers?.[select.name];

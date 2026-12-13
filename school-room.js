@@ -487,11 +487,13 @@ function seatEntry(){
 
 function showGameGuide(onStart,offerResume=false,retryRoom=null,askSeat=false){
   const entering=!!onStart||askSeat;
-  const minutes=SCHOOL_ESCAPE_DURATION/60_000;
+  const running=!entering&&schoolEscapeTimer(book());
+  const minutes=(running?SchoolRecords.attemptLimit(running):SCHOOL_ESCAPE_DURATION)/60_000;
+  const timeLead=askSeat||offerResume?'새 게임의 제한 시간은 총 ':'로비 정문을 열 때까지 주어진 시간은 총 ';
   modal('학교 탈출',
     '<p id="guideStory">하교 종이 울렸는데 문이 잠겼어요. 여섯 개의 방을 탈출하고 로비에서 문을 열고 나가요.</p>'+
     '<p id="guideFirstMove">먼저 <strong>문 옆의 출입 패드</strong>를 눌러 문제를 보세요. 아래의 <strong>‹ ›</strong>로 방향을 돌리고 <strong>↑ ↓</strong>로 걸어요.</p>'+
-    '<p id="guideTime">로비 정문을 열 때까지 주어진 시간은 총 '+minutes+'분이에요.'+(entering&&!offerResume&&!retryRoom?' 플레이를 시작하면 시간이 흘러요.':'')+' 힌트 한 번에 '+HINT_COST_SECONDS+'초가 줄어요.</p>'+
+    '<p id="guideTime">'+timeLead+minutes+'분이에요.'+(entering&&!offerResume&&!retryRoom?' 플레이를 시작하면 시간이 흘러요.':'')+' 힌트 한 번에 '+HINT_COST_SECONDS+'초가 줄어요.</p>'+
     (retryRoom?'<p>'+retryRoom.place+'에서 시간이 끝났어요. 다시 도전하면 그곳에서 시작해요.</p>':'')+
     (offerResume?'<p>풀던 게임이 있어요. 남은 시간으로 이어서 풀거나 처음부터 다시 시작할 수 있어요.</p>':''),
     entering?'welcome':'game-guide');

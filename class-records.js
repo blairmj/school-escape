@@ -39,15 +39,17 @@ globalThis.SchoolRecords=(()=>{
     try{setContext({...next,code,seat,label:group.label,sharedKey})}catch{throw Error('이 브라우저에서 게임을 저장할 수 없어요. 브라우저 저장소를 허용해 주세요.')}
   }
   function key(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('')}
-  async function reserve(stops){
+  // 저장된 예전 시도에는 제한 시간이 없으며, 당시의 제한 시간은 10분이었다.
+  function attemptLimit(timer){return timer.limitMs??10*60_000}
+  async function reserve(stops,limitMs){
     if(!lesson)return null;
     const c=context();if(!c)throw Error('게임 첫 화면에서 출석번호를 입력해 주세요.');
-    const finish='lobby',signature=[...stops,finish].join(',');
+    const finish='lobby',signature=[...stops,finish,limitMs].join(',');
     if(!c.pending||c.pending.route!==signature){
       c.pending={id:crypto.randomUUID(),key:key(),route:signature};setContext(c);
     }
     const {id,key:proof}=c.pending;
-    await post('start',{id,key:proof,...(c.code?{code:c.code}:{}),seat:c.seat,stops,finish});return {id,key:proof};
+    await post('start',{id,key:proof,...(c.code?{code:c.code}:{}),seat:c.seat,stops,finish,limitMs});return {id,key:proof};
   }
   function started(){const c=context();if(c?.pending){delete c.pending;setContext(c)}}
   function savedEntries(){
@@ -106,7 +108,8 @@ globalThis.SchoolRecords=(()=>{
     const single=['enter','solve','timeout','clue'].includes(kind);
     const id=single?[room,kind,detail].join('-'):crypto.randomUUID();
     const k=pendingPrefix+ref.id+'.'+id;
-    const v={id:ref.id,key:ref.key,event:{id,room,kind,detail,elapsed:Math.max(0,Math.min(600000,Date.now()-start))}};
+    const elapsed=Math.max(0,Math.min(attemptLimit(book.escapeTimer),Date.now()-start));
+    const v={id:ref.id,key:ref.key,event:{id,room,kind,detail,elapsed}};
     let stored=false;
     for(const storage of ['localStorage','sessionStorage'])try{
       const db=window[storage];if(!db.getItem(k))db.setItem(k,JSON.stringify(v));stored=true;break;
@@ -123,5 +126,5 @@ globalThis.SchoolRecords=(()=>{
   const sharedKey=lesson?(isSharedKey(active?.sharedKey)?active.sharedKey:null):linkKey;
   const testKey='school.escape.test.'+(sharedKey??'random');
   const storyKey=roomTest?testKey:lesson?(active?'school.escape.lesson.'+active.session:null):(sharedKey?'school.escape.preview.'+sharedKey:null);
-  return {lesson,solo,roomTest,testKey,context,join,reserve,started,event,flush,submitSurvey,sharedKey,storyKey};
+  return {lesson,solo,roomTest,testKey,context,join,reserve,started,event,flush,submitSurvey,attemptLimit,sharedKey,storyKey};
 })();

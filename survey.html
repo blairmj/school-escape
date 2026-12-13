@@ -12,14 +12,14 @@
   <main class="join-card survey-card">
     <p class="join-brand">학교 탈출</p>
     <h1>학생 설문</h1>
-    <p id="surveyNote">이번에 풀어 본 퍼즐을 떠올려 보세요.</p>
+    <p id="surveyNote">이번에 해 본 퍼즐 중에서 하나씩 골라 주세요.</p>
     <form id="surveyForm" hidden>
-      <div><label for="favorite">어느 교실의 퍼즐이 가장 재미있었나요?</label>
-        <select id="favorite" name="favorite" required hidden><option value="">교실 선택</option></select></div>
-      <div><label for="hardest">어느 교실의 퍼즐이 가장 어려웠나요?</label>
-        <select id="hardest" name="hardest" required hidden><option value="">교실 선택</option></select></div>
-      <div><label for="easiest">어느 교실의 퍼즐이 가장 쉬웠나요?</label>
-        <select id="easiest" name="easiest" required hidden><option value="">교실 선택</option></select></div>
+      <div><label for="favorite">가장 재미있었던 퍼즐은 무엇인가요?</label>
+        <select id="favorite" name="favorite" required hidden><option value="">퍼즐 고르기</option></select></div>
+      <div><label for="hardest">가장 어려웠던 퍼즐은 무엇인가요?</label>
+        <select id="hardest" name="hardest" required hidden><option value="">퍼즐 고르기</option></select></div>
+      <div><label for="easiest">가장 쉬웠던 퍼즐은 무엇인가요?</label>
+        <select id="easiest" name="easiest" required hidden><option value="">퍼즐 고르기</option></select></div>
       <p id="surveyError" role="alert" hidden></p>
       <button id="sendSurvey" type="submit" hidden>설문 보내기</button>
     </form>
@@ -27,9 +27,10 @@
     <a id="surveyBack" href="./">게임으로</a>
     <noscript>설문에 응답하려면 자바스크립트를 켜 주세요.</noscript>
   </main>
-  <script src="class-records.js?v=jump99"></script>
-  <script src="review-rooms.js?v=jump99"></script>
+  <script src="class-records.js?v=twenty103"></script>
+  <script src="review-rooms.js?v=twenty103"></script>
   <script src="school-routes.js?v=jump99"></script>
-  <script src="survey.js?v=jump99"></script>
+  <script src="school-puzzles.js?v=twenty103"></script>
+  <script src="survey.js?v=twenty103"></script>
 </body>
 </html>

@@ -191,6 +191,7 @@ function timerHarness(){
  return {advance:ms=>now+=ms,storyKey,records,
   startSchool:()=>context.beginSchoolAttempt({path:['classroom'],stops:[],step:0}),
   storyBook:()=>context.readSchoolBook(storyKey),
+  saveStory:book=>context.writeSchoolBook(storyKey,book),
   load:(solved=false,key,number=203)=>{const timer=context.timerFactory(number,{key,isSolved:()=>solved,onExpire:()=>expires++});while(jobs.length)jobs.shift()();return timer},
   get label(){return labels.at(-1).textContent},get warning(){return badges.at(-1).classList.contains('running-low')},get expires(){return expires},events};
 }
@@ -205,8 +206,8 @@ test('a failed science experiment spends 30 seconds once per submission, includi
  const timer=h.load(false,h.storyKey,204),start=h.storyBook().escapeTimer.deadline;
  assert.equal(timer.spendRailMiss(),true);
  assert.equal(h.storyBook().escapeTimer.deadline,start-30_000);
- const resumed=h.load(false,h.storyKey,204);assert.equal(h.label,'9:30');
- h.advance(541_000);assert.equal(resumed.spendRailMiss(),false);
+ const resumed=h.load(false,h.storyKey,204);assert.equal(h.label,'19:30');
+ h.advance(1_141_000);assert.equal(resumed.spendRailMiss(),false);
  assert.equal(h.label,'0:00');assert.equal(h.expires,1);
  assert.equal(resumed.spendRailMiss(),false);
  assert.deepEqual(h.records,[['science','wrong'],['science','wrong']]);
@@ -244,19 +245,31 @@ test('when a hint uses all the remaining time, expiration happens instead of rev
 test('a review room visit does not spend the story timer',()=>{
  const h=timerHarness();h.startSchool();h.load(false,h.storyKey);h.advance(35_000);
  h.load(false,'review');assert.equal(h.label,'2:00');
- h.load(false,h.storyKey);assert.equal(h.label,'9:25');
+ h.load(false,h.storyKey);assert.equal(h.label,'19:25');
 });
 
-test('the same ten-minute countdown runs in solved rooms, the hallway and the next room',()=>{
- const h=timerHarness();h.startSchool();h.load(false,h.storyKey,502);assert.equal(h.label,'10:00');
- h.advance(125_000);h.load(true,h.storyKey,502);assert.equal(h.label,'7:55');
- h.advance(5_000);h.load(false,h.storyKey,0);assert.equal(h.label,'7:50');
- const room=h.load(false,h.storyKey,205);assert.equal(room.spendHint(),true);assert.equal(h.label,'7:20');
- assert.equal(h.storyBook().escapeTimer.remaining,440_000);
- h.advance(430_000);
+test('the same twenty-minute countdown runs in solved rooms, the hallway and the next room',()=>{
+ const h=timerHarness();h.startSchool();h.load(false,h.storyKey,502);assert.equal(h.label,'20:00');
+ h.advance(125_000);h.load(true,h.storyKey,502);assert.equal(h.label,'17:55');
+ h.advance(5_000);h.load(false,h.storyKey,0);assert.equal(h.label,'17:50');
+ const room=h.load(false,h.storyKey,205);assert.equal(room.spendHint(),true);assert.equal(h.label,'17:20');
+ assert.equal(h.storyBook().escapeTimer.remaining,1_040_000);
+ assert.equal(h.storyBook().escapeTimer.limitMs,1_200_000);
+ h.advance(1_030_000);
  const last=h.load(false,h.storyKey,209);assert.equal(h.label,'0:10');assert.equal(h.warning,true);
  h.advance(10_000);assert.equal(last.stop(),false);assert.equal(last.check(),true);
  assert.equal(h.label,'0:00');assert.equal(h.expires,1);
+});
+
+test('an existing ten-minute game keeps its deadline when the page updates',()=>{
+ const h=timerHarness();h.startSchool();
+ const saved=h.storyBook();
+ delete saved.escapeTimer.limitMs;
+ saved.escapeTimer.deadline=saved.escapeTimer.startedAt+600_000;
+ h.saveStory(saved);h.advance(360_000);
+ const timer=h.load(false,h.storyKey,502);assert.equal(h.label,'4:00');
+ h.advance(240_000);assert.equal(timer.check(),true);assert.equal(h.expires,1);
+ h.startSchool();h.load(false,h.storyKey,502);assert.equal(h.label,'20:00');
 });
 
 test('finishing writes the last puzzle and freezes the shared time together',()=>{
@@ -265,8 +278,8 @@ test('finishing writes the last puzzle and freezes the shared time together',()=
  assert.equal(timer.stop(book=>{book.visits[209]={restoration:{solved:true}}}),true);
  const saved=h.storyBook();
  assert.equal(saved.visits[209].restoration.solved,true);assert.equal(saved.escapeTimer.stopped,true);
- h.advance(600_000);h.load(true,h.storyKey,209);
- assert.equal(h.label,'8:52');assert.equal(h.expires,0);
+ h.advance(1_200_000);h.load(true,h.storyKey,209);
+ assert.equal(h.label,'18:52');assert.equal(h.expires,0);
 });
 
 const routeContext=vm.createContext({});
@@ -342,7 +355,7 @@ test('the classroom guide starts the clock on confirmation and preserves active 
  startFirst();await firstTab;
  const first=ctx.readSchoolBook(key);
  assert.equal(first.startGuideSeen,true);
- assert.equal(first.escapeTimer.deadline,now+600000);
+ assert.equal(first.escapeTimer.deadline,now+1_200_000);
  now+=2000;startSecond();await secondTab;
  assert.equal(ctx.readSchoolBook(key).escapeTimer.deadline,first.escapeTimer.deadline);
  assert.equal(reservations,1);
@@ -352,7 +365,7 @@ test('the classroom guide starts the clock on confirmation and preserves active 
  now+=1000;await ctx.enterSchool(freshVisit,unexpectedGuide);
  assert.equal(ctx.schoolRoomToPlay(ctx.readSchoolBook(key)).kind,'music');
  assert.equal(reservations,1);
- now+=600000;
+ now+=1_200_000;
  let confirmExpired;
  const reload=ctx.enterSchool(freshVisit,()=>new Promise(resolve=>{confirmExpired=resolve}));
  assert.equal(typeof confirmExpired,'function','reloading an expired attempt must show the classroom guide');
@@ -393,7 +406,7 @@ test('retry restarts only the timed-out room, keeps the puzzle and archives the 
  assert.deepEqual(next.roomPicks,first.roomPicks);
  assert.deepEqual([...next.visits[205].restoration.shelf],shelf);assert.equal(next.visits[205].restoration.entry.length,0);
  assert.equal(next.survey,undefined);assert.equal(next.surveyTimeoutRoom,undefined);assert.equal(next.retryFrom,'library');
- assert.equal(next.escapeTimer.deadline,now+600000);assert.equal(next.lessonAttempt.id,'retry-1');
+ assert.equal(next.escapeTimer.deadline,now+1_200_000);assert.equal(next.lessonAttempt.id,'retry-1');
  assert.equal(data.get(key+'.previous'),JSON.stringify(first));
  now+=1400;await go();assert.deepEqual(ctx.readSchoolBook(key),next);assert.equal(reservations,1);
 });

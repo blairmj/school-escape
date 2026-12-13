@@ -56,13 +56,35 @@ test('수업 출발 재시도는 같은 플레이를 쓰고, 다음 도전은 �
   await openPage('', session, local, fetch).join('ABCD EFGH JKLM', 12);
   const lesson = openPage('?lesson=1', session, local, fetch);
   const stops = ['library', 'print', 'science'];
-  const first = await lesson.reserve(stops);
-  const retried = await openPage('?lesson=1', session, local, fetch).reserve(stops);
+  const limitMs = 1_200_000;
+  const first = await lesson.reserve(stops, limitMs);
+  const retried = await openPage('?lesson=1', session, local, fetch).reserve(stops, limitMs);
   assert.equal(retried.id, first.id);
   assert.equal(retried.key, first.key);
   assert.equal(starts[0].seat, 12);
+  assert.equal(starts[0].limitMs, limitMs);
   lesson.started();
-  assert.notEqual((await lesson.reserve(stops)).id, first.id);
+  assert.notEqual((await lesson.reserve(stops, limitMs)).id, first.id);
+});
+
+test('기록은 각 도전의 제한 시간까지 실제 경과 시간을 보낸다', async () => {
+  const events = [];
+  const lesson = openPage('?lesson=1', storage(), storage(), async (_url, req) => {
+    const batch = JSON.parse(req.body).events;
+    events.push(...batch);
+    return Response.json({accepted:batch.length});
+  });
+  async function record(timer) {
+    const book = {lessonAttempt:{id:webcrypto.randomUUID(), key:'a'.repeat(64)}, escapeTimer:timer};
+    lesson.event(book, 'classroom', 'timeout');
+    await lesson.flush();
+    return events.at(-1).elapsed;
+  }
+  const twelveMinutes = 12 * 60_000;
+  const elapsed = await record({startedAt:Date.now() - twelveMinutes, limitMs:1_200_000});
+  assert.ok(elapsed >= twelveMinutes && elapsed < twelveMinutes + 1000);
+  assert.equal(await record({startedAt:Date.now()-1_500_000, limitMs:1_200_000}), 1_200_000);
+  assert.equal(await record({startedAt:Date.now()-1_500_000}), 600_000);
 });
 
 test('기본 주소에서는 번호만 제출하고 같은 탭의 다른 번호와 수업은 별도 기록을 사용한다',async()=>{

@@ -19,7 +19,7 @@ async function enterSchool({restart,freshEntry=false,retryAttempt=null}, showGui
     if (entry.status === 'active' && ((!restart&&!offerResume) || entry.startedAt !== initial.startedAt)) return;
 
     const plan = fixedSchoolRoute();
-    const enrollment = SchoolRecords.lesson ? await SchoolRecords.reserve(plan.stops) : null;
+    const enrollment = SchoolRecords.lesson ? await SchoolRecords.reserve(plan.stops,SCHOOL_ESCAPE_DURATION) : null;
     const storageError = '게임을 저장할 수 없어요. 브라우저에서 저장 공간을 허용한 뒤 다시 열어 주세요.';
     if (entry.status === 'complete' || entry.status === 'expired') {
       if (entry.status === 'expired' && !previous.surveyTimeoutRoom) {

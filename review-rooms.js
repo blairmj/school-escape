@@ -12,7 +12,7 @@ const REVIEW_ROOMS = [
 const RECOVERY_ROOMS = [{n:502,place:'우리 반 교실',href:'./',kind:'classroom'},...REVIEW_ROOMS];
 const SCHOOL_STORY_KEY = globalThis.SchoolRecords?.storyKey || 'paperhotel.recovery.school.v2';
 const SCHOOL_PREVIOUS_KEY = SCHOOL_STORY_KEY + '.previous';
-const SCHOOL_ESCAPE_DURATION = 10*60_000;
+const SCHOOL_ESCAPE_DURATION = 20*60_000;
 const SCHOOL_PREVIEW_DURATION = 2*60_000;
 const HINT_COST_SECONDS = 30;
 const RAIL_MISS_SECONDS = 30;
@@ -90,7 +90,7 @@ function beginSchoolAttempt(plan,lessonAttempt=null,retryRoom=null){
   const previous=readSchoolBook(SCHOOL_STORY_KEY);
   const next={
     room:(retryRoom??RECOVERY_ROOMS[0]).n,visits:{},route:plan,startGuideSeen:true,...(lessonAttempt?{lessonAttempt}:{}),
-    escapeTimer:{startedAt,deadline:startedAt+SCHOOL_ESCAPE_DURATION}
+    escapeTimer:{startedAt,limitMs:SCHOOL_ESCAPE_DURATION,deadline:startedAt+SCHOOL_ESCAPE_DURATION}
   };
   if(retryRoom){
     next.retryFrom=retryRoom.kind;
@@ -238,7 +238,7 @@ function setupSchoolTimer(number,{isSolved=()=>false,onExpire,key='paperhotel.ex
     if(shared){
       const latest=schoolEscapeTimer(book);
       if(!latest||latest.startedAt!==attempt||latest.stopped)return false;
-      book.escapeTimer={...state,startedAt:attempt};
+      book.escapeTimer={...latest,...state};
     }else{
       book.visits[number]={...book.visits[number],escapeTimer:state};
     }
