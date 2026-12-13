@@ -37,6 +37,27 @@ const LobbyPadGrid=(()=>{
     function complete(path){
       return path.length===tiles.length&&path.at(-1)===exit&&valid(path);
     }
+    // 현재까지 켠 칸은 그대로 두고, 정문까지 빠짐없이 이을 수 있는 길을 찾는다.
+    function extend(route){
+      const last=route.at(-1);
+      if(last===exit)return route.length===tiles.length;
+      const choices=last===undefined?tiles.map(tile=>tile.n):neighbors(last);
+      for(const next of choices){
+        if(problem(route,next))continue;
+        route.push(next);
+        if(extend(route))return true;
+        route.pop();
+      }
+      return false;
+    }
+    function hint(path){
+      if(!valid(path)||complete(path))return null;
+      for(let keep=path.length;keep>=0;keep--){
+        const route=path.slice(0,keep);
+        if(extend(route))return {undo:path.length-keep,next:route[keep]};
+      }
+      return null;
+    }
     function begin(point,endpoint,visit,miss,preview){
       const hit=point&&tiles.find(t=>Math.hypot(point.x-t.x,point.z-t.z)<=spacing*.32);
       if(!hit||(endpoint!=null&&hit.n!==endpoint)){miss('start');return null}
@@ -71,7 +92,7 @@ const LobbyPadGrid=(()=>{
         end(){active=false;preview(null)}
       };
     }
-    return {arrows,links,neighbors,problem,valid,complete,begin};
+    return {arrows,links,neighbors,problem,valid,complete,hint,begin};
   }
   return {tiles,columns,rows,key,tileWidth,centerZ,deckWidth,padDepth,exit,circuit};
 })();

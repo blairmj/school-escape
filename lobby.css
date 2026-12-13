@@ -27,6 +27,8 @@ html:has(.floor-mode),body:has(.floor-mode){overscroll-behavior:none}
 .wire-count b{margin-inline-start:.3em;font-variant-numeric:tabular-nums;color:#8a3b09}
 #floorFeedback{min-height:1.4em;color:#354b59}
 .board-actions{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+.board-actions #floorHint{background:#ffdf96;border-color:#bd8132;color:#513611}
+.board-actions #floorHint:hover{background:#ffd37b}
 .board-actions button:disabled{opacity:.46}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .floor-mode #roomView,.floor-mode .spot[data-object^="tile"]{touch-action:none}

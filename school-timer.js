@@ -24,7 +24,11 @@ function showSchoolTimeout(dialog,retry,message){
 
 function confirmRoomHint(timer, reveal){
   if(!timer || timer.check())return;
+  confirmHintCost(()=>{if(timer.spendHint())reveal()});
+}
 
+function confirmHintCost(onConfirm, question=`힌트를 보면 시간이 ${HINT_COST_SECONDS}초 줄어듭니다. 그래도 보시겠습니까?`){
+  if(document.querySelector('.hint-confirm'))return;
   const prompt=document.createElement('dialog');
   prompt.className='hint-confirm';
   prompt.setAttribute('role','alertdialog');
@@ -32,16 +36,17 @@ function confirmRoomHint(timer, reveal){
   prompt.setAttribute('aria-describedby','hintCostMessage');
   prompt.innerHTML=`
     <form method="dialog">
-      <p id="hintCostMessage">힌트를 보면 시간이 ${HINT_COST_SECONDS}초 줄어듭니다. 그래도 보시겠습니까?</p>
+      <p id="hintCostMessage"></p>
       <div class="actions">
         <button value="cancel" autofocus>취소</button>
         <button value="confirm" class="primary">확인</button>
       </div>
     </form>`;
+  prompt.querySelector('#hintCostMessage').textContent=question;
   prompt.addEventListener('close',()=>{
     const confirmed=prompt.returnValue==='confirm';
     prompt.remove();
-    if(confirmed && timer.spendHint())reveal();
+    if(confirmed)onConfirm();
   },{once:true});
   document.body.append(prompt);
   prompt.showModal();
@@ -119,9 +124,10 @@ function setupSchoolTimer(roomKind, onExpire) {
     const saved = schoolEscapeTimer(book);
     if (!saved || saved.startedAt !== attempt || saved.stopped || saved.deadline !== deadline) return false;
     const left = Math.max(0, nextDeadline - Date.now());
-    if (stop && left === 0) { check(); return false; }
+    // 스위치 힌트는 새 칸과 시간을 함께 저장한다. 켤 시간이 없으면 둘 다 건드리지 않는다.
+    if ((stop || complete) && left === 0) { check(); return false; }
     book.escapeTimer = {...saved, deadline:nextDeadline, remaining:left, stopped:stop, expired:false};
-    complete?.(book);
+    if (complete?.(book) === false) return false;
     if (!writeSchoolBook(SCHOOL_STORY_KEY, book)) return false;
     deadline = nextDeadline;
     remaining = left;
@@ -129,8 +135,8 @@ function setupSchoolTimer(roomKind, onExpire) {
     return true;
   }
 
-  function spend(seconds, kind) {
-    if (check() || stopped || !commit(deadline - seconds * 1000, false)) return false;
+  function spend(seconds, kind, update, finish=false) {
+    if (check() || stopped || !commit(deadline - seconds * 1000, finish, update)) return false;
     globalThis.SchoolRecords?.event(readSchoolBook(SCHOOL_STORY_KEY), roomKind, kind);
     return !check(kind);
   }
@@ -147,8 +153,9 @@ function setupSchoolTimer(roomKind, onExpire) {
   queueMicrotask(check);
   return {
     get expired() { return replaced || expired || (!stopped && Date.now() >= deadline); },
+    get canAffordHint() { return !stopped && !replaced && deadline - Date.now() > HINT_COST_SECONDS * 1000; },
     check,
-    spendHint: () => spend(HINT_COST_SECONDS, 'hint'),
+    spendHint: (update, finish=false) => spend(HINT_COST_SECONDS, 'hint', update, finish),
     spendRailMiss: () => spend(RAIL_MISS_SECONDS, 'wrong'),
     stop(complete) {
       if (check() || stopped || !commit(deadline, true, complete)) return false;

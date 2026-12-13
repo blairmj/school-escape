@@ -115,6 +115,31 @@ test('all eight switch boards accept any first switch and have a distinct comple
   assert.ok(firsts.size>=5);assert.equal(solutions.size,8);
 });
 
+test('each switch hint extends a finishable route and tells how far to undo a wrong turn',()=>{
+  const ctx=gameContext();
+  const {bank,grid}=vm.runInContext('({bank:SchoolQuestions,grid:LobbyPadGrid})',ctx);
+  for(let variant=0;variant<8;variant++){
+    const question=bank.forRoom('lobby',{variant,detail:0});
+    const board=grid.circuit(question);
+    const [answer]=switchSolutions(question);
+    for(let count=0;count<answer.length;count++){
+      const prefix=Object.freeze(answer.slice(0,count));
+      const next=board.hint(prefix);
+      assert.equal(next.undo,0);
+      assert.equal(next.next,answer[count]);
+      const choices=count?board.neighbors(prefix.at(-1)):grid.tiles.map(tile=>tile.n);
+      for(const other of choices){
+        if(other===next.next||board.problem(prefix,other))continue;
+        const wrong=[...prefix,other];
+        assert.equal(board.hint(wrong).undo,1);
+        const another=board.neighbors(other).find(n=>!board.problem(wrong,n));
+        if(another)assert.equal(board.hint([...wrong,another]).undo,2);
+      }
+    }
+    assert.equal(board.hint(answer),null);
+  }
+});
+
 test('mouse and touch select the first centre and follow adjacent, unlit switches only',()=>{
   const ctx=gameContext(),grid=vm.runInContext('LobbyPadGrid',ctx),q=switchExample(ctx),board=grid.circuit(q);
   const at=(n,dx=0,dz=0)=>({x:grid.tiles[n-1].x+dx,z:grid.tiles[n-1].z+dz});
@@ -158,9 +183,10 @@ test('pressing the sixteenth distinct switch at the gate opens the door once wit
   const board=grid.circuit(q),route=switchSolutions(q)[0],nodes=new Map(),paint=[];
   const run={device:{path:[]},solved:false};let opened=0;
   Object.assign(ctx,{run,room:{circuit:board},opening:false,finished:false,dialog:{open:false},countdown:{check:()=>false},
+    HINT_COST_SECONDS:30,document:{querySelector:()=>null},
     byId(id){if(!nodes.has(id))nodes.set(id,{});return nodes.get(id)},
     save:()=>true,logPlay:()=>{},world:{viewingFloor:true,setDigits:()=>{}},
-    requestAnimationFrame:fn=>paint.push(fn),solve(fn){run.solved=true;fn(()=>opened++)}});
+    requestAnimationFrame:fn=>paint.push(fn),solve(fn){run.solved=true;fn(()=>opened++);return true}});
   const source=fs.readFileSync(path.join(__dirname,'..','lobby-game.js'),'utf8');
   const game=vm.runInContext(source+'\nLobbyGame',ctx);
   game.visit(5);game.visit(6);assert.equal(run.solved,false);assert.match(ctx.byId('floorFeedback').textContent,/마지막/);

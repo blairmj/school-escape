@@ -48,8 +48,7 @@ const BROADCAST_COMMANDS = {
 };
 const SCHOOL_PUZZLES = {
   lobby:{control:'device',revision:12,title:'정문 스위치',surveyName:'바닥의 번호 스위치 잇기',
-    instructions:'어느 스위치에서 시작하면 좋을까요? 16개의 스위치를 한 번씩 켜고, 마지막에 6번을 켜세요. 화살표가 있는 길은 그 방향으로만 갈 수 있어요.',
-    hint:'모서리의 스위치를 살펴보세요. 그 옆 스위치를 먼저 둘 다 켜 버리면, 나중에 그 모서리로 들어가거나 나올 길이 남을까요?'},
+    instructions:'어느 스위치에서 시작하면 좋을까요? 16개의 스위치를 한 번씩 켜고, 마지막에 6번을 켜세요. 화살표가 있는 길은 그 방향으로만 갈 수 있어요.'},
   sports:{control:'pin',revision:3,title:'문 옆 번호판',surveyName:'자리를 옮긴 공 세기',keys:Array.from('1234567890'),get answer(){return countBallMoves(BALLS,schoolQuestion.pickup)},
     instructions:'라커에서 회수표를 찾아 선반의 공 세 개를 차례로 빼 보세요. 공을 뺄 때마다 남은 공 중 이동하는 공의 개수가 비밀번호에요.',
     hint:'공을 하나 빼면 어느 쪽에 있던 공이 빈자리를 채울까요? 선반의 ‘움직임 다시 보기’를 눌러 빼기 전과 후를 비교해 보세요.'},

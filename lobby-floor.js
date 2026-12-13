@@ -7,7 +7,6 @@ const LobbyFloor=(()=>{
   const {tiles,tileWidth,centerZ,deckWidth,padDepth}=LobbyPadGrid;
   const guideZ=centerZ-padDepth/2-guideDepth/2, deckCenter=centerZ-guideDepth/2;
   const font=' "Malgun Gothic","Apple SD Gothic Neo",Arial,sans-serif';
-  const signTitles={wirePlan:'정문 스위치',oneWaySign:'한쪽으로 가는 길'};
   function guideMap(){
     return map(1280,200,(g,w,h)=>{
       g.fillStyle='#283746';g.fillRect(0,0,w,h);
@@ -20,10 +19,8 @@ const LobbyFloor=(()=>{
     });
   }
   function definition(){
-    const clues=Object.entries(signTitles).map(([id,name],i)=>{
-      const x=(i?1:-1)*2.88;
-      return {id,name,xyz:[x,1.53,.16],surface:{width:1.77,height:.84},approach:{x,z:1.95}};
-    });
+    const clues=[{id:'wirePlan',name:'정문 스위치',xyz:[-2.88,1.53,.16],
+      surface:{width:1.77,height:.84},approach:{x:-2.88,z:1.95}}];
     const lock={center:[1.67,1.24,.16],width:.34,height:.44};
     const pads=tiles.map(({n,x,z})=>({
       id:'tile'+n,name:n+'번 스위치'+(n===LobbyPadGrid.exit?', 정문':''),floorTile:n,
@@ -42,14 +39,13 @@ const LobbyFloor=(()=>{
       stops:[floorView,...clues.map(c=>c.xyz),[0,1.5,0],[0,1.4,depth]]};
   }
 
-  function signMap(id){
+  function signMap(title){
     return map(760,296,(g,w,h)=>{
       g.fillStyle='#fff4d4';g.fillRect(0,0,w,h);g.fillStyle='#314354';g.fillRect(0,0,w,86);
       g.font='bold 45px'+font;g.textAlign='center';g.textBaseline='middle';
-      g.fillStyle='#fff8e6';g.fillText(signTitles[id],w/2,43);
+      g.fillStyle='#fff8e6';g.fillText(title,w/2,43);
       g.fillStyle='#384651';g.font='bold 60px'+font;
-      if(id==='wirePlan')g.fillText('마지막 스위치   6번',w/2,175);
-      else schoolQuestion.arrows.forEach(([a,b],i)=>g.fillText(a+'  →  '+b,w*(.26+.48*i),175));
+      g.fillText('마지막 스위치   6번',w/2,175);
     });
   }
   function surface(name,span,h,side){
@@ -179,7 +175,7 @@ const LobbyFloor=(()=>{
     for(const clue of room.clues){
       const [x,y,z]=clue.xyz;
       box(scene,clue.surface.width+.07,clue.surface.height+.07,.06,x,y,z-.05,rim);
-      patchPlane(scene,clue.surface.width,clue.surface.height,x,y,z,signMap(clue.id));
+      patchPlane(scene,clue.surface.width,clue.surface.height,x,y,z,signMap(clue.name));
     }
     const [x,y,z]=room.lock.center;
     box(scene,.35,.46,.12,x,y,z-.07,rim);
@@ -229,5 +225,5 @@ const LobbyFloor=(()=>{
       }
     };
   }
-  return {definition,build,signTitles};
+  return {definition,build};
 })();

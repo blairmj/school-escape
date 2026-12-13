@@ -172,16 +172,16 @@ function showExit(){
     location.replace(recoveryRoomLink(destination));
   },1550);
 }
-function solve(revealMs=0){
-  if(run.solved||opening||!countdown||countdown.check())return;
+function solve(revealMs=0,finishTimer=record=>countdown.stop(record)){
+  if(run.solved||opening||!countdown||countdown.check())return false;
   const destination=schoolRoomToPlay(book());
   if(destination.kind!==room.kind){
     location.replace(recoveryRoomLink(destination));
-    return;
+    return false;
   }
   run.solved=true;
-  const saved=room.kind==='lobby'?countdown.stop(recordRestoration):save();
-  if(!saved){run.solved=false;return}
+  const saved=room.kind==='lobby'?finishTimer(recordRestoration):save();
+  if(!saved){run.solved=false;return false}
   prepareExit();
   logPlay('solve');
   opening=true;
@@ -199,6 +199,7 @@ function solve(revealMs=0){
     setTimeout(openDoor,revealMs);
   }
   else openDoor();
+  return true;
 }
 function collectClue(id){
   if(!run.found.includes(id)){run.found.push(id);save();logPlay('clue',id)}

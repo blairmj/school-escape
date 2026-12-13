@@ -2,7 +2,8 @@
 
 const LobbyGame=(()=>{
   let audio;
-  const canPlay=()=>!run.solved&&!opening&&!finished&&countdown&&!countdown.check();
+  const hintLabel=`한 칸 힌트 (−${HINT_COST_SECONDS}초)`;
+  const canPlay=()=>!run.solved&&!opening&&!finished&&countdown&&!countdown.check()&&!document.querySelector('.hint-confirm');
   function sound(tile){
     if(audio?.state!=='running')return;
     const at=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
@@ -36,45 +37,75 @@ const LobbyGame=(()=>{
     };
     byId('floorFeedback').textContent=messages[reason];
   }
-  function visit(n){
+  function payForSwitch(record, finish = false) {
+    const path = run.device.path;
+    return countdown.spendHint(progress => {
+      // 확인창이 떠 있는 동안 다른 탭에서 길을 바꾸었다면 비용도 경로도 덮어쓰지 않는다.
+      const saved = progress.visits[room.n]?.restoration;
+      const storedPath = saved?.device?.path;
+      const previous = room.circuit.valid(storedPath) ? storedPath : [];
+      if (saved?.solved || previous.length !== path.length - 1 || !previous.every((n,i) => n === path[i])) return false;
+      record(progress);
+    }, finish);
+  }
+  function visit(n,hinted=false){
     if(dialog.open||!canPlay()||!world.viewingFloor)return false;
     const path=run.device.path,board=room.circuit;
     if(n===path.at(-1))return true;
     const reason=board.problem(path,n);
     if(reason){miss(reason);return false}
     path.push(n);
-    sound(n);
     if(board.complete(path)){
-      sync('스위치를 모두 이었어요!');
-      logPlay('floor',path.join('-'));
       // 마지막 스위치가 켜진 화면을 그린 다음 정문을 보여 준다. 손을 떼는 동작은 기다리지 않는다.
-      solve(openDoor=>{
+      const solved=solve(openDoor=>{
+        sound(n);sync('스위치를 모두 이었어요!');
+        logPlay('floor',path.join('-'));
         byId('lobbyControls').hidden=true;byId('floorResponse').inert=true;
         requestAnimationFrame(()=>requestAnimationFrame(openDoor));
-      });
+      },hinted?record=>payForSwitch(record,true):undefined);
+      if(!solved){path.pop();return false}
     }else{
+      if(!(hinted?payForSwitch(recordRestoration):save())){path.pop();return false}
+      sound(n);
       const deadEnd=board.neighbors(n).every(next=>board.problem(path,next));
-      let message='';
+      let message=hinted?n+'번 스위치가 켜졌어요. 여기서 이어 보세요.':'';
       if(n===LobbyPadGrid.exit)message='6번은 마지막 스위치예요. 한 칸 되돌려 보세요.';
       else if(deadEnd)message='여기서는 더 갈 수 없어요. 되돌리거나 다른 곳에서 시작해 보세요.';
       sync(message);
-      save();
     }
     return true;
   }
-  function panel(signId){
-    if(signId){
-      modal(LobbyFloor.signTitles[signId],'','floor-sign');
-      const line=document.createElement('p');
-      line.textContent=signId==='oneWaySign'
-        ?room.circuit.arrows.map(([a,b])=>a+'번 → '+b+'번').join(' / ')+' 방향으로만 지날 수 있어요.'
-        :'정문 스위치는 6번이에요. 다른 번호를 모두 켠 뒤 마지막에 6번을 켜세요.';
-      content.append(line);
-    }else{
-      modal(puzzle.title,deviceInstructions(),'floor-sign');
+  function requestHint(){
+    if(!canPlay())return;
+    const path=run.device.path;
+    const step=room.circuit.hint(path);
+    if(!step)return;
+    const tooLate=`한 칸 힌트를 쓰려면 ${HINT_COST_SECONDS}초보다 많이 남아 있어야 해요.`;
+    let advice;
+    if(step.undo>0){
+      advice=step.undo===path.length
+        ?'지금 고른 번호로는 모든 스위치를 이을 수 없어요. ‘모두 끄기’를 누르고 다른 번호에서 시작해 보세요.'
+        :`여기서는 정문까지 이을 수 없어요. ‘한 칸 되돌리기’를 ${step.undo}번 누르고 다시 이어 보세요.`;
+    }else if(!countdown.canAffordHint)advice=tooLate;
+    if(advice){
+      goToFloor();
+      byId('floorFeedback').textContent=advice;
+      return;
     }
-    action(actions(),'스위치판 보기',goToFloor,true);
-    if(!signId)appendRoomTextHint(content,countdown,puzzle.hint);
+    confirmHintCost(()=>{
+      if(!canPlay())return;
+      goToFloor();
+      if(!visit(step.next,true)&&canPlay()){
+        byId('floorFeedback').textContent=countdown.canAffordHint?'게임 기록을 새로고침한 뒤 다시 시도해 보세요.':tooLate;
+      }
+    },`스위치 한 칸을 켜면 남은 시간이 ${HINT_COST_SECONDS}초 줄어요. 켤까요?`);
+  }
+  function panel(signId){
+    const text=signId?'<p>정문 스위치는 6번이에요. 다른 번호를 모두 켠 뒤 마지막에 6번을 켜세요.</p>':deviceInstructions();
+    modal(puzzle.title,text,'floor-sign');
+    const buttons=actions();
+    action(buttons,'스위치판 보기',goToFloor,true);
+    if(!signId)action(buttons,hintLabel,requestHint).setAttribute('aria-haspopup','dialog');
   }
   function inspectSign(id){collectClue(id);panel(id)}
   function celebrate(){
@@ -97,6 +128,9 @@ const LobbyGame=(()=>{
   }
   function start(){
     byId('lobbyControls').hidden=false;
+    const hint=byId('floorHint');
+    hint.textContent=hintLabel;
+    hint.onclick=requestHint;
     byId('floorView').onclick=goToFloor;
     byId('leaveFloor').onclick=()=>{if(canPlay())world.leaveFloor()};
     byId('clearSwitches').onclick=()=>{

@@ -65,6 +65,35 @@ test('a hint shortens the saved deadline by thirty seconds',()=>{
  assert.equal(h.label,'19:21');
 });
 
+test('a paid switch and its cost are saved together, including when that switch opens the gate',()=>{
+  const h=timerHarness();h.startSchool();
+  const timer=h.load('lobby');
+  const before=h.storyBook().escapeTimer.deadline;
+  assert.equal(timer.spendHint(game=>{game.visits[209]={restoration:{device:{path:[3]}}}}),true);
+  assert.equal(h.storyBook().escapeTimer.deadline,before-30_000);
+  assert.deepEqual(Array.from(h.storyBook().visits[209].restoration.device.path),[3]);
+  assert.equal(timer.spendHint(()=>false),false);
+  assert.equal(h.storyBook().escapeTimer.deadline,before-30_000);
+  assert.equal(timer.spendHint(game=>{game.visits[209].restoration.solved=true},true),true);
+  const ended=h.storyBook();
+  assert.ok(ended.visits[209].restoration.solved);
+  assert.ok(ended.escapeTimer.stopped);
+  assert.equal(ended.escapeTimer.deadline,before-60_000);
+  assert.equal(timer.spendHint(()=>{}),false);
+  assert.deepEqual(h.records,[['lobby','hint'],['lobby','hint']]);
+});
+
+test('an unaffordable switch hint leaves the existing path and final seconds available to play',()=>{
+  const h=timerHarness();h.startSchool();
+  const timer=h.load('lobby');
+  h.advance(1_170_000);
+  assert.equal(timer.canAffordHint,false);
+  for(const finish of [false,true])assert.equal(timer.spendHint(()=>assert.fail('unexpected move'),finish),false);
+  assert.equal(h.label,'0:30');
+  assert.equal(h.expires,0);
+  assert.deepEqual(h.records,[]);
+});
+
 test('the last-ten-seconds warning begins at 0:10 and ends when the room is solved',()=>{
  const h=timerHarness();h.startSchool();const timer=h.load();h.advance(1_189_999);timer.check();
  assert.equal(h.label,'0:11');assert.equal(h.warning,false);
