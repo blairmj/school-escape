@@ -64,6 +64,17 @@ for(const kind of ['classroom','music','art','sports','computer','library','scie
   assert.ok(record.xyz[0]<0&&record.xyz[2]<.2,'printing examples are on the front display board');
   assert.ok(Math.hypot(samples.xyz[0]-record.xyz[0],samples.xyz[2]-record.xyz[2])>6);
  }
+ if(kind==='science'){
+  for(const [x,z] of [[2.13,4.13],[-5.04,3.62]]){
+   assert.ok(!open(x,z),'the camera cannot walk through an equipment bench');
+  }
+  for(const x of [-.20,.20])for(let z=1.25;z<=room.start[2];z+=.20){
+   assert.ok(open(x,z),'the aisle between the rail and the microscope stays clear from the entrance to the sink');
+  }
+  for(const [x,z] of [[1.15,6.45],[-3.5,5.8]]){
+   assert.ok(seen.has(index(x,z).join(',')),'both equipment benches can be viewed from the walking area');
+  }
+ }
  if(kind==='sports'){
   const {banks,compartments}=room.layout;
   const balls=room.targets.find(target=>target.id==='ballLine');

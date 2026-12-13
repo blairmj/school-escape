@@ -19,11 +19,11 @@ const SpecialtyInteriors = (() => {
     {x:2.985,z:.285,width:1.59,angle:0,base:upperCaseBase},
     {x:4.015,z:.755,width:1.42,angle:-quarterTurn,base:upperCaseBase}
   ];
-  const lab = [
-    {x:-1.81,z:3.40,w:1.82,d:2.67},
-    {x:1.75,z:2.77,w:1.81,d:2.62}
-  ];
-  const labSeats = [[-.58,4.68],[-2.98,3.48]];
+  const labWidth=11.4,labDepth=8.8,labDoorZ=2.13,labTop=.917;
+  const railBench={x:-1.81,z:3.40,w:1.82,d:2.67};
+  const observationBench={x:2.13,z:4.13,w:1.74,d:2.36};
+  const measuringBench={x:-5.04,z:3.62,w:1.00,d:3.08};
+  const labSeats=[[-.58,4.68],[-2.98,3.48],[3.38,4.65],[2.39,2.52]];
   const anchor = {x:-2.05,z:1.47,w:2.28,d:.80};
   const consoleDesk = {x:3.22,z:3.16,w:1.25,d:4.13};
   const deskReturn = {x:2.54,z:1.24,w:1.48,d:.79};
@@ -99,21 +99,21 @@ const SpecialtyInteriors = (() => {
       build:library
     },
     science:{
-      size:[9.1,7.9,3.48], trim:'#2c5a9e',
-      entrance:{side:'right',x:-1.82,width:1.34,height:2.30,moldingColor:'#2a5187',opensOut:true},
-      lock:{id:'marbleRail',center:[lab[0].x,1.24,3.47],width:1.49,height:1.64,depth:.16,tilt:-1.24,inspectFromAnySide:true,
-        approach:{x:lab[0].x,z:5.55}},
-      statusLamp:{xyz:[4.45,1.64,3.22],angle:-quarterTurn},doorReveal:{x:2.12,z:2.13},
-      start:[-.15,1.55,7.59],view:[-.075,1.26,1.38],viewAngle:58,
+      size:[labWidth,labDepth,3.48], trim:'#2c5a9e',
+      entrance:{side:'right',x:labDoorZ-labDepth/2,width:1.34,height:2.30,moldingColor:'#2a5187',opensOut:true},
+      lock:{id:'marbleRail',center:[railBench.x,1.24,3.47],width:1.49,height:1.64,depth:.16,tilt:-1.24,inspectFromAnySide:true,
+        approach:{x:railBench.x,z:5.55}},
+      statusLamp:{xyz:[labWidth/2-.10,1.64,labDoorZ+1.09],angle:-quarterTurn},doorReveal:{x:labWidth/2-2.43,z:labDoorZ},
+      start:[.03,1.55,8.03],view:[-.10,1.19,2.10],portraitView:[-1.15,1.21,3.53],viewAngle:63,
       obstacles:[
-        boundsOf(lab[0]),
+        ...[railBench,observationBench,measuringBench].map(table=>boundsOf(table)),
         ...labSeats.map(([x,z])=>boundsOf({x,z,w:.50,d:.50},.075)),
         [-3.77,3.77,.22,.99]
       ],
       clues:[
-        {id:'railNote',name:'구슬 관찰 일지',xyz:[lab[0].x+.42,.969,4.46],placement:'notebook',
+        {id:'railNote',name:'구슬 관찰 일지',xyz:[railBench.x+.42,.969,4.46],placement:'notebook',
           surface:{width:.42,height:.45,tilt:-quarterTurn},rotationY:-.1,inspectFromAnySide:true,
-          approach:{x:lab[0].x+.40,z:5.60}}
+          approach:{x:railBench.x+.40,z:5.60}}
       ],
       build:science
     },
@@ -459,7 +459,7 @@ const SpecialtyInteriors = (() => {
     const {x,z,w,d}=table;
     slab(parent,{x,z,w:w-.17,d:d-.17},.080,base,.078);
     slab(parent,{x,z,w:w-.09,d:d-.09},.839,blue,.762);
-    slab(parent,table,.917,top,.084,.156);
+    slab(parent,table,labTop,top,.084,.156);
     const front=z+d/2-.032;
     for(const side of [-1,1]){
       shapedPanel(parent,w*.455,.681,.035,.026,x+side*w*.24,.457,front,blue);
@@ -473,18 +473,18 @@ const SpecialtyInteriors = (() => {
     }
   }
 
-  function microscope(parent,x,z,cream,dark,steel){
-    const unit=positionGroup(parent,x,.881,z,-.28);
-    rounded(unit,.32,.051,.28,0,.028,0,dark,.019);
-    rounded(unit,.251,.045,.22,0,.071,0,cream,.016);
-    tube(unit,[[-.10,.083,.035],[-.13,.212,.048],[-.095,.325,.032],[-.009,.389,.02]],.043,cream);
-    box(unit,.136,.023,.116,.045,.213,.015,dark);
-    const scope=cylinder(unit,.031,.051,.185,.026,.372,.020,steel,22);
-    scope.rotation.z=.27;
-    const eye=cylinder(unit,.031,.029,.070,.054,.474,.02,dark,20);
-    eye.rotation.z=.27;
-    cylinder(unit,.023,.019,.045,.008,.270,.020,dark,18);
-    cylinder(unit,.033,.033,.016,-.114,.242,.085,dark,18).rotation.x=quarterTurn;
+  function measuringTable(parent,table,top,steel,blue){
+    const {x,z,w,d}=table,legHeight=labTop-.071;
+    slab(parent,table,labTop,top,.071,.075);
+    for(const side of [-1,1]){
+      const legX=x+side*(w/2-.09);
+      box(parent,.046,.080,d-.15,legX,legHeight-.04,z,blue);
+      for(const end of [-1,1]){
+        box(parent,.055,legHeight,.055,legX,legHeight/2,z+end*(d/2-.11),steel);
+      }
+      box(parent,w-.16,.080,.046,x,legHeight-.04,z+side*(d/2-.11),blue);
+    }
+    slab(parent,{x,z,w:w-.12,d:d-.17},.29,blue,.040,.045);
   }
 
 
@@ -579,21 +579,16 @@ const SpecialtyInteriors = (() => {
     const enamel=materialFrom(art,'ivory',.51),steel=standard('#d5d9dc',.24,.57);
     const stoolYellow=standard('#efbd36',.53),legs=standard('#e7e5de',.53),dark=standard('#273442',.65);
     const plinth=standard('#19468b',.71);
-    const table=lab[0];
-    labCabinet(scene,table,blue,top,steel,plinth);
-    shadow(table.w+.49,table.d+.46,table.x,table.z,.005,.66);
+    for(const table of [railBench,observationBench])labCabinet(scene,table,blue,top,steel,plinth);
+    measuringTable(scene,measuringBench,top,steel,blue);
+    for(const table of [railBench,observationBench,measuringBench]){
+      shadow(table.w+.49,table.d+.46,table.x,table.z,.005,.66);
+    }
     for(const [x,z] of labSeats){
       stool(scene,x,z,stoolYellow,legs);
       shadow(.63,.63,x,z,.006,.57);
     }
-    microscope(scene,2.11,.48,enamel,dark,steel);
-    const measureGlass=new School3D.MeshPhysicalMaterial({
-      color:'#c6e7f2',roughness:.13,clearcoat:.58,transparent:true,opacity:.29,depthWrite:false
-    });
-    const measureZ=.48;
-    cylinder(scene,.087,.087,.029,1.25,.898,measureZ,steel);
-    cylinder(scene,.046,.046,.435,1.25,1.128,measureZ,measureGlass,32);
-    for(let i=0;i<7;i++)box(scene,.025,.007,.006,1.222,.986+i*.044,measureZ+.043,dark);
+    ScienceEquipment.build(scene,observationBench,measuringBench,labTop,{enamel,steel,ink:dark});
 
     const sinkZ=.48,counterDepth=.78,sinkWidth=1.16,sinkDepth=.48,counterWidth=7.14;
     const cabinetSpan=(counterWidth-sinkWidth)/2,cabinetOffset=(counterWidth+sinkWidth)/4;
@@ -621,7 +616,7 @@ const SpecialtyInteriors = (() => {
     const tiles=new School3D.Mesh(new School3D.PlaneGeometry(7.14,1.40),
       new School3D.MeshStandardMaterial({map:art.surface('tile',7.14,1.40),roughness:.48,envMapIntensity:.55}));
     tiles.position.set(0,1.570,.013);scene.add(tiles);
-    return ScienceRail.build(scene,[table.x,.917,room.lock.center[2]],art.relief('wood'));
+    return ScienceRail.build(scene,[railBench.x,labTop,room.lock.center[2]],art.relief('wood'));
   }
 
   function studioFinish(art,name,levels,roughness){
