@@ -22,23 +22,29 @@ globalThis.SchoolRecords=(()=>{
     return value;
   }
   async function join(raw,seat){
-    const code=validCode(raw);
-    if(!/^[A-HJ-NP-Z2-9]{12}$/.test(code))throw Error('참여 코드 12자리를 확인하세요.');
+    // Only a teacher link carries a group. The plain student link needs just a seat.
+    const code=raw==null?null:validCode(raw);
+    if(code!==null&&!/^[A-HJ-NP-Z2-9]{12}$/.test(code))throw Error('참여 링크를 확인해 주세요.');
     if(!Number.isInteger(seat)||seat<1||seat>99)throw Error('출석번호를 1부터 99까지 입력하세요.');
-    const {label}=await post('check',{code});
-    const sharedKey=linkKey&&validCode((location.hash||'').slice(1))===code?linkKey:null;
-    try{setContext({code,seat,label,session:crypto.randomUUID(),sharedKey})}catch{throw Error('이 브라우저에서 수업을 저장할 수 없어요. 브라우저 저장소를 허용해 주세요.')}
+    let group;
+    try{group=await post('check',code?{code}:{})}
+    catch(error){if(code&&error.status===404)throw Error('참여 링크를 찾을 수 없어요. 선생님이 보내 준 링크를 다시 열어 주세요.');throw error}
+    const sharedKey=code===null||validCode((location.hash||'').slice(1))===code?linkKey:null;
+    const previous=context();
+    const sameStudent=previous?.session&&previous.seat===seat&&(previous.code??null)===code&&(previous.sharedKey??null)===sharedKey;
+    const next=sameStudent?previous:{session:crypto.randomUUID()};
+    try{setContext({...next,code,seat,label:group.label,sharedKey})}catch{throw Error('이 브라우저에서 게임을 저장할 수 없어요. 브라우저 저장소를 허용해 주세요.')}
   }
   function key(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('')}
   async function reserve(stops){
     if(!lesson)return null;
-    const c=context();if(!c)throw Error('학급 참여 링크에서 출석번호를 입력하세요.');
+    const c=context();if(!c)throw Error('게임 첫 화면에서 출석번호를 입력해 주세요.');
     const finish='lobby',signature=[...stops,finish].join(',');
     if(!c.pending||c.pending.route!==signature){
       c.pending={id:crypto.randomUUID(),key:key(),route:signature};setContext(c);
     }
     const {id,key:proof}=c.pending;
-    await post('start',{id,key:proof,code:c.code,seat:c.seat,stops,finish});return {id,key:proof};
+    await post('start',{id,key:proof,...(c.code?{code:c.code}:{}),seat:c.seat,stops,finish});return {id,key:proof};
   }
   function started(){const c=context();if(c?.pending){delete c.pending;setContext(c)}}
   function savedEntries(){

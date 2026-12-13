@@ -471,19 +471,53 @@ function inspectLock(command){
   if(!run.solved)appendRoomTextHint(content,countdown,puzzle.hint);
 }
 
-function showGameGuide(onStart,offerResume=false,retryRoom=null){
+function seatEntry(){
+  const form=document.createElement('form');
+  form.className='seat-entry';
+  form.innerHTML='<label for="seatNumber">출석번호</label>'+
+    '<input id="seatNumber" name="seat" type="text" inputmode="numeric" pattern="[0-9]{1,2}" required autocomplete="off" placeholder="예: 12" aria-describedby="seatNotice">'+
+    '<p id="seatNotice">입력한 번호와 게임 기록은 선생님의 수업 기록에 저장돼요.</p>'+
+    '<p id="seatError" role="alert" hidden></p><button type="submit" class="primary">게임 시작</button>';
+  form.noValidate=true;
+  content.append(form);
+  const seat=form.elements.namedItem('seat'),submit=form.querySelector('button'),error=byId('seatError');
+  if(matchMedia('(pointer:fine)').matches)seat.focus({preventScroll:true});
+  function clearError(){seat.removeAttribute('aria-invalid');seat.setAttribute('aria-describedby','seatNotice');error.hidden=true}
+  seat.addEventListener('input',clearError);
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(submit.disabled)return;
+    clearError();
+    const text=seat.value.trim(),number=Number(text);
+    if(!/^[0-9]{1,2}$/.test(text)||number<1){
+      error.textContent='출석번호를 1부터 99까지 입력해 주세요.';error.hidden=false;
+      seat.setAttribute('aria-invalid','true');seat.setAttribute('aria-describedby','seatError seatNotice');seat.focus();return;
+    }
+    submit.disabled=true;seat.readOnly=true;submit.textContent='시작하는 중…';
+    try{
+      await SchoolRecords.join(location.hash.slice(1)||null,number);
+      location.replace('./?lesson=1&enter=1');
+    }catch(problem){
+      error.textContent=problem.message;error.hidden=false;submit.disabled=false;seat.readOnly=false;submit.textContent='게임 시작';
+    }
+  };
+}
+
+function showGameGuide(onStart,offerResume=false,retryRoom=null,askSeat=false){
+  const entering=!!onStart||askSeat;
   const minutes=(story?SCHOOL_ESCAPE_DURATION:SCHOOL_PREVIEW_DURATION)/60_000;
   const lobbyPreview=!story&&room.kind==='lobby';
   const timeGuide=story?'로비 정문을 열 때까지 주어진 시간은 총 '+minutes+'분이에요.':'이 방의 미리보기 시간은 '+minutes+'분이에요.';
   modal(story?'학교 탈출':room.place+' 미리보기',
     '<p id="guideStory">'+(story?'하교 종이 울렸는데 문이 잠겼어요. 여섯 개의 방을 탈출하고 로비에서 문을 열고 나가요.':lobbyPreview?'정문 잠금장치가 멈췄어요. 로비 바닥의 번호 스위치를 이어 문을 열어 보세요.':'이 방에 숨은 단서를 찾아 퍼즐을 풀어 보세요. 정답을 맞히면 문이 열려요.')+'</p>'+
     '<p id="guideFirstMove">'+(lobbyPreview?puzzle.instructions:'먼저 <strong>문 옆의 출입 패드</strong>를 눌러 문제를 보세요. 아래의 <strong>‹ ›</strong>로 방향을 돌리고 <strong>↑ ↓</strong>로 걸어요.')+'</p>'+
-    '<p id="guideTime">'+timeGuide+(onStart&&!offerResume&&!retryRoom?' <strong>게임 시작</strong>을 누르면 시간이 흘러요.':'')+' 힌트 한 번에 '+HINT_COST_SECONDS+'초가 줄어요.</p>'+
+    '<p id="guideTime">'+timeGuide+(entering&&!offerResume&&!retryRoom?' <strong>게임 시작</strong>을 누르면 시간이 흘러요.':'')+' 힌트 한 번에 '+HINT_COST_SECONDS+'초가 줄어요.</p>'+
     (retryRoom?'<p>'+retryRoom.place+'에서 시간이 끝났어요. 다시 도전하면 그곳에서 시작해요.</p>':'')+
     (offerResume?'<p>풀던 게임이 있어요. 남은 시간으로 이어서 풀거나 처음부터 다시 시작할 수 있어요.</p>':''),
-    onStart?'welcome':'game-guide');
+    entering?'welcome':'game-guide');
   dialog.setAttribute('aria-describedby','guideStory guideFirstMove guideTime');
-  if(onStart)placeJumpInDialog();
+  if(entering)placeJumpInDialog();
+  if(askSeat){seatEntry();return}
   const buttons=actions();
   const startLabel=SchoolRecords.sharedKey?'같은 문제로 다시 시작':'새 문제로 시작';
   function choose(choice){
@@ -511,10 +545,8 @@ function directory(){
     if(SchoolRecords.lesson){
       const student=SchoolRecords.context();
       const name=document.createElement('span');name.textContent=student.label+' · '+student.seat+'번';menu.append(name);
-    }else{
-      link('학급 코드로 참여','join.html');
-      link('교사용 대시보드','teacher.html');
     }
+    link('교사용 대시보드','teacher.html');
     if(schoolEscapeTimer(readSchoolBook(SCHOOL_PREVIOUS_KEY))){
       link('지난 게임 설문',playLink(SchoolRecords.lesson?'survey.html?previous=1':'survey.html?solo=1&previous=1'));
     }
@@ -590,13 +622,26 @@ async function start(){
   if(!story&&SchoolRecords.lesson){
     location.replace(recoveryRoomLink(RECOVERY_ROOMS[stage],false));return;
   }
-  if(SchoolRecords.lesson&&!SchoolRecords.storyKey){location.replace('join.html');return}
   reviewJump=setupReviewNavigation(story?null:room.n,{rooms:RECOVERY_ROOMS,newTab:story,urlFor:item=>recoveryRoomLink(item,false)});
   dialog.addEventListener('cancel',event=>{if(mandatoryDialog())event.preventDefault()});
+  if(story&&(!SchoolRecords.lesson||!SchoolRecords.storyKey)){
+    if(room.kind!=='classroom'){
+      const entry=new URL('./',location.href);
+      if(params.has('puzzle'))entry.searchParams.set('puzzle',params.get('puzzle'));
+      entry.hash=location.hash;location.replace(entry);return;
+    }
+    showGameGuide(null,false,null,true);
+    await loadRoomWorld();restoreRun(null,true);resetWorld();return;
+  }
   if(story&&room.kind==='classroom'){
     try{
       const freshEntry=!params.has('school')&&performance.getEntriesByType('navigation')[0]?.type==='navigate';
       await enterSchool({restart:params.get('restart')==='1',freshEntry,retryAttempt:params.get('retry')},async (offerResume,retryRoom)=>{
+        // The student has already read the guide and pressed Start on the number form.
+        if(params.get('enter')==='1'){
+          await loadRoomWorld();
+          return offerResume?'resume':retryRoom?'retry':'new';
+        }
         const choice=new Promise(resolve=>showGameGuide(resolve,offerResume,retryRoom));
         await loadRoomWorld();
         restoreRun(null,true);resetWorld();
@@ -609,10 +654,11 @@ async function start(){
       action(actions(),'다시 열기',()=>location.reload(),true).focus();
       return;
     }
-    if(params.has('restart')||params.has('retry')){
+    if(params.has('restart')||params.has('retry')||params.has('enter')){
       const address=new URL(location.href);
       address.searchParams.delete('restart');
       address.searchParams.delete('retry');
+      address.searchParams.delete('enter');
       history.replaceState(history.state,'',address.href);
     }
   }

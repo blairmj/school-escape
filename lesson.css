@@ -9,3 +9,12 @@
 .survey-card select{width:100%;min-height:2.8rem;border:1px solid #91a9b6;border-radius:4px;background:#fff;color:#1d3748;padding:.5rem .65rem;font:inherit}
 .survey-card button{margin-top:.15rem}.survey-card #surveyDone{margin:.75rem 0;color:#205948}
 .survey-card [hidden]{display:none!important}.survey-actions{display:flex;justify-content:center;gap:.5rem;flex-wrap:wrap}
+
+.seat-entry{display:grid;grid-template-columns:max-content minmax(5rem,8rem) 1fr;align-items:center;gap:.4rem .85rem;margin:1rem 0 .15rem}
+.seat-entry label{font-size:1rem;font-weight:700}
+.seat-entry input{min-width:0;width:100%;min-height:2.65rem;padding:.4rem .65rem;border:1px solid #839b9e;border-radius:4px;background:#fff;color:#21313a;font:inherit}
+.seat-entry input:focus-visible{outline:3px solid #316db4;outline-offset:2px}
+.seat-entry input[aria-invalid=true]{border-color:#96392f}
+#inspect .seat-entry p{grid-column:1/-1;margin:.1rem 0;color:#445c5c;font-size:.92rem;line-height:1.45}
+#inspect .seat-entry #seatError{color:#933a32}
+#inspect .seat-entry button{grid-column:1/-1;justify-self:start;min-height:2.7rem;margin-top:.35rem;background:#235e55;border-color:#17463e;color:#fff}

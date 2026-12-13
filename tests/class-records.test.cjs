@@ -65,6 +65,35 @@ test('수업 출발 재시도는 같은 플레이를 쓰고, 다음 도전은 �
   assert.notEqual((await lesson.reserve(stops)).id, first.id);
 });
 
+test('기본 주소에서는 번호만 제출하고 같은 탭의 다른 번호와 수업은 별도 기록을 사용한다',async()=>{
+  const session=storage(),local=storage(),requests=[];
+  const fetch=async(url,init)=>{
+    requests.push({url,body:JSON.parse(init.body)});
+    return Response.json(url.endsWith('/check')?{label:'기본 주소 참여'}:{accepted:true,created:1});
+  };
+  const landing=openPage('',session,local,fetch);
+  for(const invalid of [0,100,1.5,NaN])await assert.rejects(landing.join(null,invalid),/출석번호/);
+  await assert.rejects(landing.join('bad',12),/참여 링크/);
+  assert.equal(requests.length,0);
+  await landing.join(null,12);
+  assert.deepEqual(requests[0].body,{});
+  const classroom=openPage('?lesson=1',session,local,fetch);
+  const pending=await classroom.reserve(['music','art','science']);
+  assert.equal(requests[1].body.seat,12);assert.ok(!('code' in requests[1].body));
+  await landing.join(null,12);
+  const same=openPage('?lesson=1',session,local,fetch);
+  assert.equal(same.storyKey,classroom.storyKey);
+  assert.equal((await same.reserve(['music','art','science'])).id,pending.id);
+  await landing.join(null,13);
+  const next=openPage('?lesson=1',session,local,fetch);
+  assert.notEqual(next.storyKey,classroom.storyKey);assert.equal(next.context().pending,undefined);
+  await landing.join('ABCDEFGHJKLM',13);
+  assert.notEqual(openPage('?lesson=1',session,local,fetch).storyKey,next.storyKey);
+  const key='v1-'+'a'.repeat(32);
+  await openPage('?puzzle='+key,session,local,fetch).join(null,13);
+  assert.equal(openPage('?lesson=1',session,local,fetch).sharedKey,key);
+});
+
 test('방 이동 전 오프라인 기록은 재접속 후 한 번만 전달되며 연습 플레이는 기록을 만들지 않는다', async () => {
   const session = storage(), local = storage(), saved = [];
   let online = false;
