@@ -249,8 +249,10 @@ test('one shared link reproduces every room and its hidden details across studen
   vm.runInContext('schoolQuestion=q',ctx);
   assert.deepEqual(ctx.makeLibraryShelf(bank.randomFrom(picks.library.detail)),ctx.makeLibraryShelf(bank.randomFrom(bank.sharedRoom('library',key).detail)));
   ctx.SchoolRecords={sharedKey:key,lesson:false};
-  assert.equal(ctx.recoveryRoomLink({kind:'music',href:'music.html'},false),'music.html?puzzle='+key);
-  assert.equal(ctx.recoveryRoomLink({kind:'music',href:'music.html'},true),'music.html?school=1&puzzle='+key);
+  for(const room of vm.runInContext('RECOVERY_ROOMS',ctx)){
+    assert.equal(ctx.recoveryRoomLink(room,false),room.href+'?review=1&puzzle='+key);
+    assert.equal(ctx.recoveryRoomLink(room,true),room.href+'?school=1&puzzle='+key);
+  }
 });
 
 test('a new attempt draws once, while revisiting a saved game or opening the next room retains each room',()=>{

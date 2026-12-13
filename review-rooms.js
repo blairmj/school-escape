@@ -30,9 +30,9 @@ function playLink(path) {
 
 function recoveryRoomLink(room, story) {
   if(story)return playLink(room.href+'?school=1');
-  const path=room.href+(room.kind==='classroom'?'?review=1':'');
+  const path=room.href+'?review=1';
   const shared=globalThis.SchoolRecords?.sharedKey;
-  return shared?path+(path.includes('?')?'&':'?')+'puzzle='+shared:path;
+  return shared?path+'&puzzle='+shared:path;
 }
 
 function roomRestored(book, room) {
@@ -224,7 +224,7 @@ function setupSchoolTimer(number,{isSolved=()=>false,onExpire,key='paperhotel.ex
       }
       deadline=latest.deadline;
       stopped=latest.stopped===true;
-      if(stopped){remaining=latest.remaining;render();return false}
+      if(stopped){remaining=latest.remaining??remaining;render();return false}
     }
     if(stopped)return false;
     remaining=Math.max(0,deadline-Date.now());

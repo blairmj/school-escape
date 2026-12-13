@@ -2,7 +2,8 @@
 
 const roomKind=document.body.dataset.room;
 const params=new URLSearchParams(location.search);
-const story=!params.has('review')&&(roomKind==='classroom'||params.get('school')==='1');
+// 학생이 어느 교실 주소로 들어와도 같은 도전을 이어 간다. 교사용 미리보기만 별도로 연다.
+const story=params.get('review')!=='1';
 const bookKey=story?SCHOOL_STORY_KEY:SCHOOL_REVIEW_KEY;
 const book=()=>readSchoolBook(bookKey);
 const stage=RECOVERY_ROOMS.findIndex(item=>item.kind===roomKind);
@@ -116,6 +117,7 @@ function close(){
   byId('roomView').focus({preventScroll:true});
 }
 function placeJumpInDialog(){
+  if(!reviewJump)return;
   reviewJump.open=false;
   panelTop.prepend(reviewJump);
 }
@@ -148,7 +150,10 @@ function showFinish(){
   const panel=document.createElement('section');
   panel.className='finale-status finale-complete';panel.setAttribute('aria-labelledby','finishTitle');
   byId('musicGame').append(panel);
-  panel.innerHTML='<h1 id="finishTitle" tabindex="-1">하교 완료!</h1><p>오늘도 수고했어요!</p>';
+  panel.innerHTML='<h1 id="finishTitle" tabindex="-1"></h1><p></p>';
+  panel.querySelector('h1').textContent=story?'하교 완료!':'로비 미리보기 완료';
+  const message=panel.querySelector('p');
+  message.textContent=story?'일곱 방을 모두 탈출했어요! 남은 시간 '+byId('roomTime').textContent:'마지막 스위치를 켜서 정문을 열었어요.';
   LobbyGame.celebrate();
   const buttons=document.createElement('div');buttons.className='survey-actions';panel.append(buttons);
   if(story){
@@ -459,10 +464,11 @@ function inspectLock(command){
 function showGameGuide(onStart,offerResume=false){
   const minutes=(story?SCHOOL_ESCAPE_DURATION:SCHOOL_PREVIEW_DURATION)/60_000;
   const lobbyPreview=!story&&room.kind==='lobby';
+  const timeGuide=story?'일곱 방을 모두 탈출할 시간은 총 '+minutes+'분이에요.':'이 방의 미리보기 시간은 '+minutes+'분이에요.';
   modal(story?'학교 탈출':room.place+' 미리보기',
     '<p id="guideStory">'+(story?'하교 종이 울렸는데 문이 잠겼어요. 일곱 방의 퍼즐을 풀고 로비에서 정문을 열어 보세요.':lobbyPreview?'정문 잠금장치가 멈췄어요. 로비 바닥의 번호 스위치를 이어 문을 열어 보세요.':'이 방에 숨은 단서를 찾아 퍼즐을 풀어 보세요. 정답을 맞히면 문이 열려요.')+'</p>'+
     '<p id="guideFirstMove">'+(lobbyPreview?puzzle.instructions:'먼저 <strong>문 옆의 출입 패드</strong>를 눌러 문제를 보세요. 아래의 <strong>‹ ›</strong>로 방향을 돌리고 <strong>↑ ↓</strong>로 걸어요.')+'</p>'+
-    '<p id="guideTime">'+(onStart&&!offerResume?'게임 시작을 누르면 '+minutes+'분 동안 도전할 수 있어요.':'제한 시간은 '+minutes+'분이에요.')+' 힌트 한 번에 '+HINT_COST_SECONDS+'초가 줄어요.</p>'+
+    '<p id="guideTime">'+timeGuide+(onStart&&!offerResume?' <strong>게임 시작</strong>을 누르면 시간이 흘러요.':'')+' 힌트 한 번에 '+HINT_COST_SECONDS+'초가 줄어요.</p>'+
     (offerResume?'<p>풀던 게임이 있어요. 남은 시간으로 이어서 풀거나 처음부터 다시 시작할 수 있어요.</p>':''),
     onStart?'welcome':'game-guide');
   dialog.setAttribute('aria-describedby','guideStory guideFirstMove guideTime');
@@ -553,8 +559,8 @@ async function loadRoomWorld(){
 }
 
 async function start(){
-  if(room.kind==='classroom'&&params.has('review')&&SchoolRecords.lesson){
-    location.replace(recoveryRoomLink(RECOVERY_ROOMS[0],false));return;
+  if(!story&&SchoolRecords.lesson){
+    location.replace(recoveryRoomLink(RECOVERY_ROOMS[stage],false));return;
   }
   if(SchoolRecords.lesson&&!SchoolRecords.storyKey){location.replace('join.html');return}
   dialog.addEventListener('cancel',event=>{if(mandatoryDialog())event.preventDefault()});
@@ -636,12 +642,10 @@ async function start(){
     }
     close();
   });
-  reviewJump=setupReviewNavigation(story?null:room.n,{rooms:RECOVERY_ROOMS,urlFor:item=>recoveryRoomLink(item,false)});
+  reviewJump=setupReviewNavigation(room.n,{showJump:!story,rooms:RECOVERY_ROOMS,urlFor:item=>recoveryRoomLink(item,false)});
   if(story)window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
   try{
     await loadRoomWorld();
-    // Loading a room can outlast the last few seconds of a saved attempt.
-    if(story&&schoolEntryProgress(book()).status==='expired'){location.replace(schoolStartLink());return}
     resetWorld();byId('bag').hidden=!run.found.length;
     // 안내를 읽는 시간은 새 도전에 포함하지 않는다. 새로 고침은 이미 시작한 시계를 이어 쓴다.
     if(!story&&!arrival&&!(resumePreview&&visit?.escapeTimer)){

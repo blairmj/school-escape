@@ -6,7 +6,7 @@
 
 ## 학생용 게임
 
-1. 학생용 주소를 열면 **우리 반 교실** 위에 게임 안내가 뜹니다. 안내를 읽고 **게임 시작**을 누르면 10분이 시작됩니다. 문 옆의 출입 패드를 눌러 첫 문제를 확인하세요.
+1. 학생용 주소를 열면 **우리 반 교실** 위에 게임 안내가 뜹니다. **게임 시작**을 누른 순간부터 로비 정문을 열 때까지, 일곱 방에 주어지는 시간은 **총 10분**입니다. 문 옆의 출입 패드를 눌러 첫 문제를 확인하세요.
 2. 가고 싶은 곳의 바닥을 누르고, 방향을 바꿀 때는 화면을 끕니다. 문 옆 출입 패드를 클릭하거나 탭하면 그 방의 문제를 읽을 수 있습니다. 단서나 실험 도구를 누르면 그 물건을 가까이에서 살펴봅니다.
 3. 퍼즐을 풀면 문이 열리고 다음 교실로 넘어갑니다. **힌트 보기**를 누른 뒤 확인하면 남은 시간에서 30초가 줄어듭니다. 마지막 10초에는 타이머가 빨갛게 깜빡입니다.
 
@@ -16,7 +16,7 @@
 
 새 게임을 시작하면 일곱 방이 각각 문제를 뽑습니다. 음악실에서 어떤 시계가 나왔든 도서실은 따로 대출 번호와 책 배열을 정합니다. 같은 브라우저에서 새로 도전할 때는 각 방에서 직전과 다른 답이 나옵니다. 학급 공통 링크로 시작하면 그 링크의 단서와 정답이 유지됩니다.
 
-진행 중인 탭을 새로고침하면 같은 문제를 이어서 풉니다. 학생용 링크로 다시 들어오면 새로 시작하거나 이어서 풀 수 있습니다. 게임 안에서는 **안내도 → 처음부터 다시 시작**으로 다시 도전할 수 있습니다. 자리를 비운 동안에도 시간은 흐릅니다.
+다음 방으로 이동하거나 새로고침하면 남은 시간으로 이어서 풉니다. 교실 주소를 직접 열어도 같은 도전에서 아직 풀지 않은 첫 교실로 연결됩니다. 학생용 첫 화면에서는 새로 시작하거나 이어서 풀 수 있습니다. 게임 안에서는 **안내도 → 처음부터 다시 시작**으로 다시 도전할 수 있습니다. 자리를 비운 동안에도 시간은 흐릅니다.
 
 시간이 끝나면 **다시 도전**을 누르거나 그 탭을 새로고침하세요. 우리 반 교실의 안내가 뜨고, **게임 시작**을 누르면 새로 10분을 받습니다. 하교한 뒤에도 학생용 주소에서 다시 도전할 수 있습니다. 직전 게임의 설문은 **안내도 → 지난 게임 설문**에서 볼 수 있습니다.
 
@@ -47,11 +47,11 @@
 
 ## 한 교실만 미리 볼 때
 
-게임 왼쪽 위의 **교실 미리보기**에서 방을 고를 수 있습니다. 방을 직접 열면 **게임 시작**을 누른 뒤 2분이 주어집니다. 퍼즐을 풀면 문이 열리는 모습을 보고 다음 방으로 바로 이어집니다. 미리보기 기록은 학생용 10분 도전과 별도로 저장됩니다.
+교사용 미리보기는 아래 링크에서 엽니다. 한 방에 2분이 주어지며 왼쪽 위의 **교실 미리보기**에서 다른 방을 고를 수 있습니다. 미리보기 기록은 학생용 도전과 별도로 저장됩니다.
 
-[우리 반 교실](https://blairmj.github.io/school-escape/classroom.html?review=1) · [음악실](https://blairmj.github.io/school-escape/music.html) · [미술실](https://blairmj.github.io/school-escape/art.html) · [체육 준비실](https://blairmj.github.io/school-escape/sports.html) · [도서실](https://blairmj.github.io/school-escape/library.html) · [과학실](https://blairmj.github.io/school-escape/science.html) · [학교 로비](https://blairmj.github.io/school-escape/lobby.html)
+[우리 반 교실](https://blairmj.github.io/school-escape/classroom.html?review=1) · [음악실](https://blairmj.github.io/school-escape/music.html?review=1) · [미술실](https://blairmj.github.io/school-escape/art.html?review=1) · [체육 준비실](https://blairmj.github.io/school-escape/sports.html?review=1) · [도서실](https://blairmj.github.io/school-escape/library.html?review=1) · [과학실](https://blairmj.github.io/school-escape/science.html?review=1) · [학교 로비](https://blairmj.github.io/school-escape/lobby.html?review=1)
 
-[녹화와 같은 스위치판 플레이하기](https://blairmj.github.io/school-escape/lobby.html?puzzle=v1-00000000000000000000000000000008) · [정문까지 푸는 영상 보기, 22초](https://blairmj.github.io/school-escape/media/lobby-wire-demo.mp4?v=switch89)
+[녹화와 같은 스위치판 미리보기](https://blairmj.github.io/school-escape/lobby.html?review=1&puzzle=v1-00000000000000000000000000000008) · [정문까지 푸는 영상 보기, 22초](https://blairmj.github.io/school-escape/media/lobby-wire-demo.mp4?v=switch89)
 
 ## 로컬 실행과 배포
 
