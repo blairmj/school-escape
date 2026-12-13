@@ -82,7 +82,11 @@ for(const kind of ['classroom','music','art','sports','computer','library','scie
   assert.ok(balls&&Math.hypot(balls.xyz[0]-device.xyz[0],balls.xyz[2]-device.xyz[2])>4,
     'the ball shelf is a separate place to observe the moves');
   assert.equal(banks.length,3);
-  assert.equal(room.layout.columns,7);
+  assert.equal(room.layout.columns,6);
+  for(const {x} of banks){
+   assert.ok(open(x,1.9)&&seen.has(index(x,1.9).join(',')),'the cross aisle from the ball shelf to the door is clear');
+   assert.ok(!open(x,2.6),'the first remaining locker still blocks walking');
+  }
   assert.deepEqual(Array.from(compartments,slot=>slot.id),['ballOrder']);
   const [entryX,,entryZ]=room.start;
   assert.equal(room.firstView[0],entryX,'start straight down the locker aisle');

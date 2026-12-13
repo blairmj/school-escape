@@ -3,7 +3,7 @@
 const SportsComputerInteriors = (() => {
   const {size: {width, depth}, enclosure, entrance, box, rounded, patchPlane, flat,
     standard, rod, cylinder, groundShadow} = SchoolInterior;
-  const LOCKER = {width: .90, height: 1.65, front: 1.75, column: .51, columns: 7, base: .09, cap: .044};
+  const LOCKER = {width: .90, height: 1.65, front: 2.26, column: .51, columns: 6, base: .09, cap: .044};
   const LOCKER_LENGTH = LOCKER.column * LOCKER.columns;
   const TIER_HEIGHT = (LOCKER.height - LOCKER.base - LOCKER.cap) / 2;
   const BALL_RACK = {x:-1.56,z:.43,width:2.12,depth:.63,height:1.45,topShelfY:1.043};
@@ -25,7 +25,7 @@ const SportsComputerInteriors = (() => {
       {x: 3.3, finish: 'orange', color: '#c47b36'}
     ];
     const compartments = [
-      {bank:1,column:2,tier:1,id:'ballOrder',name:'회수표'}
+      {bank:1,column:1,tier:1,id:'ballOrder',name:'회수표'}
     ].map(slot => {
       const position = lockerPosition(banks[slot.bank],slot.column,slot.tier);
       const [x,,z] = position;
