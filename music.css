@@ -11,9 +11,8 @@
 }
 *{box-sizing:border-box}body{margin:0}button,a{font:inherit;touch-action:manipulation}button{cursor:pointer}button:focus-visible,a:focus-visible,summary:focus-visible,#roomView:focus-visible{outline:3px solid #316db4;outline-offset:3px}[hidden]{display:none!important}
 #musicGame{width:100%;height:100vh;height:100dvh;position:relative;isolation:isolate;overflow:hidden;background:#e1e6e9}
-#roomView,#spots,.flat-viewport{position:absolute;inset:0;width:100%;height:100%}
+#roomView,#spots{position:absolute;inset:0;width:100%;height:100%}
 #roomView{touch-action:none;cursor:grab;display:block}#roomView:active{cursor:grabbing}
-.flat-viewport{overflow:hidden;pointer-events:none}.flat-cube{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}.flat-cube .painted-face{position:absolute;width:1025px;height:1025px;left:-512.5px;top:-512.5px;backface-visibility:hidden}
 .room-head,.room-foot{position:absolute;z-index:2;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);pointer-events:none}
 .room-head{top:0}.room-foot{bottom:0;justify-content:center}.school{font-size:1rem;font-weight:650;display:flex;align-items:center;gap:.5rem;color:#25313c;background:#fafbfcf2;padding:.44rem .69rem;border-left:3px solid #4d7793;box-shadow:0 1px 3px #101b251e}.school span{font:500 .75rem/1 system-ui;color:#586775;font-variant-numeric:tabular-nums}
 .room-head nav,.movement{display:flex;pointer-events:auto}.room-head nav{gap:5px}
@@ -112,10 +111,10 @@ dialog p{font-size:1rem;line-height:1.5;margin:.375rem 0 .75rem;word-break:keep-
 .spot::before{content:'';width:12px;height:12px;background:#fff;border:3px solid #50666b;box-shadow:0 0 0 2px #fff,0 1px 6px #142d3966}
 @media(max-width:350px){.room-foot{justify-content:center}}
 .spot{width:44px;height:44px}
-.design-preview .spot::before,.design-preview .spot span{display:none}
-.design-preview .spot:focus-visible{outline-offset:0}
-.design-preview .spot{border-radius:3px;touch-action:none}
-.design-preview .clue-sheet{background:linear-gradient(135deg,#fafaf2,#eeeee3);border:1px solid #d8d8cb;box-shadow:inset -4px -3px 7px #d8d9ca}
+.school-room .spot::before,.school-room .spot span{display:none}
+.school-room .spot:focus-visible{outline-offset:0}
+.school-room .spot{border-radius:3px;touch-action:none}
+.school-room .clue-sheet{background:linear-gradient(135deg,#fafaf2,#eeeee3);border:1px solid #d8d8cb;box-shadow:inset -4px -3px 7px #d8d9ca}
 .actions{flex-direction:column;align-items:center;gap:7px}
 .actions button{width:100%;max-width:22.5rem;min-height:var(--control-height);font-size:1rem;font-weight:650}
 .actions button.primary{background:#235e55;color:#fff;border-color:#17463e;box-shadow:0 2px 0 #173f38}

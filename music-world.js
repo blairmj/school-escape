@@ -45,7 +45,7 @@ function cameraPath(start,waypoints,clearSegment){
   return points;
 }
 
-async function createMusicWorld({onInspect,onReadyToMove,onFloorVisit,onFloorMiss,room=paintedRoom,buildRoom=buildPaintedRoom}){
+async function createSchoolWorld({room,buildRoom,onInspect,onReadyToMove,onFloorVisit,onFloorMiss}){
   // Each interior supplies the same metre-based limits as its geometry.
   const roomLimits = room.bounds ?? {left:-9.06, right:9.06, front:-7.54, back:4.94};
   const obstacles = [...(room.obstacles ?? [[-3.96,-1.10,-4.96,-1.96],[1.10,3.96,-4.96,-1.96]])];
@@ -89,18 +89,11 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorVisit,onFloorMis
   const viewAngle=room.viewAngle??55;
   const camera=new School3D.PerspectiveCamera(viewAngle,1,.04,42);
   camera.rotation.order='YXZ';
-  let renderer,model,photos;
-  try {
-    renderer=SchoolWebGL.create(canvas);
-  }catch(error){if(room.interior)throw error;renderer=null}
-  model=await buildRoom(scene,room);
+  const renderer=SchoolWebGL.create(canvas);
+  const model=await buildRoom(scene,room);
   const modelTargets=new Set();
   scene.traverse(o=>{if(o.userData.inspectId)modelTargets.add(o.userData.inspectId)});
   const workbench=model.workbench;
-  if(!renderer){
-    if(room.interior)throw new Error('WebGL is required for this interior');
-    photos=paintedPhotoView(canvas,scene);
-  }
   const eye=camera.position;
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   const keys=new Set(),keyVelocity=new School3D.Vector2(),point=new School3D.Vector3(),corner=new School3D.Vector3();
@@ -170,12 +163,12 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorVisit,onFloorMis
   function resize(){
     width=Math.max(1,canvas.clientWidth);height=Math.max(1,canvas.clientHeight);
     fullRatio=Math.min(devicePixelRatio||1,1.6);movingRatio=fullRatio;slowFrames=0;wasMoving=false;
-    if(renderer){renderer.setPixelRatio(fullRatio);renderer.setSize(width,height,false)}
+    renderer.setPixelRatio(fullRatio);
+    renderer.setSize(width,height,false);
     camera.aspect=width/height;
     updateProjection();queue();
   }
   function resolutionForMotion(moving,elapsed){
-    if(!renderer)return;
     // Only the drawing buffer changes. Projection, CSS size and picking stay in screen coordinates.
     slowFrames=moving&&wasMoving&&elapsed>.050?slowFrames+1:0;
     if(slowFrames>=2){
@@ -195,9 +188,7 @@ async function createMusicWorld({onInspect,onReadyToMove,onFloorVisit,onFloorMis
     }
     camera.rotation.set(pitch,-yaw,0,'YXZ');camera.updateMatrixWorld();
     const view=viewingFloor?model.floorCamera(camera.aspect,zoom):camera;
-    model.updateViews?.(eye);
-    if(renderer)renderer.render(scene,view);
-    else photos.draw(height/(2*Math.tan(camera.fov*Math.PI/360)),yaw,pitch,eye);
+    renderer.render(scene,view);
     canvas.dataset.position=[eye.x,eye.y,eye.z].map(n=>n.toFixed(3)).join(',');
     canvas.dataset.heading=yaw.toFixed(3);
     canvas.dataset.door=openness.toFixed(3);

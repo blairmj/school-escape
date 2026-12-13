@@ -28,17 +28,19 @@ const roomHead=document.querySelector('.room-head'),movement=document.querySelec
 const panelTop=dialog.querySelector('.panel-top');
 
 function newRun(){
+  const state={revision:puzzle.revision,found:[],entry:[],solved:false};
   if(puzzle.control==='shelf'){
     const random=roomPick?SchoolQuestions.randomFrom(roomPick.detail):Math.random;
-    return {revision:puzzle.revision,found:[],entry:[],shelf:makeLibraryShelf(random),solved:false};
-  }
-  if(puzzle.control==='device')return {revision:puzzle.revision,found:[],entry:[],device:CT.fresh(room.kind),solved:false};
-  return {revision:puzzle.revision,found:[],entry:[],picked:0,solved:false};
+    state.shelf=makeLibraryShelf(random);
+  }else if(puzzle.control==='device')state.device=CT.fresh(room.kind);
+  else state.picked=0;
+  return state;
 }
 let run,world,countdown,attempt,reviewJump,opening=false,finished=false;
 function restoreRun(saved,outdated){
   run=newRun();
-  if(saved&&(!outdated||puzzle.control==='shelf'||puzzle.control==='pin')){
+  if(!saved)return;
+  if(!outdated||puzzle.control==='shelf'||puzzle.control==='pin'){
     run.found=Array.isArray(saved.found)?saved.found.filter(id=>room.clues.some(clue=>clue.id===id)&&!(outdated&&id==='loanSlip')):[];
     // 예전 저장본에서 봉투만 주웠던 학생도 단서함에서 바로 쪽지를 읽을 수 있다.
     const hadEnvelope=saved.envelopePicked===true||(Array.isArray(saved.found)&&saved.found.includes('resetOrder'));
@@ -46,7 +48,7 @@ function restoreRun(saved,outdated){
       run.found.push('powerNote');
     }
   }
-  if(saved&&!outdated){
+  if(!outdated){
     if(puzzle.control==='pin'&&Number.isInteger(saved.picked)&&saved.picked>=0&&saved.picked<=schoolQuestion.pickup.length)run.picked=saved.picked;
     if(puzzle.control==='device')run.device=CT.restore(room.kind,saved.device,run.device);
     if(Array.isArray(saved.entry)){
@@ -62,7 +64,7 @@ function restoreRun(saved,outdated){
       else if(puzzle.control==='pin'&&saved.entry.length<puzzle.answer.length&&saved.entry.every(value=>puzzle.keys.includes(value)))run.entry=saved.entry.slice();
     }
   }
-  run.solved=saved?.solved===true;
+  run.solved=saved.solved===true;
   if(run.solved&&puzzle.control==='pin')run.entry=puzzle.answer.slice();
 }
 
@@ -115,7 +117,6 @@ function action(host,label,fn,primary=false){
   host.append(button);return button;
 }
 function actions(){const host=document.createElement('div');host.className='actions';content.append(host);return host}
-function correct(){return run.entry.length===puzzle.answer.length&&puzzle.answer.every((value,i)=>run.entry[i]===value)}
 function deviceEntry(){
   if(puzzle.control==='device')return run.device;
   return run.shelf?run.shelf.map((number,slot)=>run.entry.includes(slot)?number:null):run.entry;
@@ -199,13 +200,6 @@ function solve(revealMs=0){
   }
   else openDoor();
 }
-function changed(){
-  if(countdown.check())return;
-  world.setDigits(run.entry);
-  if(correct())solve();
-  else save();
-}
-
 function collectClue(id){
   if(!run.found.includes(id)){run.found.push(id);save();logPlay('clue',id)}
   byId('bag').hidden=false;
@@ -238,7 +232,6 @@ function inspectClue(id,command){
   if(CT.clues[id]){
     modal(clue.name,'<div class="ct-clue" id="clueDetail"></div>',id==='railNote'?'rail-note':'ct-clue');
     CTDeviceUI.clue(id,byId('clueDetail'));
-    if(id==='photoDesk')action(actions(),'문 옆 제어판으로 가기',()=>{close();world.inspectTarget('lock')},true);
   }else modal(clue.name,'<div class="school-clue">'+schoolClueSvg(id)+'</div>');
   if(needsPickup&&!run.found.includes(id)){
     action(actions(),clue.name+' 얻기',()=>{
@@ -261,171 +254,16 @@ function deviceInstructions(text=puzzle.instructions){
   return text?'<p class="object-note" id="deviceInstructions">'+text+'</p>':'';
 }
 
-function shelfPanel(){
-  modal(puzzle.title,deviceInstructions()+'<div class="shelf-ticket" id="shelfCount"></div>'+
-    '<div class="shelf-row" id="shelfRow" role="group" tabindex="-1" aria-label="왼쪽부터 번호순으로 꽂힌 일곱 권"></div>'+
-    '<p class="shelf-feedback" id="shelfFeedback" role="status"></p>','shelf');
-  const feedback=byId('shelfFeedback'),row=byId('shelfRow');
-  const buttons=SHELF_BINDINGS.map((color,slot)=>{
-    const button=action(row,'',()=>{
-      if(opening||run.solved||countdown.check()||!canOpenLibraryBook(run.shelf,run.entry,slot))return;
-      if(!run.found.includes('loanSlip')){feedback.textContent='서가의 책 사이에 대출 쪽지가 있어요. 쪽지부터 찾아보세요.';return}
-      run.entry.push(slot);
-      logPlay('book',(slot+1)+':'+run.shelf[slot]);
-      world.setDigits(deviceEntry());draw();
-      if(run.shelf[slot]===schoolQuestion.loan){solve(850);return}
-      if(run.entry.length===SHELF_LIMIT)logPlay('wrong');
-      save();
-      if(retry.hidden)row.focus({preventScroll:true});
-      else retry.focus({preventScroll:true});
-    });
-    button.dataset.command='book-'+slot;
-    button.style.setProperty('--binding',color);
-    return button;
-  });
-  const retry=action(content,'다시 찾기',()=>{
-    if(countdown.check()||run.solved||opening)return;
-    if(!SchoolRecords.sharedKey)run.shelf=makeLibraryShelf();
-    run.entry=[];
-    world.setDigits(deviceEntry());save();draw();
-    row.focus({preventScroll:true});
-  });
-  retry.className='shelf-retry';
-  function draw(){
-    const last=run.shelf[run.entry.at(-1)],found=last===schoolQuestion.loan;
-    const remaining=SHELF_LIMIT-run.entry.length;
-    byId('shelfCount').textContent='남은 기회 '+remaining+'회';
-    for(const [slot,button] of buttons.entries()){
-      const opened=run.entry.includes(slot);
-      button.dataset.state=opened?'opened':'closed';
-      button.textContent=opened?run.shelf[slot]:'';
-      const description=opened?run.shelf[slot]+'번':'번호 가림';
-      button.setAttribute('aria-label','왼쪽에서 '+(slot+1)+'번째 책, '+description);
-      button.disabled=!canOpenLibraryBook(run.shelf,run.entry,slot);
-    }
-    retry.hidden=remaining>0||found;
-    if(found)feedback.textContent=schoolQuestion.loan+'번 책을 찾았어요!';
-    else if(last===undefined)feedback.textContent='';
-    else if(!remaining)feedback.textContent=last+'번이에요. 세 권을 다 펼쳤어요. '+(SchoolRecords.sharedKey?'다시 찾기를 누르면 같은 서가에서 세 번 더 찾아볼 수 있어요.':'다시 찾기를 누르면 책이 번호순으로 새로 놓여요.');
-    else feedback.textContent=last+'번 책을 펼쳤어요.';
-  }
-  draw();
-}
-
-function ballShelfPanel(){
-  if(run.solved)return;
-  collectClue('ballLine');
-  world.setBalls(run.picked);
-  const orderSlip=run.found.includes('ballOrder')
-    ? '<p class="ball-order-slip"><strong>회수표</strong> '+schoolQuestion.pickup.join(' → ')+'</p>' : '';
-  modal('공 선반','<p class="ball-task" id="ballTask" role="status"></p>'+
-    orderSlip+
-    '<div class="ball-slots" aria-hidden="true">'+BALLS.map((_,i)=>'<span>'+(i+1)+'</span>').join('')+'</div>'+
-    '<div class="ball-lane" id="ballCurrent" role="group" aria-label="여섯 자리 공 선반"></div>'+
-    '<p class="ball-feedback" id="entryFeedback" role="status"></p>','ball-shelf');
-  const lane=byId('ballCurrent'),status=byId('ballTask'),feedback=byId('entryFeedback');
-  lane.style.setProperty('--ball-slide-duration',BALL_SLIDE_MS+'ms');
-  const controls=actions();
-  let animating=false;
-  const chips=BALLS.map((label,i)=>{
-    const chip=action(lane,label,()=>pick(label));
-    chip.className='shelf-ball';chip.dataset.command=label;
-    chip.setAttribute('aria-label',label+' 공 빼기');
-    chip.style.setProperty('--ball',BALL_COLORS[i]);return chip;
-  });
-  const replay=action(controls,'움직임 다시 보기',()=>animate(run.picked));
-  const reset=action(controls,'공 다시 놓기',()=>{
-    if(animating||countdown.check())return;
-    lane.classList.remove('sliding');
-    run.picked=0;run.entry=[];world.setBalls(0);world.setDigits(run.entry);save();draw(0);prompt();
-  });
-  function draw(count){
-    const balls=ballRowAfter(count);
-    chips.forEach((chip,i)=>{
-      const pos=balls.indexOf(BALLS[i]);chip.hidden=pos<0;
-      if(pos>=0)chip.style.left=((pos+.5)*100/BALLS.length)+'%';
-      chip.disabled=animating||count===schoolQuestion.pickup.length;
-    });
-  }
-  function prompt(){
-    const n=run.picked;
-    if(!n)status.textContent=puzzle.instructions;
-    else if(animating)status.textContent=schoolQuestion.pickup[n-1]+' 공을 빼는 중이에요.';
-    else status.textContent=schoolQuestion.pickup[n-1]+' 공을 뺐어요.';
-    const complete=!animating&&n===schoolQuestion.pickup.length;
-    feedback.classList.toggle('ball-next-step',complete);
-    feedback.textContent=complete?'문 옆 번호판에 세 자리 비밀번호를 입력하세요.':'';
-    replay.hidden=reset.hidden=!n;
-    replay.disabled=reset.disabled=animating;
-  }
-  function animate(n){
-    if(animating||!n||countdown.check())return;
-    animating=true;lane.classList.remove('sliding');draw(n-1);prompt();
-    world.setBalls(n,true);
-    const removed=chips[BALLS.indexOf(schoolQuestion.pickup[n-1])];removed.classList.add('leaving');
-    setTimeout(()=>{
-      if(!lane.isConnected)return;
-      removed.classList.remove('leaving');lane.classList.add('sliding');draw(n);
-      setTimeout(()=>{if(!lane.isConnected)return;animating=false;draw(n);prompt()},BALL_SLIDE_MS);
-    },BALL_REMOVE_MS);
-  }
-  function pick(label){
-    if(animating||countdown.check()||run.solved)return;
-    if(label!==schoolQuestion.pickup[run.picked]){logPlay('wrong');feedback.textContent='회수표에서 다음에 뺄 공을 확인해 보세요.';return}
-    run.picked++;save();animate(run.picked);
-  }
-  draw(run.picked);prompt();
-}
-
-function sportsPinPanel(){
-  modal(puzzle.title,deviceInstructions()+
-    '<div class="pin-device"><output id="pinDisplay" aria-label="입력한 비밀번호"></output>'+
-    '<div id="pinKeys" role="group" aria-label="숫자 키패드"></div></div>'+
-    '<p class="ball-feedback" id="entryFeedback" role="status"></p>','sports-pin');
-  const keys=byId('pinKeys'),feedback=byId('entryFeedback');
-  function draw(){
-    byId('pinDisplay').textContent=puzzle.answer.map((_,i)=>run.entry[i]??'–').join(' ');
-    erase.disabled=!run.entry.length;
-  }
-  function press(key){
-    if(opening||run.solved||countdown.check())return;
-    feedback.textContent='';
-    if(key==='Backspace')run.entry.pop();
-    else{
-      run.entry.push(key);
-      if(run.entry.length===puzzle.answer.length&&!correct()){
-        logPlay('wrong');run.entry=[];
-        feedback.textContent='비밀번호가 맞지 않아요. 세 자리를 다시 눌러 보세요.';
-      }
-    }
-    draw();changed();
-  }
-  for(const digit of puzzle.keys){
-    const button=action(keys,digit,()=>press(digit));
-    if(digit==='0')button.className='pin-zero';
-  }
-  const erase=action(keys,'⌫',()=>press('Backspace'));
-  erase.setAttribute('aria-label','마지막 숫자 지우기');
-  keys.onkeydown=event=>{
-    if(event.ctrlKey||event.altKey||event.metaKey||!(puzzle.keys.includes(event.key)||event.key==='Backspace'))return;
-    event.preventDefault();
-    if(!event.repeat)press(event.key);
-  };
-  draw();
-  keys.firstElementChild.focus({preventScroll:true});
-}
-
-function devicePanel(kind,title,command){
-  modal(title,deviceInstructions()+'<div id="deviceSurface"></div>',kind==='computer'?'hallway-photos':'ct-device');
+function devicePanel(){
+  modal(puzzle.title,deviceInstructions()+'<div id="deviceSurface"></div>','ct-device');
   const host=byId('deviceSurface');
-  CTDeviceUI.open(kind,run.device,host,{
-    save,solve,record:logPlay,hasSample:run.found.includes('printSamples'),hasNote:run.found.includes('powerNote'),hasPhotos:run.found.includes('photoDesk'),
-    walkToDevice:id=>{close();world.inspectTarget(id)},
+  CTDeviceUI.open(room.kind,run.device,host,{
+    save,solve,record:logPlay,hasSample:run.found.includes('printSamples'),hasNote:run.found.includes('powerNote'),
     active:()=>dialog.open&&!countdown.check(),
     update:()=>world.setDigits(deviceEntry())
-  },command);
+  });
 }
-function inspectLock(command){
+function inspectLock(){
   if(run.solved||!countdown||countdown.check())return;
   if(room.kind==='lobby'){LobbyGame.panel();return}
   if(room.kind==='music'){MusicClock.dial();return}
@@ -438,51 +276,10 @@ function inspectLock(command){
     }});
     return;
   }
-  if(puzzle.control==='device')devicePanel(room.kind,puzzle.title,command);
+  if(puzzle.control==='device')devicePanel();
   else if(puzzle.control==='pin')sportsPinPanel();
   else shelfPanel();
   if(!run.solved)appendRoomTextHint(content,countdown,puzzle.hint);
-}
-
-function seatEntry(){
-  const form=document.createElement('form');
-  form.className='seat-entry';
-  form.innerHTML='<label for="seatNumber">출석번호</label>'+
-    '<input id="seatNumber" name="seat" type="text" inputmode="numeric" pattern="[0-9]{1,2}" required autocomplete="off" placeholder="예: 12" aria-describedby="seatNotice">'+
-    '<p id="seatNotice">입력한 번호와 게임 기록은 선생님의 수업 기록에 저장돼요.</p>'+
-    '<p id="seatError" role="alert" hidden></p>'+
-    '<div class="seat-actions"><button type="submit" class="primary">게임 시작</button>'+
-    '<button type="button" id="startSolo" aria-describedby="soloNotice">번호 입력 없이 플레이하기</button></div>'+
-    '<p id="soloNotice">번호 없이 플레이하면 진행 상황은 이 브라우저에만 저장돼요.</p>';
-  form.noValidate=true;
-  content.append(form);
-  const seat=form.elements.namedItem('seat'),submit=form.querySelector('[type=submit]'),solo=byId('startSolo'),error=byId('seatError');
-  if(matchMedia('(pointer:fine)').matches)seat.focus({preventScroll:true});
-  function clearError(){seat.removeAttribute('aria-invalid');seat.setAttribute('aria-describedby','seatNotice');error.hidden=true}
-  seat.addEventListener('input',clearError);
-  solo.onclick=()=>{
-    submit.disabled=solo.disabled=true;
-    const entry=new URL('./?solo=1&enter=1',location.href);
-    if(SchoolRecords.sharedKey)entry.searchParams.set('puzzle',SchoolRecords.sharedKey);
-    location.replace(entry.href);
-  };
-  form.onsubmit=async event=>{
-    event.preventDefault();
-    if(submit.disabled)return;
-    clearError();
-    const text=seat.value.trim(),number=Number(text);
-    if(!/^[0-9]{1,2}$/.test(text)||number<1){
-      error.textContent='출석번호를 1부터 99까지 입력해 주세요.';error.hidden=false;
-      seat.setAttribute('aria-invalid','true');seat.setAttribute('aria-describedby','seatError seatNotice');seat.focus();return;
-    }
-    submit.disabled=solo.disabled=true;seat.readOnly=true;submit.textContent='시작하는 중…';
-    try{
-      await SchoolRecords.join(location.hash.slice(1)||null,number);
-      location.replace('./?lesson=1&enter=1');
-    }catch(problem){
-      error.textContent=problem.message;error.hidden=false;submit.disabled=solo.disabled=false;seat.readOnly=false;submit.textContent='게임 시작';
-    }
-  };
 }
 
 function showGameGuide(onStart,offerResume=false,retryRoom=null,askSeat=false){
@@ -540,7 +337,7 @@ function directory(){
 }
 function beginTimer(){
   attempt=schoolEscapeTimer(book())?.startedAt;
-  countdown=setupSchoolTimer(room.n,{key:bookKey,isSolved:()=>run.solved,onExpire:reason=>{
+  countdown=setupSchoolTimer(room.kind,reason=>{
     logPlay('timeout');
     world.leaveWorkbench?.();
     world.clearKeys();opening=false;roomHead.inert=true;
@@ -553,7 +350,7 @@ function beginTimer(){
       writeSchoolBook(bookKey,progress);
     }
     action(content.querySelector('.actions'),'학생 설문',openSurvey);
-  }});
+  });
   const canPlay=!countdown.check();
   if(canPlay&&!run.solved)logPlay('enter');
   return canPlay;
@@ -562,7 +359,7 @@ function mandatoryDialog(){return ['timeout','welcome','error'].includes(dialog.
 
 async function loadRoomWorld(){
   if(world)return;
-  world=await createMusicWorld({
+  world=await createSchoolWorld({
     room,buildRoom:buildSchoolRoom,
     onReadyToMove:()=>!!countdown&&!dialog.open&&!opening&&!finished&&!countdown.expired,
     onFloorVisit:n=>LobbyGame.visit(n),
@@ -570,7 +367,7 @@ async function loadRoomWorld(){
     onInspect:(id,command)=>{
       if(!countdown||countdown.check())return;
       if(room.kind==='lobby'&&command==='step'){LobbyGame.visit(Number(id.slice(4)));return}
-      if(id===(room.lock?.id??'lock'))inspectLock(command);
+      if(id===(room.lock?.id??'lock'))inspectLock();
       else if(id==='ballLine')ballShelfPanel();
       else if(id==='doorGuide')modal(puzzle.doorTitle??(room.place+' 탈출'),deviceInstructions(),'door-question');
       else inspectClue(id,command);
@@ -579,7 +376,7 @@ async function loadRoomWorld(){
 }
 
 async function start(){
-  reviewJump=setupReviewNavigation(room.n,{rooms:RECOVERY_ROOMS,urlFor:testRoomLink,onSelect:copyActiveGameForRoomTest});
+  reviewJump=setupRoomNavigation(room.n);
   dialog.addEventListener('cancel',event=>{if(mandatoryDialog())event.preventDefault()});
   if(!testReady){
     modal('게임을 시작하지 못했어요.','브라우저에서 진행 상황을 저장할 수 있는지 확인해 주세요.','error');
@@ -664,7 +461,7 @@ async function start(){
     if(event.target!==dialog||mandatoryDialog())return;
     const r=dialog.getBoundingClientRect();
     if(event.clientX>=r.left&&event.clientX<=r.right&&event.clientY>=r.top&&event.clientY<=r.bottom)return;
-    const command=['mixer','shelf','ball-shelf'].includes(dialog.dataset.panel)&&world.commandAt?.(event.clientX,event.clientY);
+    const command=['shelf','ball-shelf'].includes(dialog.dataset.panel)&&world.commandAt?.(event.clientX,event.clientY);
     if(command){
       content.querySelector('[data-command="'+command+'"]')?.click();
       return;

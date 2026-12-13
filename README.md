@@ -57,4 +57,8 @@
 
 저장소 루트에서 `python -m http.server 8000`을 실행한 뒤 브라우저에서 `http://localhost:8000/`을 엽니다. `node --test`로 퍼즐 규칙, 교실 이동, 타이머, WebGL 클릭 판정을 검사할 수 있습니다. GitHub Pages는 `main` 브랜치의 루트에서 배포합니다.
 
-`index.html`이 우리 반 교실의 게임 화면이며, `school-start.js`가 새 게임과 이어 하기를 처리합니다. 방별 출제 규칙은 `school-questions.js`, 문제 안내는 `school-puzzles.js`, 장치의 규칙과 조작은 `ct-devices.js`와 `ct-panels.js`에 있습니다. `school-room.js`와 `school-routes.js`는 교실 이동을 처리합니다. 교실은 `webgl/`의 JavaScript 렌더러로 그리며 행렬 연산과 삼각분할에 외부 라이브러리를 사용합니다. [gl-matrix 라이선스](./vendor/gl-matrix-LICENSE.txt) · [earcut 라이선스](./vendor/earcut-LICENSE.txt)
+`index.html`이 우리 반 교실의 게임 화면입니다. `school-start.js`는 출석번호 입력과 새 게임·이어 하기를, `school-timer.js`는 한 도전의 남은 시간과 30초 차감을 처리합니다. 방 사이의 이동은 `school-room.js`와 `school-routes.js`에서 처리합니다.
+
+문제 출제 규칙은 `school-questions.js`, 학생에게 보여 주는 문제와 힌트는 `school-puzzles.js`에 있습니다. 책을 펼치는 동작은 `library-shelf.js`, 공 선반과 번호판은 `locker-puzzle.js`, 음악실 다이얼은 `music-clock.js`에서 수정할 수 있습니다. 교실 출입 패드·물감판·구슬 실험대의 조작은 `ct-panels.js`에 있습니다.
+
+교실은 `webgl/`의 JavaScript 렌더러로 그리며 행렬 연산과 삼각분할에 외부 라이브러리를 사용합니다. [gl-matrix 라이선스](./vendor/gl-matrix-LICENSE.txt) · [earcut 라이선스](./vendor/earcut-LICENSE.txt)

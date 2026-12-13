@@ -77,3 +77,24 @@ test('the student URL is the playable first room and earlier classroom links kee
     assert.equal(target,'./'+search+'#pad');
   }
 });
+
+test('room pages load each local asset once and agree on its cache version',()=>{
+  const versions=new Map();
+  const pages=['index','music','art','sports','library','science','lobby','survey','hallway'];
+  for(const page of pages){
+    const html=fs.readFileSync(path.join(root,page+'.html'),'utf8');
+    const assets=new Set();
+    for(const match of html.matchAll(/(?:src|href)="([^"?:]+\.(?:js|css))(\?[^"]*)?"/g)){
+      const [,asset,version='']=match;
+      assert.ok(fs.existsSync(path.join(root,asset)),page+' refers to a missing '+asset);
+      assert.ok(!assets.has(asset),page+' loads '+asset+' twice');
+      assets.add(asset);
+      if(versions.has(asset))assert.equal(versions.get(asset),version,page+' has a different version of '+asset);
+      versions.set(asset,version);
+    }
+    if(!html.includes('data-room='))continue;
+    assert.ok(assets.has('school-timer.js'),page+' needs the shared game timer');
+    assert.equal(assets.has('locker-puzzle.js'),page==='sports');
+    assert.equal(assets.has('library-shelf.js'),page==='library');
+  }
+});

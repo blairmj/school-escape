@@ -1,5 +1,13 @@
 'use strict';
 
+function imageMap(image) {
+  const texture = new School3D.Texture(image);
+  texture.colorSpace = School3D.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 // Coordinates identify clean material samples in the approved illustrations.
 // The source images are used as texture atlases. Furniture, controls and the
 // camera are independent from the artwork and keep their own depth in the room.

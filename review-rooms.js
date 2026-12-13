@@ -1,6 +1,7 @@
 'use strict';
 
-const REVIEW_ROOMS = [
+const RECOVERY_ROOMS = [
+  {n:502, place:'우리 반 교실', href:'./', kind:'classroom'},
   {n:203, place:'음악실', href:'music.html', kind:'music'},
   {n:207, place:'미술실', href:'art.html', kind:'art'},
   {n:208, place:'락커룸', href:'sports.html', kind:'sports'},
@@ -9,13 +10,10 @@ const REVIEW_ROOMS = [
   {n:209, place:'학교 로비', href:'lobby.html', kind:'lobby'}
 ];
 
-const RECOVERY_ROOMS = [{n:502,place:'우리 반 교실',href:'./',kind:'classroom'},...REVIEW_ROOMS];
+// 예전부터 이 주소로 플레이한 학생의 진행 기록도 같은 키에서 이어 읽는다.
 const SCHOOL_STORY_KEY = globalThis.SchoolRecords?.storyKey || 'paperhotel.recovery.school.v2';
 const SCHOOL_PREVIOUS_KEY = SCHOOL_STORY_KEY + '.previous';
 const SCHOOL_ESCAPE_DURATION = 20*60_000;
-const SCHOOL_PREVIEW_DURATION = 2*60_000;
-const HINT_COST_SECONDS = 30;
-const RAIL_MISS_SECONDS = 30;
 
 function schoolStartLink() {
   return playLink('./');
@@ -51,14 +49,14 @@ function schoolBookStores(key){
   return key.startsWith('school.escape.lesson.')||key.startsWith('school.escape.test.')
     ? ['sessionStorage'] : ['localStorage','sessionStorage'];
 }
-function readSchoolBook(key='paperhotel.explore.v1'){
+function readSchoolBook(key=SCHOOL_STORY_KEY){
   for(const store of schoolBookStores(key)){
     try{
       const book=JSON.parse(globalThis[store].getItem(key));
       if(book && book.visits && typeof book.visits==='object')return book;
     }catch{}
   }
-  return {room:203,visits:{}};
+  return {room:RECOVERY_ROOMS[0].n,visits:{}};
 }
 
 function writeSchoolBook(key,book){
@@ -116,57 +114,34 @@ function restartSchool(){
   location.replace(url.href);
 }
 
-function showSchoolTimeout(dialog,retry,message){
-  dialog.dataset.panel='timeout';
-  dialog.removeAttribute('aria-describedby');
-  dialog.querySelector('#panelTitle').textContent='시간이 끝났어요.';
-  const actions=document.createElement('div');
-  actions.className='actions';
-  const button=document.createElement('button');
-  button.type='button';button.className='primary';button.textContent='다시 도전';button.onclick=retry;
-  actions.append(button);
-  const body=dialog.querySelector('#panelBody');
-  body.replaceChildren(actions);
-  if(message){
-    const reason=document.createElement('p');
-    reason.textContent=message;body.prepend(reason);
+function setupRoomNavigation(number) {
+  const school = document.querySelector('.school');
+  const location = document.createElement('div');
+  location.className = 'room-location';
+  school.before(location);
+  location.append(school);
+
+  const jump = document.createElement('details');
+  jump.className = 'review-jump';
+  jump.id = 'reviewJump';
+  const summary = document.createElement('summary');
+  summary.textContent = '교실 바로가기';
+  const links = document.createElement('nav');
+  links.setAttribute('aria-label', '테스트할 교실');
+  for (const room of RECOVERY_ROOMS) {
+    const link = document.createElement('a');
+    link.href = testRoomLink(room);
+    link.textContent = room.place;
+    if (room.n === number) link.setAttribute('aria-current', 'page');
+    link.onclick = () => {
+      jump.open = false;
+      copyActiveGameForRoomTest();
+    };
+    links.append(link);
   }
-  if(!dialog.open)dialog.showModal();
-  button.focus();
-}
-
-function reviewRoomSolved(room,book=readSchoolBook()){
-  const visit=book.visits[room.n];
-  return room.kind==='music'
-    ? visit?.clockPuzzle?.solved===true
-    : visit?.reviewPuzzle?.puzzle===room.kind && visit.reviewPuzzle.solved===true;
-}
-
-function nextReviewRoom(number){
-  const index=REVIEW_ROOMS.findIndex(room=>room.n===number),book=readSchoolBook();
-  const following=[...REVIEW_ROOMS.slice(index+1),...REVIEW_ROOMS.slice(0,index)];
-  return following.find(room=>!reviewRoomSolved(room,book));
-}
-
-function setupReviewNavigation(number,{showJump=true,rooms=REVIEW_ROOMS,urlFor=room=>room.href,onSelect}={}){
-  const school=document.querySelector('.school'),location=document.createElement('div');
-  location.className='room-location';
-  school.before(location);location.append(school);
-  let jump;
-  if(showJump){
-    jump=document.createElement('details');
-    jump.className='review-jump';jump.id='reviewJump';
-    const summary=document.createElement('summary');summary.textContent='교실 바로가기';
-    const links=document.createElement('nav');links.setAttribute('aria-label','테스트할 교실');
-    for(const room of rooms){
-      const link=document.createElement('a');link.href=urlFor(room);link.textContent=room.place;
-      if(room.n===number)link.setAttribute('aria-current','page');
-      link.onclick=()=>{jump.open=false;onSelect?.(room)};
-      links.append(link);
-    }
-    jump.append(summary,links);location.append(jump);
-    document.addEventListener('click',event=>{if(!jump.contains(event.target))jump.open=false});
-  }
+  jump.append(summary, links);
+  location.append(jump);
+  document.addEventListener('click', event => { if (!jump.contains(event.target)) jump.open = false; });
   const paths={bag:'M12 5Q7 2 3 4V20Q7 18 12 21Q17 18 21 20V4Q17 2 12 5V21',map:'M3 5L9 3L15 5L21 3V19L15 21L9 19L3 21ZM9 3V19M15 5V21'};
   for(const [id,path]of Object.entries(paths)){
     const button=document.getElementById(id),label=button.textContent;
@@ -176,136 +151,4 @@ function setupReviewNavigation(number,{showJump=true,rooms=REVIEW_ROOMS,urlFor=r
     button.append(caption);
   }
   return jump;
-}
-
-function confirmRoomHint(timer, reveal){
-  if(!timer || timer.check())return;
-
-  const prompt=document.createElement('dialog');
-  prompt.className='hint-confirm';
-  prompt.setAttribute('role','alertdialog');
-  prompt.setAttribute('aria-label','힌트 확인');
-  prompt.setAttribute('aria-describedby','hintCostMessage');
-  prompt.innerHTML=`
-    <form method="dialog">
-      <p id="hintCostMessage">힌트를 보면 시간이 ${HINT_COST_SECONDS}초 줄어듭니다. 그래도 보시겠습니까?</p>
-      <div class="actions">
-        <button value="cancel" autofocus>취소</button>
-        <button value="confirm" class="primary">확인</button>
-      </div>
-    </form>`;
-  prompt.addEventListener('close',()=>{
-    const confirmed=prompt.returnValue==='confirm';
-    prompt.remove();
-    if(confirmed && timer.spendHint())reveal();
-  },{once:true});
-  document.body.append(prompt);
-  prompt.showModal();
-}
-
-function appendRoomTextHint(host,timer,text){
-  const hint=document.createElement('div');
-  hint.className='hint';
-  const trigger=document.createElement('button');
-  trigger.type='button';
-  trigger.textContent='힌트 보기';
-  trigger.setAttribute('aria-haspopup','dialog');
-  trigger.onclick=()=>confirmRoomHint(timer,()=>{
-    const message=document.createElement('p');
-    message.textContent=text;
-    message.tabIndex=-1;
-    hint.replaceChildren(message);
-    message.focus({preventScroll:true});
-  });
-  hint.append(trigger);
-  host.append(hint);
-}
-
-function setupSchoolTimer(number,{isSolved=()=>false,onExpire,key='paperhotel.explore.v1'}){
-  const shared=key===SCHOOL_STORY_KEY,progress=readSchoolBook(key);
-  const duration=shared?SCHOOL_ESCAPE_DURATION:SCHOOL_PREVIEW_DURATION;
-  const saved=shared?schoolEscapeTimer(progress):progress.visits[number]?.escapeTimer;
-  const attempt=saved?.startedAt;
-  let deadline=Number.isFinite(saved?.deadline)?saved.deadline:Date.now()+duration;
-  let expired=false,replaced=false,stopped=shared?saved?.stopped===true:isSolved();
-  let remaining=stopped?(saved?.remaining??duration):Math.max(0,deadline-Date.now());
-  const badge=document.createElement('span');badge.className='room-timer';badge.setAttribute('aria-label','남은 시간');
-  badge.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6V12L16 14"/></svg><span id="roomTime"></span>';
-  document.querySelector('.room-head > nav').append(badge);
-  const text=badge.querySelector('#roomTime');
-  function save(complete){
-    const book=readSchoolBook(key),state={deadline,remaining,expired,stopped};
-    if(shared){
-      const latest=schoolEscapeTimer(book);
-      if(!latest||latest.startedAt!==attempt||latest.stopped)return false;
-      book.escapeTimer={...latest,...state};
-    }else{
-      book.visits[number]={...book.visits[number],escapeTimer:state};
-    }
-    complete?.(book);
-    return writeSchoolBook(key,book);
-  }
-  function render(){
-    const seconds=Math.max(0,Math.ceil(remaining/1000));text.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
-    badge.dataset.expired=String(expired);badge.classList.toggle('running-low',!stopped&&seconds>0&&seconds<=10);
-  }
-  function check(reason){
-    if(replaced)return true;
-    if(shared){
-      const latest=schoolEscapeTimer(readSchoolBook(key));
-      if(!latest||latest.startedAt!==attempt){
-        replaced=true;
-        location.reload();
-        return true;
-      }
-      deadline=latest.deadline;
-      stopped=latest.stopped===true;
-      if(stopped){remaining=latest.remaining??remaining;render();return false}
-    }
-    if(stopped)return false;
-    remaining=Math.max(0,deadline-Date.now());
-    if(remaining===0&&!expired){
-      expired=true;
-      if(!shared)save();
-      render();
-      document.querySelector('.hint-confirm[open]')?.close('cancel');
-      onExpire(reason);
-    }else{
-      render();
-    }
-    return expired;
-  }
-  let tick=setInterval(check,200);
-  document.addEventListener('visibilitychange',check);window.addEventListener('pagehide',()=>clearInterval(tick));
-  window.addEventListener('pageshow',()=>{clearInterval(tick);tick=setInterval(check,200);check()});
-  if(!shared)save();
-  render();queueMicrotask(check);
-  function spend(seconds,event){
-    if(check()||stopped)return false;
-    const originalDeadline=deadline,originalRemaining=remaining;
-    deadline-=seconds*1000;
-    remaining=Math.max(0,deadline-Date.now());
-    if(!save()){deadline=originalDeadline;remaining=originalRemaining;return false}
-    if(shared){
-      const room=RECOVERY_ROOMS.find(item=>item.n===number);
-      if(room)globalThis.SchoolRecords?.event(readSchoolBook(key),room.kind,event);
-    }
-    return !check(event);
-  }
-  return {
-    get expired(){return replaced||expired||(!stopped&&Date.now()>=deadline)},check,
-    spendHint:()=>spend(HINT_COST_SECONDS,'hint'),
-    spendRailMiss:()=>spend(RAIL_MISS_SECONDS,'wrong'),
-    stop(complete){
-      if(check()||stopped)return false;
-      stopped=true;
-      if(!save(complete)){stopped=false;return false}
-      render();return true;
-    },
-    reset(){
-      if(shared)return;
-      deadline=Date.now()+duration;remaining=duration;expired=false;stopped=false;
-      save();render();
-    }
-  };
 }

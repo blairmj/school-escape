@@ -14,11 +14,6 @@ const CTDeviceUI=(()=>{
     if(options.pressed!=null)el.setAttribute('aria-pressed',String(options.pressed));
     el.disabled=!!options.disabled;return el;
   }
-  function seq(host,values){
-    const row=element(host,'div',undefined,'ct-seq');
-    values.forEach(value=>element(row,'span',value));
-    return row;
-  }
   function board(host,bits,onClick){
     const grid=element(host,'div',undefined,'ct-led');
     bits.forEach((bit,i)=>button(grid,bit?'●':'○',()=>onClick(i),{
@@ -40,22 +35,6 @@ const CTDeviceUI=(()=>{
   function targetMural(host){
     const painted=new Set([...CT.artRows.join('')].flatMap((tile,i)=>tile==='#'?[i]:[]));
     return mural(host,painted,[],null);
-  }
-  function lamps(host){
-    const row=element(host,'div',undefined,'ct-signal');
-    row.setAttribute('aria-label','수신 순서');
-    const nodes=CT.signal.map(length=>element(row,'span',length==='길'?'길게':'짧게',length==='길'?'long':'short'));
-    let play=0;
-    button(host,'신호 재생',()=>{
-      const id=++play;let time=0;
-      nodes.forEach((el,i)=>{
-        const duration=CT.signal[i]==='길'?650:260;
-        setTimeout(()=>{if(id===play&&el.isConnected)el.classList.add('active')},time);
-        setTimeout(()=>{if(id===play)el.classList.remove('active')},time+duration);
-        time+=duration+180;
-      });
-      nodes.forEach(el=>el.classList.remove('active'));
-    });
   }
   function railJournal(host,description){
     const page=element(host,'article',undefined,'rail-journal');
@@ -89,12 +68,6 @@ const CTDeviceUI=(()=>{
       element(host,'p',lines[1]);
       const demo=element(host,'div',undefined,'ink-demo');
       for(let i=0;i<3;i++)element(demo,'span',i===1?'●':'');
-    }else if(id==='joinGuide'||id==='photoDesk'){
-      HallwayPhotos.clue(id,host);
-    }else if(id==='broadcastLog')lamps(host);
-    else if(id==='broadcastRules'){
-      const list=element(host,'div',undefined,'ct-codebook');
-      for(const {label,code} of Object.values(BROADCAST_COMMANDS)){element(list,'b',code.split(' ').map(v=>v==='길'?'━':'•').join(' '));element(list,'span',label+' ('+code+')')}
     }else for(const text of lines.slice(1))element(host,'p',text);
   }
   function railWorkbench(host,state,{hasRailLog,change,record,alive,solve,message,spendRailMiss,rig}){
@@ -173,109 +146,66 @@ const CTDeviceUI=(()=>{
     }
     refresh();
   }
-  function open(kind,state,host,{save,solve,active,update,record,hasSample,hasNote,hasPhotos,hasRailLog,walkToDevice,spendRailMiss,rig},command){
+  function open(kind,state,host,{save,solve,active,update,record,hasSample,hasNote,hasRailLog,spendRailMiss,rig}){
     const controls=element(host,'div',undefined,'ct-controls');
-    const status=element(host,'p','', 'ct-feedback');
+    const status=element(host,'p','','ct-feedback');
     status.setAttribute('role','status');
     const alive=()=>controls.isConnected&&active();
-    const message=s=>{status.textContent=s};
+    const message=text=>{status.textContent=text};
     const incorrect=text=>{record('wrong');message(text)};
     const change=()=>{save();update()};
-    const group=()=>element(controls,'div',undefined,'ct-buttons');
-    const confirm=(label,fn)=>button(group(),label,()=>{if(alive())fn()},{cls:'primary'});
-    const again=(label,fn)=>button(group(),label,()=>{if(alive()){fn();message('');change();draw()}});
-    if(kind==='science'){railWorkbench(controls,state,{hasRailLog,change,record,alive,solve,message,spendRailMiss,rig});return}
-    if(kind==='computer'){
-      if(hasPhotos)HallwayPhotos.assemble(controls,state,{change,alive,record,message,solve});
-      else{
-        element(controls,'p','사진은 교실 맨 뒤 왼쪽, 사진부 컴퓨터에 있어요.');
-        confirm('사진부 컴퓨터로 가기',()=>walkToDevice('photoDesk'));
-      }
+
+    if(kind==='science'){
+      railWorkbench(controls,state,{hasRailLog,change,record,alive,solve,message,spendRailMiss,rig});
       return;
     }
-    function draw(){
-      controls.replaceChildren();
-      if(kind==='classroom'){
-        const bits=Array.from(CT.lights.join(''),Number);
-        board(controls,bits,i=>{
-          if(!alive())return;
-          if(!hasNote){message('먼저 책상 위 봉투에서 점검 쪽지를 꺼내 보세요.');return}
-          state.cell=i;change();
-          if(CT.parity(i)){const btn=controls.querySelectorAll('button')[i];btn.textContent=bits[i]?'○':'●';btn.setAttribute('aria-pressed',String(!bits[i]));solve(300)}
-          else incorrect('아직 불이 홀수 개 켜진 줄이 있어요. 가로줄과 세로줄을 하나씩 세어 보세요.');
-        });
-      }else if(kind==='art'){
-        const paint=CT.paintCells(state.drops);
-        const pair=element(controls,'div',undefined,'ink-pair');
-        if(hasSample){
-          const sample=element(pair,'figure');element(sample,'figcaption','작업대 견본');targetMural(sample);
-        }
-        const work=element(pair,'figure');element(work,'figcaption','내 물감판');
-        mural(work,paint,state.drops,i=>{
-          if(!alive())return;
-          const at=state.drops.indexOf(i);
-          if(at>=0)state.drops.splice(at,1);
-          else if(state.drops.length<CT.inkLimit)state.drops.push(i);
-          else{message('물감을 다 썼어요. 옮기고 싶은 방울을 다시 누르세요.');return}
-          change();message('');draw();
-          controls.querySelector('button[data-tile="'+i+'"]').focus({preventScroll:true});
-          if(CT.artSolved(state.drops)){message('견본과 같은 무늬예요.');solve(750);return}
-          if(state.drops.length===CT.inkLimit)incorrect('견본과 다른 칸을 찾아 방울을 옮겨 보세요.');
-        });
-        element(controls,'p','남은 물감 '+(CT.inkLimit-state.drops.length)+'방울');
-        if(!hasSample)element(controls,'p','작업대에서 견본을 찾아 가져오세요.');
-      }else if(kind==='broadcast'){
-        const order=element(controls,'ol',undefined,'ct-seq ct-broadcast-order');
-        order.setAttribute('aria-label','방송 순서');
-        ['첫 방송','두 번째','세 번째'].forEach((label,i)=>{
-          const slot=element(order,'li');
-          element(slot,'small',label);element(slot,'strong',BROADCAST_COMMANDS[state.channels[i]]?.label??'―');
-        });
-        const keys=group();
-        for(const [id,{label}] of Object.entries(BROADCAST_COMMANDS))button(keys,label,()=>addChannel(id),{disabled:state.channels.length>=3});
-        again('마지막 방송 빼기',()=>state.channels.pop());
-        confirm('방송 시작',()=>{
-          const decoded=state.channels.map(id=>BROADCAST_COMMANDS[id].code).join(' ');
-          if(state.channels.length===3&&decoded===CT.signal.join(' '))solve();
-          else if(state.channels.length<3)message('아직 빈 방송 자리가 있어요.');
-          else incorrect('고른 방송을 불빛으로 바꾸면, 신호등에서 본 순서와 같을까요?');
-        });
-      }else if(kind==='print'){
-        const grid=element(controls,'div',undefined,'ct-jobs');
-        for(const t of ['차례','스캐너','프린터'])element(grid,'strong',t);
-        for(let i=0;i<3;i++){
-          element(grid,'span',(i+1)+'차례');
-          for(let k=0;k<2;k++){
-            const index=2*i+k,select=element(grid,'select');select.setAttribute('aria-label',(i+1)+'차례 '+(k?'프린터':'스캐너'));
-            for(const value of ['',...CT.posters]){const o=element(select,'option',value?value+' 포스터':'쉬기');o.value=value}
-            select.value=state.jobs[index];select.onchange=()=>{if(alive()){state.jobs[index]=select.value;message('');change()}};
-          }
-        }
-        confirm('작업표 실행',()=>{const error=CT.schedule(state.jobs);if(error)incorrect(error);else{message('별 한 장, 달 한 장 인쇄 완료');solve(480)}});
-      }else if(kind==='council'){
-        const keys=group();
-        for(const [id,label] of Object.entries(CT.fields))button(keys,label,()=>{
-          if(!alive())return;const i=state.columns.indexOf(id);
-          if(i>=0)state.columns.splice(i,1);
-          else if(state.columns.length<2)state.columns.push(id);
-          else{message('선택한 항목을 하나 눌러 빼고 바꾸세요.');return}
-          change();message('');draw();
-        },{pressed:state.columns.includes(id)});
-        const preview=element(controls,'table',undefined,'ct-display');
-        const header=preview.createTHead().insertRow(),body=preview.createTBody();
-        const cols=[0,1].map(i=>state.columns[i]);
-        for(const id of cols)element(header,'th',CT.fields[id]??'―');
-        for(const ticket of CT.tickets){const row=body.insertRow();for(const id of cols)element(row,'td',ticket[id]??'―')}
-        confirm('전광판 게시',()=>{
-          if(state.columns.includes('name'))incorrect('복도에서 누구나 이름을 볼 수 있어요. 운영 약속을 확인하세요.');
-          else if(!state.columns.includes('time'))incorrect('입장할 시각이 보이지 않아요.');
-          else if(!state.columns.includes('id'))incorrect('두 학생은 같은 반이에요. 각자 자기 줄을 찾을 수 있을까요?');
-          else solve(450);
-        });
-      }
+    if(kind==='classroom'){
+      const bits=Array.from(CT.lights.join(''),Number);
+      board(controls,bits,cell=>{
+        if(!alive())return;
+        if(!hasNote){message('먼저 책상 위 봉투에서 점검 쪽지를 꺼내 보세요.');return}
+        state.cell=cell;
+        change();
+        if(CT.parity(cell)){
+          const button=controls.querySelectorAll('button')[cell];
+          button.textContent=bits[cell]?'○':'●';
+          button.setAttribute('aria-pressed',String(!bits[cell]));
+          solve(300);
+        }else incorrect('아직 불이 홀수 개 켜진 줄이 있어요. 가로줄과 세로줄을 하나씩 세어 보세요.');
+      });
+      return;
     }
-    function addChannel(id){if(alive()&&state.channels.length<3){state.channels.push(id);change();message('');draw()}}
-    draw();if(kind==='broadcast'&&BROADCAST_COMMANDS[command])addChannel(command);
+    if(kind==='art')drawPaintBoard();
+
+    function drawPaintBoard(){
+      controls.replaceChildren();
+      const paint=CT.paintCells(state.drops);
+      const pair=element(controls,'div',undefined,'ink-pair');
+      if(hasSample){
+        const sample=element(pair,'figure');
+        element(sample,'figcaption','작업대 견본');
+        targetMural(sample);
+      }
+      const work=element(pair,'figure');
+      element(work,'figcaption','내 물감판');
+      mural(work,paint,state.drops,cell=>{
+        if(!alive())return;
+        const at=state.drops.indexOf(cell);
+        if(at>=0)state.drops.splice(at,1);
+        else if(state.drops.length<CT.inkLimit)state.drops.push(cell);
+        else{message('물감을 다 썼어요. 옮기고 싶은 방울을 다시 누르세요.');return}
+        change();
+        message('');
+        drawPaintBoard();
+        controls.querySelector('button[data-tile="'+cell+'"]').focus({preventScroll:true});
+        if(CT.artSolved(state.drops)){
+          message('견본과 같은 무늬예요.');
+          solve(750);
+        }else if(state.drops.length===CT.inkLimit)incorrect('견본과 다른 칸을 찾아 방울을 옮겨 보세요.');
+      });
+      element(controls,'p','남은 물감 '+(CT.inkLimit-state.drops.length)+'방울');
+      if(!hasSample)element(controls,'p','작업대에서 견본을 찾아 가져오세요.');
+    }
   }
   return {open,clue};
 })();
