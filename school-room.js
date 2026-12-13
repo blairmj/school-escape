@@ -133,7 +133,12 @@ function deviceEntry(){
   if(puzzle.control==='device')return run.device;
   return run.shelf?run.shelf.map((number,slot)=>run.entry.includes(slot)?number:null):run.entry;
 }
+// 정답을 저장한 뒤의 목적지를 사용해야 이어 하기도 문 밖 풍경과 실제 도착지가 같다.
+function prepareExit(){
+  if(room.kind!=='lobby')room.exitDestination=story?schoolRoomToPlay(book()):RECOVERY_ROOMS[stage+1];
+}
 function resetWorld(){
+  if(run.solved)prepareExit();
   world.reset(run.solved,deviceEntry());
   if(puzzle.control==='pin')world.setBalls(run.picked);
   if(room.kind==='classroom')world.setEnvelopePicked(run.found.includes('powerNote'));
@@ -145,7 +150,8 @@ function openSurvey(){
 
 function showFinish(){
   byId('escape').hidden=true;
-  roomHead.hidden=true;byId('spots').hidden=true;movement.hidden=true;
+  roomHead.inert=false;roomHead.querySelector(':scope > nav').hidden=true;
+  byId('spots').hidden=true;movement.hidden=true;
   byId('roomView').setAttribute('aria-label','학교 현관');
   const panel=document.createElement('section');
   panel.className='finale-status finale-complete';panel.setAttribute('aria-labelledby','finishTitle');
@@ -158,7 +164,7 @@ function showFinish(){
   const buttons=document.createElement('div');buttons.className='survey-actions';panel.append(buttons);
   if(story){
     action(buttons,'학생 설문',openSurvey,true);
-    action(buttons,'처음부터',retrySchool);
+    action(buttons,'처음부터',restartSchool);
   }else{
     action(buttons,'우리 반 교실부터 시작',()=>location.assign(schoolStartLink()),true);
     action(buttons,'다시 풀기',()=>{
@@ -178,7 +184,7 @@ function showExit(){
   if(room.kind==='lobby'){
     showFinish();return;
   }
-  const destination=story?schoolRoomToPlay(book()):RECOVERY_ROOMS[stage+1];
+  const destination=room.exitDestination;
   notice.textContent=destination.place+'로 이동합니다.';
   setTimeout(()=>{
     if(countdown.check())return;
@@ -200,6 +206,7 @@ function solve(revealMs=0){
   run.solved=true;
   const saved=story&&room.kind!=='lobby'?save():countdown.stop(recordRestoration);
   if(!saved){run.solved=false;return}
+  prepareExit();
   // A refresh during a review transfer should continue it. A new visit allows a replay.
   if(!story)history.replaceState({...history.state,clearedReviewRoom:room.kind},'');
   logPlay('solve');
@@ -248,7 +255,7 @@ function inspectClue(id,command){
     return;
   }
   if(id==='paper'){MusicClock.showPaper();return}
-  collectClue(id);
+  if(id!=='printSamples')collectClue(id);
   if(id==='clock'){MusicClock.showClock(command==='overlay'&&run.device.overlay&&run.found.includes('paper')?0:null);return}
   if(clue.lines){
     modal(clue.lines.join(' '),'','library-note');
@@ -257,6 +264,12 @@ function inspectClue(id,command){
   if(CT.clues[id]){
     modal(clue.name,'<div class="ct-clue" id="clueDetail"></div>','ct-clue');
     CTDeviceUI.clue(id,byId('clueDetail'));
+    if(id==='printSamples'&&!run.found.includes(id)){
+      action(actions(),'작업대 견본 얻기',()=>{
+        if(countdown.check())return;
+        collectClue(id);close();
+      },true);
+    }
     if(id==='photoDesk')action(actions(),'문 옆 제어판으로 가기',()=>{close();world.inspectTarget('lock')},true);
   }else modal(clue.name,'<div class="school-clue">'+schoolClueSvg(id)+'</div>');
 }
@@ -461,24 +474,31 @@ function inspectLock(command){
   if(!run.solved)appendRoomTextHint(content,countdown,puzzle.hint);
 }
 
-function showGameGuide(onStart,offerResume=false){
+function showGameGuide(onStart,offerResume=false,retryRoom=null){
   const minutes=(story?SCHOOL_ESCAPE_DURATION:SCHOOL_PREVIEW_DURATION)/60_000;
   const lobbyPreview=!story&&room.kind==='lobby';
   const timeGuide=story?'로비 정문을 열 때까지 주어진 시간은 총 '+minutes+'분이에요.':'이 방의 미리보기 시간은 '+minutes+'분이에요.';
   modal(story?'학교 탈출':room.place+' 미리보기',
     '<p id="guideStory">'+(story?'하교 종이 울렸는데 문이 잠겼어요. 여섯 개의 방을 탈출하고 로비에서 문을 열고 나가요.':lobbyPreview?'정문 잠금장치가 멈췄어요. 로비 바닥의 번호 스위치를 이어 문을 열어 보세요.':'이 방에 숨은 단서를 찾아 퍼즐을 풀어 보세요. 정답을 맞히면 문이 열려요.')+'</p>'+
     '<p id="guideFirstMove">'+(lobbyPreview?puzzle.instructions:'먼저 <strong>문 옆의 출입 패드</strong>를 눌러 문제를 보세요. 아래의 <strong>‹ ›</strong>로 방향을 돌리고 <strong>↑ ↓</strong>로 걸어요.')+'</p>'+
-    '<p id="guideTime">'+timeGuide+(onStart&&!offerResume?' <strong>게임 시작</strong>을 누르면 시간이 흘러요.':'')+' 힌트 한 번에 '+HINT_COST_SECONDS+'초가 줄어요.</p>'+
+    '<p id="guideTime">'+timeGuide+(onStart&&!offerResume&&!retryRoom?' <strong>게임 시작</strong>을 누르면 시간이 흘러요.':'')+' 힌트 한 번에 '+HINT_COST_SECONDS+'초가 줄어요.</p>'+
+    (retryRoom?'<p>'+retryRoom.place+'에서 시간이 끝났어요. 다시 도전하면 그곳에서 시작해요.</p>':'')+
     (offerResume?'<p>풀던 게임이 있어요. 남은 시간으로 이어서 풀거나 처음부터 다시 시작할 수 있어요.</p>':''),
     onStart?'welcome':'game-guide');
   dialog.setAttribute('aria-describedby','guideStory guideFirstMove guideTime');
+  if(onStart)placeJumpInDialog();
   const buttons=actions();
   const startLabel=SchoolRecords.sharedKey?'같은 문제로 다시 시작':'새 문제로 시작';
-  const button=action(buttons,offerResume?startLabel:onStart?'게임 시작':'교실로 돌아가기',()=>{
+  function choose(choice){
+    buttons.querySelectorAll('button').forEach(b=>b.disabled=true);
+    onStart(choice);
+  }
+  const button=action(buttons,retryRoom?'다시 도전':offerResume?startLabel:onStart?'게임 시작':'교실로 돌아가기',()=>{
     if(!onStart){close();return}
-    buttons.querySelectorAll('button').forEach(b=>b.disabled=true);button.textContent='시작하는 중…';onStart('new');
+    button.textContent='시작하는 중…';choose(retryRoom?'retry':'new');
   },true);
-  if(offerResume)action(buttons,'이어서 풀기',()=>{buttons.querySelectorAll('button').forEach(b=>b.disabled=true);onStart('resume')});
+  if(offerResume)action(buttons,'이어서 풀기',()=>choose('resume'));
+  if(retryRoom)action(buttons,'처음부터 시작',()=>choose('new'));
   button.focus({preventScroll:true});
 }
 
@@ -505,7 +525,7 @@ function directory(){
     const buttons=actions();
     action(buttons,'게임 안내 다시 보기',()=>showGameGuide());
     action(buttons,'처음부터 다시 시작',()=>{
-      if(window.confirm('우리 반 교실에서 다시 시작할까요? 지금 풀던 게임의 진행은 지워져요.'))retrySchool();
+      if(window.confirm('우리 반 교실에서 다시 시작할까요? 지금 풀던 게임의 진행은 지워져요.'))restartSchool();
     });
   }else{
     modal('학교 안내도','<div class="map-list">'+RECOVERY_ROOMS.map(item=>
@@ -516,6 +536,17 @@ function restart(){
   history.replaceState(null,'');
   location.reload();
 }
+function retryExpiredRoom(){
+  if(story){location.replace(schoolRetryLink(attempt));return}
+  const progress=book(),visit=progress.visits[room.n];
+  if(visit?.escapeTimer?.deadline<=Date.now()){
+    progress.visits[room.n]={...freshRoomVisit(visit),...questionFields(),escapeTimer:{deadline:Date.now()+SCHOOL_PREVIEW_DURATION}};
+    if(!writeSchoolBook(bookKey,progress)){
+      showSchoolTimeout(dialog,retryExpiredRoom,'진행을 저장할 수 없어요. 브라우저의 저장 공간을 확인해 주세요.');return;
+    }
+  }
+  location.reload();
+}
 function beginTimer(){
   if(story)attempt=schoolEscapeTimer(book())?.startedAt;
   countdown=setupSchoolTimer(room.n,{key:bookKey,isSolved:()=>run.solved,onExpire:reason=>{
@@ -524,7 +555,7 @@ function beginTimer(){
     world.clearKeys();opening=false;roomHead.inert=true;
     byId('escape').hidden=true;
     placeJumpInDialog();
-    showSchoolTimeout(dialog,story?retrySchool:restart,reason==='wrong'?'구슬이 도착한 순서가 관찰 일지와 달라 '+RAIL_MISS_SECONDS+'초가 줄었어요.':undefined);
+    showSchoolTimeout(dialog,retryExpiredRoom,reason==='wrong'?'구슬이 도착한 순서가 관찰 일지와 달라 '+RAIL_MISS_SECONDS+'초가 줄었어요.':undefined);
     if(story){
       const progress=book();
       if(!progress.surveyTimeoutRoom&&schoolEscapeTimer(progress)?.startedAt===attempt){
@@ -563,12 +594,13 @@ async function start(){
     location.replace(recoveryRoomLink(RECOVERY_ROOMS[stage],false));return;
   }
   if(SchoolRecords.lesson&&!SchoolRecords.storyKey){location.replace('join.html');return}
+  reviewJump=setupReviewNavigation(story?null:room.n,{rooms:RECOVERY_ROOMS,newTab:story,urlFor:item=>recoveryRoomLink(item,false)});
   dialog.addEventListener('cancel',event=>{if(mandatoryDialog())event.preventDefault()});
   if(story&&room.kind==='classroom'){
     try{
       const freshEntry=!params.has('school')&&performance.getEntriesByType('navigation')[0]?.type==='navigate';
-      await enterSchool({restart:params.get('restart')==='1',freshEntry},async offerResume=>{
-        const choice=new Promise(resolve=>showGameGuide(resolve,offerResume));
+      await enterSchool({restart:params.get('restart')==='1',freshEntry,retryAttempt:params.get('retry')},async (offerResume,retryRoom)=>{
+        const choice=new Promise(resolve=>showGameGuide(resolve,offerResume,retryRoom));
         await loadRoomWorld();
         restoreRun(null,true);resetWorld();
         return choice;
@@ -580,9 +612,10 @@ async function start(){
       action(actions(),'다시 열기',()=>location.reload(),true).focus();
       return;
     }
-    if(params.has('restart')){
+    if(params.has('restart')||params.has('retry')){
       const address=new URL(location.href);
       address.searchParams.delete('restart');
+      address.searchParams.delete('retry');
       history.replaceState(history.state,'',address.href);
     }
   }
@@ -642,7 +675,6 @@ async function start(){
     }
     close();
   });
-  reviewJump=setupReviewNavigation(room.n,{showJump:!story,rooms:RECOVERY_ROOMS,urlFor:item=>recoveryRoomLink(item,false)});
   if(story)window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
   try{
     await loadRoomWorld();

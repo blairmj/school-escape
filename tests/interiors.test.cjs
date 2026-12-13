@@ -358,6 +358,34 @@ test('the classroom guide starts the clock on confirmation and preserves active 
  assert.equal(ctx.readSchoolBook(key).escapeTimer.startedAt,now);
 });
 
+test('retry restarts only the timed-out room, keeps the puzzle and archives the earlier class attempt',async()=>{
+ const data=new Map();let now=1000,reservations=0;
+ const key='school.escape.lesson.retry';
+ const ctx=vm.createContext({
+   Date:{now:()=>now},navigator:{},sessionStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},
+   SchoolRecords:{storyKey:key,lesson:true,reserve:async()=>({id:'retry-'+(++reservations)}),started(){},event(){}}
+ });
+ for(const file of ['school-questions.js','review-rooms.js','school-routes.js','school-start.js'])
+   vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
+ const plan=ctx.fixedSchoolRoute();
+ ctx.beginSchoolAttempt(plan,{id:'first'});
+ const first=ctx.readSchoolBook(key),shelf=[19,23,35,41,61,73,84];
+ for(const n of [502,203,207,208])first.visits[n]={restoration:{solved:true}};
+ // Time can expire while a correctly solved room's door is still swinging.
+ first.visits[205]={restoration:{revision:7,shelf,found:['loanSlip'],entry:[3],solved:true}};
+ first.surveyTimeoutRoom='library';first.survey={status:'draft'};
+ ctx.writeSchoolBook(key,first);now=first.escapeTimer.deadline+1;
+ const go=()=>ctx.enterSchool({retryAttempt:String(first.escapeTimer.startedAt),freshEntry:true},()=>assert.fail('retry requested another confirmation'));
+ await go();const next=ctx.readSchoolBook(key);
+ assert.equal(ctx.schoolRoomToPlay(next).kind,'library');assert.equal(next.route.step,4);
+ assert.deepEqual(next.roomPicks,first.roomPicks);
+ assert.deepEqual([...next.visits[205].restoration.shelf],shelf);assert.equal(next.visits[205].restoration.entry.length,0);
+ assert.equal(next.survey,undefined);assert.equal(next.surveyTimeoutRoom,undefined);assert.equal(next.retryFrom,'library');
+ assert.equal(next.escapeTimer.deadline,now+600000);assert.equal(next.lessonAttempt.id,'retry-1');
+ assert.equal(data.get(key+'.previous'),JSON.stringify(first));
+ now+=1400;await go();assert.deepEqual(ctx.readSchoolBook(key),next);assert.equal(reservations,1);
+});
+
 test('a hallway link resumes a live game and returns an expired game to the start guide',()=>{
  let saved=null,destination,now=2000;
  const ctx=vm.createContext({Date:{now:()=>now},localStorage:{getItem:()=>saved},location:{replace:url=>{destination=url}}});

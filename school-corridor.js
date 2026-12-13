@@ -7,11 +7,12 @@ const corridorWings={
   sports:{width:4.3,length:8.8,height:3.55,bays:4,windows:1,wall:'#e7ecdc',base:'#4c9089',trim:'#366a6d',floor:'#84a7a5'},
   library:{width:3.1,length:5.8,height:2.75,bays:2,windows:1,wall:'#ece3c9',base:'#a99a6c',trim:'#7c6951',floor:'#c6b694'},
   science:{width:3.65,length:6.8,height:3.05,bays:3,windows:-1,wall:'#e1edf1',base:'#5380af',trim:'#365578',floor:'#b9cbd1'},
+  lobby:{width:4.1,length:5.0,height:3.35,bays:2,windows:1,wall:'#fff4bf',base:'#ffc84b',trim:'#ce7038',floor:'#dfdcd2'},
   computer:{width:3.05,length:7.7,height:2.80,bays:4,windows:1,wall:'#dae6eb',base:'#5e748b',trim:'#344e69',floor:'#abbcc6'}
 };
 
 function corridorDisplay(parent,kind,width,height){
-  const {box,cylinder,patchPlane,standard}=SchoolInterior;
+  const {box,cylinder,flat,patchPlane,standard}=SchoolInterior;
   const colors=['#587a8d','#edb762','#c97868','#7b9c86','#665f78'];
   const wood=standard('#b98e65'),paper=standard('#fff8e4'),ink=standard('#344654');
   const panel=(w,h,x,y,z,color)=>box(parent,w,h,.06,x,y,z,standard(color));
@@ -47,10 +48,25 @@ function corridorDisplay(parent,kind,width,height){
       head.rotation.x=Math.PI/2;head.scale.x=1.28;
       box(parent,.028,.34,.028,x+.103,y+.16,.20,paper);
     }
+    const piano=standard('#725239');
+    box(parent,1.96,.94,.42,0,.50,.37,piano);
+    box(parent,1.98,.09,.59,0,.73,.50,piano);
+    const keys=InteriorArtwork.canvasMap(504,80,(g,w,h)=>{
+      g.fillStyle='#fff8ea';g.fillRect(0,0,w,h);
+      const step=w/21;
+      for(let i=0;i<21;i++){
+        g.fillStyle='#968c7f';g.fillRect(i*step,0,1.5,h);
+        if(i%7!==2&&i%7!==6){g.fillStyle='#29292d';g.fillRect((i+.73)*step,0,step*.52,h*.62)}
+      }
+    });
+    flat(parent,1.81,.23,0,.78,.67,keys);
   }else if(kind==='art'){
     landscape(1.28,1.25,-.78,1.66,false);landscape(1.12,1.45,.81,1.69,true);
-    box(parent,2.56,.10,.43,0,.45,.70,wood);
-    for(const x of [-.96,.96])box(parent,.10,.40,.33,x,.20,.70,ink);
+    box(parent,2.56,.10,.53,0,.77,.70,wood);
+    for(const x of [-.96,.96])box(parent,.10,.72,.43,x,.36,.70,ink);
+    for(const [i,color] of ['#e36750','#e7b343','#457da4'].entries()){
+      cylinder(parent,.094,.083,.18,.29*i-.77,.91,.74,standard(color),16);
+    }
   }else if(kind==='sports'){
     panel(width-.08,1.42,0,1.57,.0,'#699b9b');
     const court=InteriorArtwork.canvasMap(540,270,(g,w,h)=>{
@@ -64,6 +80,13 @@ function corridorDisplay(parent,kind,width,height){
     });
     patchPlane(parent,width-.24,1.25,0,1.58,.05,court);
     for(const x of [-.99,.99])panel(.065,1.34,x,1.58,.08,'#446b71');
+    for(let i=0;i<3;i++){
+      const x=-1.53+i*.48;
+      box(parent,.47,1.49,.40,x,.76,.46,ink);
+      panel(.437,1.42,x,.76,.68,'#659b96');
+      for(const y of [1.23,1.29,1.35])panel(.24,.018,x,y,.72,'#345a5e');
+      panel(.028,.12,x+.155,.75,.72,'#dbe3d9');
+    }
   }else if(kind==='library'){
     box(parent,width-.22,2.08,.11,0,1.19,-.01,wood);
     for(const y of [.22,.75,1.28,1.81,2.20])box(parent,width-.12,.075,.39,0,y,.15,wood);
@@ -90,6 +113,28 @@ function corridorDisplay(parent,kind,width,height){
       cylinder(parent,.07,.16,h,x,.90+h/2,.25,glass,16);
       cylinder(parent,.052,.052,.08,x,.94+h,.25,glass,16);
     }
+  }else if(kind==='lobby'){
+    for(const x of [-.56,.56]){
+      panel(1.12,2.19,x,1.095,.04,'#425c68');
+      panel(1.01,1.82,x,1.20,.084,'#a3d0d4');
+      panel(.79,.052,x,.94,.123,'#536d78');
+    }
+    const sign=InteriorArtwork.canvasMap(300,84,(g,w,h)=>{
+      g.fillStyle='#ffad3e';g.fillRect(0,0,w,h);g.fillStyle='#323746';
+      g.font='bold 60px "Malgun Gothic",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('정 문',w/2,h/2);
+    });
+    patchPlane(parent,1.10,.31,0,2.52,.10,sign);
+    const switches=InteriorArtwork.canvasMap(384,384,(g,w)=>{
+      const tile=w/4;
+      g.fillStyle='#e5a13c';g.fillRect(0,0,w,w);
+      g.font='bold 40px Arial';g.textAlign='center';g.textBaseline='middle';
+      for(let n=0;n<16;n++){
+        const x=n%4*tile,y=Math.floor(n/4)*tile;
+        g.fillStyle='#455464';g.fillRect(x+5,y+5,tile-10,tile-10);
+        g.fillStyle='#fff3d5';g.fillText(String(n+1),x+tile/2,y+tile/2);
+      }
+    });
+    flat(parent,2.35,2.35,0,.012,1.72,switches);
   }else if(kind==='computer'){
     const steel=standard('#586b7b');
     for(const x of [-.62,.32]){
@@ -105,10 +150,11 @@ function corridorDisplay(parent,kind,width,height){
 }
 
 // The corridor is rendered beyond the real door frame, in the door's local coordinates.
-function buildSchoolCorridor(parent,x,hinge,leafWidth,kind){
+function buildSchoolCorridor(parent,x,hinge,leafWidth,destination){
   const {box,flat,patchPlane,standard}=SchoolInterior;
+  const {kind,place}=destination;
   const corridor=new School3D.Group();
-  corridor.name=kind+' 복도';
+  corridor.name=place+' 앞 복도';
   corridor.position.x=x;
   corridor.visible=false;
   parent.add(corridor);
@@ -206,7 +252,8 @@ function buildSchoolCorridor(parent,x,hinge,leafWidth,kind){
     box(inner,.175,.034,.067,along-.356,1.02,.178,trim);
     const sign=InteriorArtwork.canvasMap(150,73,(g,w,h)=>{
       g.fillStyle='#385773';g.fillRect(0,0,w,h);g.fillStyle='#f5f4ea';
-      g.textAlign='center';g.textBaseline='middle';g.font='bold 40px Arial';g.fillText(kind==='classroom'?'5–'+(i+1):String(201+i),w/2,h/2+1);
+      const label=i===0?(kind==='lobby'?'로비':String(destination.n)):String(201+i);
+      g.textAlign='center';g.textBaseline='middle';g.font='bold 40px Arial,sans-serif';g.fillText(label,w/2,h/2+1);
     });
     patchPlane(inner,.35,.17,along,2.34,.075,sign);
     box(inner,.83,.53,.061,along-1.30,1.50,.055,wood);

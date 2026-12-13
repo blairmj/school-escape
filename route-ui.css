@@ -185,4 +185,7 @@ dialog p.floorplan-notice{
 #inspect[data-panel=welcome]{--panel-width:25rem;inset:var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);margin:auto;border-top:5px solid #346389}
 #inspect[data-panel=welcome]::backdrop{background:#13233855}
 #inspect[data-panel=welcome] .primary{font-weight:700;padding-inline:1.6rem}
+#inspect[data-panel=welcome] .panel-top{flex-wrap:wrap;gap:.5rem}
+#inspect[data-panel=welcome] .review-jump[open]{flex-basis:100%}
+#inspect[data-panel=welcome] .review-jump nav{position:static;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;max-height:35dvh;margin-top:.3rem}
 .movement button:active{background:#c9dce9;color:#143951}

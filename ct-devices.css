@@ -54,6 +54,7 @@ dialog[data-panel="ct-device"],dialog[data-panel="ct-clue"]{--panel-width:clamp(
   border:1px solid var(--grid-line);
   background:var(--grid-line);
 }
+.ct-clue .ct-stamp-grid{width:min(100%,13rem,max(5.5rem,calc(66dvh - 7.5rem)))}
 .ct-stamp-grid>[data-tile]{
   display:grid;
   place-items:center;

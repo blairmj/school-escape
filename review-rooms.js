@@ -62,17 +62,43 @@ function schoolEscapeTimer(book){
   return Number.isFinite(timer?.startedAt)&&Number.isFinite(timer.deadline)?timer:null;
 }
 
-function beginSchoolAttempt(plan,lessonAttempt=null){
-  const startedAt=Date.now();
-  const previous=readSchoolBook(SCHOOL_STORY_KEY);
-  const roomPicks=SchoolQuestions.drawRooms(previous,globalThis.SchoolRecords?.sharedKey);
-  return writeSchoolBook(SCHOOL_STORY_KEY,{
-    room:RECOVERY_ROOMS[0].n,visits:{},route:plan,roomPicks,startGuideSeen:true,...(lessonAttempt?{lessonAttempt}:{}),
-    escapeTimer:{startedAt,deadline:startedAt+SCHOOL_ESCAPE_DURATION}
-  });
+// 문제와 책의 배치는 유지하고, 시간 초과된 방에서 한 조작과 수집한 단서는 비운다.
+function freshRoomVisit(visit={}){
+  const fresh={};
+  if(visit.roomPick)fresh.roomPick=visit.roomPick;
+  if(Number.isInteger(visit.questionSet))fresh.questionSet=visit.questionSet;
+  if(Array.isArray(visit.restoration?.shelf)){
+    fresh.restoration={revision:visit.restoration.revision,shelf:visit.restoration.shelf,entry:[],found:[]};
+  }
+  return fresh;
 }
 
-function retrySchool(){
+function beginSchoolAttempt(plan,lessonAttempt=null,retryRoom=null){
+  const startedAt=Date.now();
+  const previous=readSchoolBook(SCHOOL_STORY_KEY);
+  const next={
+    room:(retryRoom??RECOVERY_ROOMS[0]).n,visits:{},route:plan,startGuideSeen:true,...(lessonAttempt?{lessonAttempt}:{}),
+    escapeTimer:{startedAt,deadline:startedAt+SCHOOL_ESCAPE_DURATION}
+  };
+  if(retryRoom){
+    next.retryFrom=retryRoom.kind;
+    next.roomPicks=previous.roomPicks;
+    if(Number.isInteger(previous.questionSet))next.questionSet=previous.questionSet;
+    const step=plan.path.indexOf(retryRoom.kind);
+    next.route={...plan,step};
+    for(const room of RECOVERY_ROOMS.slice(0,step)){
+      if(roomRestored(previous,room))next.visits[room.n]=previous.visits[room.n];
+    }
+    next.visits[retryRoom.n]=freshRoomVisit(previous.visits[retryRoom.n]);
+  }else next.roomPicks=SchoolQuestions.drawRooms(previous,globalThis.SchoolRecords?.sharedKey);
+  return writeSchoolBook(SCHOOL_STORY_KEY,next);
+}
+
+function schoolRetryLink(startedAt){
+  return playLink('./?retry='+startedAt);
+}
+
+function restartSchool(){
   const url=new URL(schoolStartLink(),location.href);
   url.searchParams.set('restart','1');
   location.replace(url.href);
@@ -110,7 +136,7 @@ function nextReviewRoom(number){
   return following.find(room=>!reviewRoomSolved(room,book));
 }
 
-function setupReviewNavigation(number,{showJump=true,rooms=REVIEW_ROOMS,urlFor=room=>room.href}={}){
+function setupReviewNavigation(number,{showJump=true,rooms=REVIEW_ROOMS,urlFor=room=>room.href,newTab=false}={}){
   const school=document.querySelector('.school'),location=document.createElement('div');
   location.className='room-location';
   school.before(location);location.append(school);
@@ -118,10 +144,14 @@ function setupReviewNavigation(number,{showJump=true,rooms=REVIEW_ROOMS,urlFor=r
   if(showJump){
     jump=document.createElement('details');
     jump.className='review-jump';jump.id='reviewJump';
-    const summary=document.createElement('summary');summary.textContent='교실 미리보기';
+    const summary=document.createElement('summary');summary.textContent='교실 바로가기';
     const links=document.createElement('nav');links.setAttribute('aria-label','검토용 교실 바로가기');
     for(const room of rooms){
       const link=document.createElement('a');link.href=urlFor(room);link.textContent=room.place;
+      if(newTab){
+        link.target='_blank';link.rel='noopener';link.title=room.place+' 미리보기 (새 탭)';
+        link.onclick=()=>{jump.open=false};
+      }
       if(room.n===number){
         link.setAttribute('aria-current','page');
         link.onclick=event=>{event.preventDefault();jump.open=false};

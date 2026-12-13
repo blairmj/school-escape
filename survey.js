@@ -34,7 +34,7 @@ function showStudentSurvey() {
   const stops = plan?.stops ?? progress.route?.stops;
   const eligible = Array.isArray(stops) && validLesson && (completed || timedOut);
   const destination = schoolRoomToPlay(progress, plan);
-  back.href = lesson && !SchoolRecords.storyKey ? 'join.html' : previous || !plan || timedOut ? schoolStartLink() : recoveryRoomLink(destination, true);
+  back.href = lesson && !SchoolRecords.storyKey ? 'join.html' : previous || !plan ? schoolStartLink() : timedOut ? schoolRetryLink(timer.startedAt) : recoveryRoomLink(destination, true);
   if (!eligible) {
     note.textContent = '게임이 끝나면 이곳에서 가장 기억에 남는 퍼즐을 고를 수 있어요.';
     back.textContent = lesson && !SchoolRecords.storyKey ? '학급으로 참여하기' : plan ? '게임으로 돌아가기' : '게임 시작';
@@ -42,7 +42,9 @@ function showStudentSurvey() {
   }
 
   back.textContent = previous ? '게임으로 돌아가기' : timedOut ? '다시 도전하기' : '결과로 돌아가기';
-  const visited = ['classroom', ...new Set(stops), finalRoom.kind]
+  const course=['classroom', ...new Set(stops), finalRoom.kind];
+  // 학급 설문은 서버에 실제 방문 기록이 있는 이번 시도의 방을 대상으로 한다.
+  const visited = course.slice(lesson?Math.max(0,course.indexOf(progress.retryFrom)):0)
     .map(id => surveyRooms.find(room => room.kind === id))
     .filter(room => room && (roomRestored(progress, room) || room.kind === timedOut));
   const saved = progress.survey;

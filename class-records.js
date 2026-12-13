@@ -56,7 +56,7 @@ globalThis.SchoolRecords=(()=>{
   }
   function showSync(text){
     let badge=document.getElementById('recordSync');
-    if(!badge&&lesson){const header=document.querySelector('.room-head nav');if(!header)return;
+    if(!badge&&lesson){const header=document.querySelector('.room-head > nav');if(!header)return;
       badge=document.createElement('span');badge.id='recordSync';badge.setAttribute('role','status');header.prepend(badge)}
     if(badge){badge.textContent=text;badge.hidden=!text}
   }

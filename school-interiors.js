@@ -314,10 +314,13 @@ const SchoolInterior = (() => {
     rounded(hinge,.26,.044,.065,-leafW+.335,1.04,.085,metal,.012);
     for (const y of [.44,1.24,2.02]) box(hinge,.036,.105,.044,-.018,y,.065,metal);
 
-    const showCorridor=buildSchoolCorridor(scene,x,hinge,leafW,room.kind);
+    let showCorridor;
     return amount => {
+      if(!showCorridor&&room.exitDestination){
+        showCorridor=buildSchoolCorridor(scene,x,hinge,leafW,room.exitDestination);
+      }
       hinge.rotation.y=(opensOut ? -1.48 : 1.48)*amount;
-      showCorridor(amount);
+      showCorridor?.(amount);
     };
   }
 
