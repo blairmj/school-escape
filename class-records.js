@@ -5,6 +5,7 @@ globalThis.SchoolRecords=(()=>{
   const contextKey='school.escape.class.context',pendingPrefix='school.escape.submit.';
   const params=new URLSearchParams(location.search);
   const lesson=params.get('lesson')==='1';
+  const solo=!lesson&&params.get('solo')==='1';
   const requestedKey=params.get('puzzle');
   const isSharedKey=value=>typeof value==='string'&&/^v1-[a-f0-9]{32}$/.test(value);
   const linkKey=isSharedKey(requestedKey)?requestedKey:null;
@@ -119,5 +120,5 @@ globalThis.SchoolRecords=(()=>{
   const active=context();
   const sharedKey=lesson?(isSharedKey(active?.sharedKey)?active.sharedKey:null):linkKey;
   const storyKey=lesson?(active?'school.escape.lesson.'+active.session:null):(sharedKey?'school.escape.preview.'+sharedKey:null);
-  return {lesson,context,join,reserve,started,event,flush,submitSurvey,sharedKey,storyKey};
+  return {lesson,solo,context,join,reserve,started,event,flush,submitSurvey,sharedKey,storyKey};
 })();

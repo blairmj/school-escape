@@ -24,8 +24,13 @@ function schoolStartLink() {
 
 function playLink(path) {
   const records=globalThis.SchoolRecords;
-  const parameter=records?.lesson?'lesson=1':records?.sharedKey?'puzzle='+records.sharedKey:'';
-  return parameter?path+(path.includes('?')?'&':'?')+parameter:path;
+  const flags=[];
+  if(records?.lesson)flags.push('lesson=1');
+  else{
+    if(records?.solo)flags.push('solo=1');
+    if(records?.sharedKey)flags.push('puzzle='+records.sharedKey);
+  }
+  return flags.length?path+(path.includes('?')?'&':'?')+flags.join('&'):path;
 }
 
 function recoveryRoomLink(room, story) {

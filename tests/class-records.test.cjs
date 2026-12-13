@@ -94,6 +94,32 @@ test('기본 주소에서는 번호만 제출하고 같은 탭의 다른 번호�
   assert.equal(openPage('?lesson=1',session,local,fetch).sharedKey,key);
 });
 
+test('번호 없는 플레이는 방 이동, 재도전, 설문에서 같은 모드를 유지하고 기존 번호의 기록과 분리된다',async()=>{
+  const session=storage(),local=storage(),key='v1-'+'b'.repeat(32);
+  const landing=openPage('',session,local,async()=>Response.json({label:'기본 주소 참여'}));
+  await landing.join(null,12);
+  const noSubmit=()=>assert.fail('번호 없는 플레이의 기록이 전송됐습니다.');
+  const enrolled=openPage('?lesson=1',session,local,noSubmit);
+  const navigation=fs.readFileSync(require.resolve('../review-rooms.js'),'utf8');
+  for(const puzzle of ['',key]){
+    const suffix=puzzle?'&puzzle='+puzzle:'';
+    const guest=openPage('?solo=1'+suffix,session,local,noSubmit);
+    assert.ok(guest.solo&&!guest.lesson);
+    assert.notEqual(guest.storyKey,enrolled.storyKey);
+    assert.equal(await guest.reserve(['music','art','sports']),null);
+    guest.event({lessonAttempt:{id:'old'},escapeTimer:{startedAt:1}},'music','solve');
+    await guest.flush();
+    const ctx=vm.createContext({SchoolRecords:guest});
+    vm.runInContext(navigation,ctx);
+    assert.equal(ctx.recoveryRoomLink({href:'music.html'},true),'music.html?school=1&solo=1'+suffix);
+    assert.equal(ctx.schoolRetryLink(123),'./?retry=123&solo=1'+suffix);
+    assert.equal(ctx.playLink('survey.html'),'survey.html?solo=1'+suffix);
+    assert.equal(ctx.recoveryRoomLink({href:'music.html'},false),'music.html?review=1'+suffix);
+  }
+  assert.equal(enrolled.context().seat,12);
+  assert.equal(openPage('?lesson=1&solo=1',session,local,noSubmit).solo,false);
+});
+
 test('방 이동 전 오프라인 기록은 재접속 후 한 번만 전달되며 연습 플레이는 기록을 만들지 않는다', async () => {
   const session = storage(), local = storage(), saved = [];
   let online = false;

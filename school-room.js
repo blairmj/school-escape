@@ -145,7 +145,7 @@ function resetWorld(){
 }
 
 function openSurvey(){
-  location.assign(playLink(SchoolRecords.lesson?'survey.html':'survey.html?solo=1'));
+  location.assign(playLink('survey.html'));
 }
 
 function showFinish(){
@@ -477,13 +477,22 @@ function seatEntry(){
   form.innerHTML='<label for="seatNumber">출석번호</label>'+
     '<input id="seatNumber" name="seat" type="text" inputmode="numeric" pattern="[0-9]{1,2}" required autocomplete="off" placeholder="예: 12" aria-describedby="seatNotice">'+
     '<p id="seatNotice">입력한 번호와 게임 기록은 선생님의 수업 기록에 저장돼요.</p>'+
-    '<p id="seatError" role="alert" hidden></p><button type="submit" class="primary">게임 시작</button>';
+    '<p id="seatError" role="alert" hidden></p>'+
+    '<div class="seat-actions"><button type="submit" class="primary">게임 시작</button>'+
+    '<button type="button" id="startSolo" aria-describedby="soloNotice">번호 입력 없이 플레이하기</button></div>'+
+    '<p id="soloNotice">번호 없이 플레이하면 진행 상황은 이 브라우저에만 저장돼요.</p>';
   form.noValidate=true;
   content.append(form);
-  const seat=form.elements.namedItem('seat'),submit=form.querySelector('button'),error=byId('seatError');
+  const seat=form.elements.namedItem('seat'),submit=form.querySelector('[type=submit]'),solo=byId('startSolo'),error=byId('seatError');
   if(matchMedia('(pointer:fine)').matches)seat.focus({preventScroll:true});
   function clearError(){seat.removeAttribute('aria-invalid');seat.setAttribute('aria-describedby','seatNotice');error.hidden=true}
   seat.addEventListener('input',clearError);
+  solo.onclick=()=>{
+    submit.disabled=solo.disabled=true;
+    const entry=new URL('./?solo=1&enter=1',location.href);
+    if(SchoolRecords.sharedKey)entry.searchParams.set('puzzle',SchoolRecords.sharedKey);
+    location.replace(entry.href);
+  };
   form.onsubmit=async event=>{
     event.preventDefault();
     if(submit.disabled)return;
@@ -493,12 +502,12 @@ function seatEntry(){
       error.textContent='출석번호를 1부터 99까지 입력해 주세요.';error.hidden=false;
       seat.setAttribute('aria-invalid','true');seat.setAttribute('aria-describedby','seatError seatNotice');seat.focus();return;
     }
-    submit.disabled=true;seat.readOnly=true;submit.textContent='시작하는 중…';
+    submit.disabled=solo.disabled=true;seat.readOnly=true;submit.textContent='시작하는 중…';
     try{
       await SchoolRecords.join(location.hash.slice(1)||null,number);
       location.replace('./?lesson=1&enter=1');
     }catch(problem){
-      error.textContent=problem.message;error.hidden=false;submit.disabled=false;seat.readOnly=false;submit.textContent='게임 시작';
+      error.textContent=problem.message;error.hidden=false;submit.disabled=solo.disabled=false;seat.readOnly=false;submit.textContent='게임 시작';
     }
   };
 }
@@ -511,7 +520,7 @@ function showGameGuide(onStart,offerResume=false,retryRoom=null,askSeat=false){
   modal(story?'학교 탈출':room.place+' 미리보기',
     '<p id="guideStory">'+(story?'하교 종이 울렸는데 문이 잠겼어요. 여섯 개의 방을 탈출하고 로비에서 문을 열고 나가요.':lobbyPreview?'정문 잠금장치가 멈췄어요. 로비 바닥의 번호 스위치를 이어 문을 열어 보세요.':'이 방에 숨은 단서를 찾아 퍼즐을 풀어 보세요. 정답을 맞히면 문이 열려요.')+'</p>'+
     '<p id="guideFirstMove">'+(lobbyPreview?puzzle.instructions:'먼저 <strong>문 옆의 출입 패드</strong>를 눌러 문제를 보세요. 아래의 <strong>‹ ›</strong>로 방향을 돌리고 <strong>↑ ↓</strong>로 걸어요.')+'</p>'+
-    '<p id="guideTime">'+timeGuide+(entering&&!offerResume&&!retryRoom?' <strong>게임 시작</strong>을 누르면 시간이 흘러요.':'')+' 힌트 한 번에 '+HINT_COST_SECONDS+'초가 줄어요.</p>'+
+    '<p id="guideTime">'+timeGuide+(entering&&!offerResume&&!retryRoom?' 플레이를 시작하면 시간이 흘러요.':'')+' 힌트 한 번에 '+HINT_COST_SECONDS+'초가 줄어요.</p>'+
     (retryRoom?'<p>'+retryRoom.place+'에서 시간이 끝났어요. 다시 도전하면 그곳에서 시작해요.</p>':'')+
     (offerResume?'<p>풀던 게임이 있어요. 남은 시간으로 이어서 풀거나 처음부터 다시 시작할 수 있어요.</p>':''),
     entering?'welcome':'game-guide');
@@ -548,7 +557,7 @@ function directory(){
     }
     link('교사용 대시보드','teacher.html');
     if(schoolEscapeTimer(readSchoolBook(SCHOOL_PREVIOUS_KEY))){
-      link('지난 게임 설문',playLink(SchoolRecords.lesson?'survey.html?previous=1':'survey.html?solo=1&previous=1'));
+      link('지난 게임 설문',playLink('survey.html?previous=1'));
     }
     content.append(menu);
     const buttons=actions();
@@ -624,7 +633,7 @@ async function start(){
   }
   reviewJump=setupReviewNavigation(story?null:room.n,{rooms:RECOVERY_ROOMS,newTab:story,urlFor:item=>recoveryRoomLink(item,false)});
   dialog.addEventListener('cancel',event=>{if(mandatoryDialog())event.preventDefault()});
-  if(story&&(!SchoolRecords.lesson||!SchoolRecords.storyKey)){
+  if(story&&!SchoolRecords.solo&&!(SchoolRecords.lesson&&SchoolRecords.storyKey)){
     if(room.kind!=='classroom'){
       const entry=new URL('./',location.href);
       if(params.has('puzzle'))entry.searchParams.set('puzzle',params.get('puzzle'));
@@ -637,7 +646,7 @@ async function start(){
     try{
       const freshEntry=!params.has('school')&&performance.getEntriesByType('navigation')[0]?.type==='navigate';
       await enterSchool({restart:params.get('restart')==='1',freshEntry,retryAttempt:params.get('retry')},async (offerResume,retryRoom)=>{
-        // The student has already read the guide and pressed Start on the number form.
+        // Both start buttons follow the same guide and start the timer after the room is ready.
         if(params.get('enter')==='1'){
           await loadRoomWorld();
           return offerResume?'resume':retryRoom?'retry':'new';
