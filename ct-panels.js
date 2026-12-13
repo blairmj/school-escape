@@ -140,7 +140,11 @@ const CTDeviceUI=(()=>{
         message((i+1)+'번 구슬이 '+step.cup+' 컵에 도착했어요. '+(step.lowerVisited?'두 갈림판이 모두':'위 갈림판만')+' 돌아갔어요.');
         await new Promise(done=>setTimeout(done,650));if(!alive())return;
       }
-      if(!misses.length){message('두 구슬 모두 관찰 일지와 같아요. 문이 열립니다!');solve(700);return}
+      if (!misses.length) {
+        message('두 구슬 모두 관찰 일지와 같아요. 문이 열립니다!');
+        solve(2_700);
+        return;
+      }
       busy=false;rig.restoreGates(state.top,state.lower);refresh();
       message(misses.join('·')+' 구슬의 컵이 일지와 달라요. '+RAIL_MISS_SECONDS+'초가 줄었어요.');
     }
