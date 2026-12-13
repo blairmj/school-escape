@@ -466,7 +466,7 @@ function showGameGuide(onStart,offerResume=false){
   const lobbyPreview=!story&&room.kind==='lobby';
   const timeGuide=story?'일곱 방을 모두 탈출할 시간은 총 '+minutes+'분이에요.':'이 방의 미리보기 시간은 '+minutes+'분이에요.';
   modal(story?'학교 탈출':room.place+' 미리보기',
-    '<p id="guideStory">'+(story?'하교 종이 울렸는데 문이 잠겼어요. 일곱 방의 퍼즐을 풀고 로비에서 정문을 열어 보세요.':lobbyPreview?'정문 잠금장치가 멈췄어요. 로비 바닥의 번호 스위치를 이어 문을 열어 보세요.':'이 방에 숨은 단서를 찾아 퍼즐을 풀어 보세요. 정답을 맞히면 문이 열려요.')+'</p>'+
+    '<p id="guideStory">'+(story?'하교 종이 울렸는데 문이 잠겼어요. 일곱 방을 탈출하고 로비에서 문을 열고 나가요.':lobbyPreview?'정문 잠금장치가 멈췄어요. 로비 바닥의 번호 스위치를 이어 문을 열어 보세요.':'이 방에 숨은 단서를 찾아 퍼즐을 풀어 보세요. 정답을 맞히면 문이 열려요.')+'</p>'+
     '<p id="guideFirstMove">'+(lobbyPreview?puzzle.instructions:'먼저 <strong>문 옆의 출입 패드</strong>를 눌러 문제를 보세요. 아래의 <strong>‹ ›</strong>로 방향을 돌리고 <strong>↑ ↓</strong>로 걸어요.')+'</p>'+
     '<p id="guideTime">'+timeGuide+(onStart&&!offerResume?' <strong>게임 시작</strong>을 누르면 시간이 흘러요.':'')+' 힌트 한 번에 '+HINT_COST_SECONDS+'초가 줄어요.</p>'+
     (offerResume?'<p>풀던 게임이 있어요. 남은 시간으로 이어서 풀거나 처음부터 다시 시작할 수 있어요.</p>':''),
