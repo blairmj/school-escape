@@ -111,10 +111,10 @@ test('번호 없는 플레이는 방 이동, 재도전, 설문에서 같은 모�
     await guest.flush();
     const ctx=vm.createContext({SchoolRecords:guest});
     vm.runInContext(navigation,ctx);
-    assert.equal(ctx.recoveryRoomLink({href:'music.html'},true),'music.html?school=1&solo=1'+suffix);
+    assert.equal(ctx.recoveryRoomLink({href:'music.html'}),'music.html?school=1&solo=1'+suffix);
     assert.equal(ctx.schoolRetryLink(123),'./?retry=123&solo=1'+suffix);
     assert.equal(ctx.playLink('survey.html'),'survey.html?solo=1'+suffix);
-    assert.equal(ctx.recoveryRoomLink({href:'music.html'},false),'music.html?review=1'+suffix);
+    assert.equal(ctx.testRoomLink({href:'music.html'}),'music.html?test=1'+suffix);
   }
   assert.equal(enrolled.context().seat,12);
   assert.equal(openPage('?lesson=1&solo=1',session,local,noSubmit).solo,false);
@@ -147,6 +147,43 @@ test('방 이동 전 오프라인 기록은 재접속 후 한 번만 전달되�
   await nextRoom.flush();
   assert.equal(local.length, 0);
   assert.deepEqual(saved.map(e => e.kind), ['enter', 'book']);
+});
+
+test('교실 바로가기는 실제 퍼즐과 남은 시간을 이어 쓰며 건너뛴 방과 학생 기록을 건드리지 않는다', async () => {
+  const session=storage(),local=storage(),key='v1-'+'3'.repeat(32);
+  const entry=openPage('?puzzle='+key,session,local,async()=>Response.json({label:'수업'}));
+  await entry.join(null,9);
+  function game(search) {
+    const SchoolRecords=openPage(search,session,local,()=>assert.fail('test room sent a student event'));
+    const ctx=vm.createContext({SchoolRecords,sessionStorage:session,localStorage:local});
+    for(const file of ['school-questions.js','review-rooms.js','school-routes.js'])
+      vm.runInContext(fs.readFileSync(require.resolve('../'+file),'utf8'),ctx);
+    return ctx;
+  }
+  const student=game('?lesson=1');
+  student.beginSchoolAttempt(student.fixedSchoolRoute(),{id:'student'});
+  const studentKey=student.SchoolRecords.storyKey,original=session.getItem(studentKey);
+  student.copyActiveGameForRoomTest();
+  const test=game('?test=1&puzzle='+key);
+  const testKey=test.SchoolRecords.storyKey,music={kind:'music',n:203};
+  assert.notEqual(testKey,studentKey);
+  assert.ok(test.selectTestRoom(music));
+  const progress=JSON.parse(session.getItem(testKey));
+  assert.deepEqual(progress.roomPicks,JSON.parse(original).roomPicks);
+  assert.deepEqual(progress.escapeTimer,JSON.parse(original).escapeTimer);
+  assert.equal(progress.lessonAttempt,undefined);
+  assert.equal(test.schoolRoomToPlay(progress).kind,'music');
+  assert.equal(progress.visits[502],undefined);
+  progress.visits[203]={restoration:{solved:true}};
+  test.writeSchoolBook(testKey,progress);
+  assert.equal(test.schoolRoomToPlay(progress).kind,'art');
+  assert.ok(test.selectTestRoom(music));
+  assert.equal(test.roomRestored(test.readSchoolBook(testKey),music),false);
+  assert.equal(session.getItem(studentKey),original);
+  const old=game('?review=1&lesson=1&puzzle='+key);
+  assert.equal(old.SchoolRecords.storyKey,testKey);
+  assert.equal(old.SchoolRecords.lesson,false);
+  assert.equal(old.recoveryRoomLink({href:'art.html'}),'art.html?school=1&test=1&puzzle='+key);
 });
 
 test('설문 전에는 이 플레이의 미전송 기록부터 보내고 다른 플레이의 대기 기록은 보존한다', async () => {

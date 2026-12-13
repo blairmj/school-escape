@@ -26,7 +26,7 @@
 2. **학급별로 기록을 나누려면** 대시보드에서 학급과 출제 방식(**학생별 무작위** 또는 **모두 같은 문제**)을 고르고 **참여 링크 복사**를 누르세요. 이 링크에서도 학생은 출석번호만 입력합니다. [교사용 대시보드](https://blairmj.github.io/school-escape/teacher.html)
 3. **수업 뒤**에는 대시보드에서 학생별 풀이 기록, 방별 소요 시간과 힌트 사용을 확인할 수 있습니다. 학생 설문은 가장 재미있었던 방, 가장 어려웠던 방, 가장 쉬웠던 방을 하나씩 묻습니다. 시간 안에 탈출하지 못한 학생도 답할 수 있습니다.
 
-풀이 기록과 제출한 설문은 담당 교사가 조회하고 CSV로 내려받을 수 있습니다. 교실 바로가기에서 여는 미리보기는 교사용입니다.
+풀이 기록과 제출한 설문은 담당 교사가 조회하고 CSV로 내려받을 수 있습니다. 수업 전에 특정 방을 점검하려면 왼쪽 위 **교실 바로가기**를 사용하세요.
 
 <details>
 <summary>교사용 퍼즐 안내와 수업 질문 펼치기</summary>
@@ -45,13 +45,13 @@
 
 호주 비버챌린지의 *Tortoise Path*에서는 거북이가 잔디밭의 각 칸을 정확히 한 번씩 방문할 경로를 찾습니다. 로비에서는 이 원리를 번호 스위치에 적용하고, 두 곳에 방향 제한을 두었습니다. 학생은 첫 스위치를 고르고, 어느 번호도 고립시키지 않으면서 정문에 도착할 경로를 계획합니다. [2022년 초등부 문제와 풀이, 28–29쪽](https://www.amt.edu.au/wp-content/uploads/2024/02/Bebras-Solution-Guide-2022-R1-Primary.pdf#page=29)
 
-## 한 교실만 미리 볼 때
+## 원하는 교실부터 테스트하기
 
-왼쪽 위의 **교실 바로가기**에서 살펴볼 방을 고를 수 있습니다. 학생용 게임에서는 미리보기가 새 탭에 열립니다. 이미 시작한 10분 도전은 원래 탭에서 계속됩니다. 아래 링크로도 열 수 있는 미리보기는 한 방에 2분이며 진행 기록을 따로 저장합니다.
+첫 화면에서 **교실 바로가기 → 음악실**을 누르면 그 자리에서 악보를 집고 시계를 살펴볼 수 있습니다. 퍼즐을 풀면 문이 열리고 미술실로 이어집니다. 바로가기로 시작한 테스트도 제한 시간은 전체 10분입니다. 플레이 도중 교실을 바꾸면 남은 시간이 이어집니다. 테스트 진행은 현재 탭에 저장됩니다.
 
-[우리 반 교실](https://blairmj.github.io/school-escape/classroom.html?review=1) · [음악실](https://blairmj.github.io/school-escape/music.html?review=1) · [미술실](https://blairmj.github.io/school-escape/art.html?review=1) · [락커룸](https://blairmj.github.io/school-escape/sports.html?review=1) · [도서실](https://blairmj.github.io/school-escape/library.html?review=1) · [과학실](https://blairmj.github.io/school-escape/science.html?review=1) · [학교 로비](https://blairmj.github.io/school-escape/lobby.html?review=1)
+[우리 반 교실](https://blairmj.github.io/school-escape/?test=1) · [음악실](https://blairmj.github.io/school-escape/music.html?test=1) · [미술실](https://blairmj.github.io/school-escape/art.html?test=1) · [락커룸](https://blairmj.github.io/school-escape/sports.html?test=1) · [도서실](https://blairmj.github.io/school-escape/library.html?test=1) · [과학실](https://blairmj.github.io/school-escape/science.html?test=1) · [학교 로비](https://blairmj.github.io/school-escape/lobby.html?test=1)
 
-[녹화와 같은 스위치판 미리보기](https://blairmj.github.io/school-escape/lobby.html?review=1&puzzle=v1-00000000000000000000000000000008) · [정문까지 푸는 영상 보기, 22초](https://blairmj.github.io/school-escape/media/lobby-wire-demo.mp4?v=switch89)
+[녹화와 같은 스위치판 풀기](https://blairmj.github.io/school-escape/lobby.html?test=1&puzzle=v1-00000000000000000000000000000008) · [정문까지 푸는 영상 보기, 22초](https://blairmj.github.io/school-escape/media/lobby-wire-demo.mp4?v=switch89)
 
 ## 로컬 실행과 배포
 

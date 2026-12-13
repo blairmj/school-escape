@@ -14,7 +14,7 @@ function showStudentSurvey() {
   const progressKey = previous ? SCHOOL_PREVIOUS_KEY : SCHOOL_STORY_KEY;
   const progress = readSchoolBook(progressKey);
   const timer = schoolEscapeTimer(progress);
-  if (!lesson && !params.has('solo') && context?.session) {
+  if (!lesson && !SchoolRecords.roomTest && !params.has('solo') && context?.session) {
     const enrolled = readSchoolBook('school.escape.lesson.' + context.session);
     if (enrolled.lessonAttempt && enrolled.escapeTimer?.startedAt >= (timer?.startedAt ?? 0)) {
       location.replace('survey.html?lesson=1');
@@ -34,7 +34,7 @@ function showStudentSurvey() {
   const stops = plan?.stops ?? progress.route?.stops;
   const eligible = Array.isArray(stops) && validLesson && (completed || timedOut);
   const destination = schoolRoomToPlay(progress, plan);
-  back.href = lesson && !SchoolRecords.storyKey ? 'join.html' : previous || !plan ? schoolStartLink() : timedOut ? schoolRetryLink(timer.startedAt) : recoveryRoomLink(destination, true);
+  back.href = lesson && !SchoolRecords.storyKey ? 'join.html' : previous || !plan ? schoolStartLink() : timedOut ? schoolRetryLink(timer.startedAt) : recoveryRoomLink(destination);
   if (!eligible) {
     note.textContent = '게임이 끝나면 이곳에서 가장 기억에 남는 퍼즐을 고를 수 있어요.';
     back.textContent = lesson && !SchoolRecords.storyKey ? '학급으로 참여하기' : plan ? '게임으로 돌아가기' : '게임 시작';

@@ -4,8 +4,10 @@ globalThis.SchoolRecords=(()=>{
   const endpoint='https://school-escape-student-intake.blair-mj.chatgpt.site/api/student/';
   const contextKey='school.escape.class.context',pendingPrefix='school.escape.submit.';
   const params=new URLSearchParams(location.search);
-  const lesson=params.get('lesson')==='1';
-  const solo=!lesson&&params.get('solo')==='1';
+  // Old bookmarked room links also open the playable room directly.
+  const roomTest=params.get('test')==='1'||params.get('review')==='1';
+  const lesson=!roomTest&&params.get('lesson')==='1';
+  const solo=!lesson&&!roomTest&&params.get('solo')==='1';
   const requestedKey=params.get('puzzle');
   const isSharedKey=value=>typeof value==='string'&&/^v1-[a-f0-9]{32}$/.test(value);
   const linkKey=isSharedKey(requestedKey)?requestedKey:null;
@@ -119,6 +121,7 @@ globalThis.SchoolRecords=(()=>{
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
   const active=context();
   const sharedKey=lesson?(isSharedKey(active?.sharedKey)?active.sharedKey:null):linkKey;
-  const storyKey=lesson?(active?'school.escape.lesson.'+active.session:null):(sharedKey?'school.escape.preview.'+sharedKey:null);
-  return {lesson,solo,context,join,reserve,started,event,flush,submitSurvey,sharedKey,storyKey};
+  const testKey='school.escape.test.'+(sharedKey??'random');
+  const storyKey=roomTest?testKey:lesson?(active?'school.escape.lesson.'+active.session:null):(sharedKey?'school.escape.preview.'+sharedKey:null);
+  return {lesson,solo,roomTest,testKey,context,join,reserve,started,event,flush,submitSurvey,sharedKey,storyKey};
 })();

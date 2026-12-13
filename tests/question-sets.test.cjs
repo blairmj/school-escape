@@ -253,7 +253,7 @@ test('new individual attempts draw solvable questions and change each previous a
   assert.ok(combinations.size>22);
 });
 
-test('one shared link reproduces every room and its hidden details across students and direct previews',()=>{
+test('one shared link reproduces every room and its hidden details across students and room shortcuts',()=>{
   const ctx=gameContext(),bank=vm.runInContext('SchoolQuestions',ctx);
   const key='v1-'+'b'.repeat(32),picks=bank.drawRooms({},key);
   const other=bank.drawRooms({},'v1-'+'8'.repeat(32));
@@ -265,8 +265,8 @@ test('one shared link reproduces every room and its hidden details across studen
   assert.deepEqual(ctx.makeLibraryShelf(bank.randomFrom(picks.library.detail)),ctx.makeLibraryShelf(bank.randomFrom(bank.sharedRoom('library',key).detail)));
   ctx.SchoolRecords={sharedKey:key,lesson:false};
   for(const room of vm.runInContext('RECOVERY_ROOMS',ctx)){
-    assert.equal(ctx.recoveryRoomLink(room,false),room.href+'?review=1&puzzle='+key);
-    assert.equal(ctx.recoveryRoomLink(room,true),room.href+'?school=1&puzzle='+key);
+    assert.equal(ctx.testRoomLink(room),room.href+'?test=1&puzzle='+key);
+    assert.equal(ctx.recoveryRoomLink(room),room.href+'?school=1&puzzle='+key);
   }
 });
 

@@ -12,7 +12,6 @@ const REVIEW_ROOMS = [
 const RECOVERY_ROOMS = [{n:502,place:'우리 반 교실',href:'./',kind:'classroom'},...REVIEW_ROOMS];
 const SCHOOL_STORY_KEY = globalThis.SchoolRecords?.storyKey || 'paperhotel.recovery.school.v2';
 const SCHOOL_PREVIOUS_KEY = SCHOOL_STORY_KEY + '.previous';
-const SCHOOL_REVIEW_KEY = 'paperhotel.recovery.review.v1'+(globalThis.SchoolRecords?.sharedKey?'.'+SchoolRecords.sharedKey:'');
 const SCHOOL_ESCAPE_DURATION = 10*60_000;
 const SCHOOL_PREVIEW_DURATION = 2*60_000;
 const HINT_COST_SECONDS = 30;
@@ -27,15 +26,19 @@ function playLink(path) {
   const flags=[];
   if(records?.lesson)flags.push('lesson=1');
   else{
-    if(records?.solo)flags.push('solo=1');
+    if(records?.roomTest)flags.push('test=1');
+    else if(records?.solo)flags.push('solo=1');
     if(records?.sharedKey)flags.push('puzzle='+records.sharedKey);
   }
   return flags.length?path+(path.includes('?')?'&':'?')+flags.join('&'):path;
 }
 
-function recoveryRoomLink(room, story) {
-  if(story)return playLink(room.href+'?school=1');
-  const path=room.href+'?review=1';
+function recoveryRoomLink(room) {
+  return playLink(room.href+'?school=1');
+}
+
+function testRoomLink(room) {
+  const path=room.href+'?test=1';
   const shared=globalThis.SchoolRecords?.sharedKey;
   return shared?path+'&puzzle='+shared:path;
 }
@@ -44,8 +47,12 @@ function roomRestored(book, room) {
   return book.visits[room.n]?.restoration?.solved===true;
 }
 
+function schoolBookStores(key){
+  return key.startsWith('school.escape.lesson.')||key.startsWith('school.escape.test.')
+    ? ['sessionStorage'] : ['localStorage','sessionStorage'];
+}
 function readSchoolBook(key='paperhotel.explore.v1'){
-  for(const store of (key.startsWith('school.escape.lesson.')?['sessionStorage']:['localStorage','sessionStorage'])){
+  for(const store of schoolBookStores(key)){
     try{
       const book=JSON.parse(globalThis[store].getItem(key));
       if(book && book.visits && typeof book.visits==='object')return book;
@@ -56,7 +63,7 @@ function readSchoolBook(key='paperhotel.explore.v1'){
 
 function writeSchoolBook(key,book){
   const value=JSON.stringify(book);
-  for(const store of (key.startsWith('school.escape.lesson.')?['sessionStorage']:['localStorage','sessionStorage'])){
+  for(const store of schoolBookStores(key)){
     try{globalThis[store].setItem(key,value);return true}catch{}
   }
   return false;
@@ -141,7 +148,7 @@ function nextReviewRoom(number){
   return following.find(room=>!reviewRoomSolved(room,book));
 }
 
-function setupReviewNavigation(number,{showJump=true,rooms=REVIEW_ROOMS,urlFor=room=>room.href,newTab=false}={}){
+function setupReviewNavigation(number,{showJump=true,rooms=REVIEW_ROOMS,urlFor=room=>room.href,onSelect}={}){
   const school=document.querySelector('.school'),location=document.createElement('div');
   location.className='room-location';
   school.before(location);location.append(school);
@@ -150,17 +157,11 @@ function setupReviewNavigation(number,{showJump=true,rooms=REVIEW_ROOMS,urlFor=r
     jump=document.createElement('details');
     jump.className='review-jump';jump.id='reviewJump';
     const summary=document.createElement('summary');summary.textContent='교실 바로가기';
-    const links=document.createElement('nav');links.setAttribute('aria-label','검토용 교실 바로가기');
+    const links=document.createElement('nav');links.setAttribute('aria-label','테스트할 교실');
     for(const room of rooms){
       const link=document.createElement('a');link.href=urlFor(room);link.textContent=room.place;
-      if(newTab){
-        link.target='_blank';link.rel='noopener';link.title=room.place+' 미리보기 (새 탭)';
-        link.onclick=()=>{jump.open=false};
-      }
-      if(room.n===number){
-        link.setAttribute('aria-current','page');
-        link.onclick=event=>{event.preventDefault();jump.open=false};
-      }
+      if(room.n===number)link.setAttribute('aria-current','page');
+      link.onclick=()=>{jump.open=false;onSelect?.(room)};
       links.append(link);
     }
     jump.append(summary,links);location.append(jump);
