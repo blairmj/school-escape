@@ -3,18 +3,19 @@
 const SportsComputerInteriors = (() => {
   const {size: {width, depth}, enclosure, entrance, box, rounded, patchPlane, flat,
     standard, rod, cylinder, groundShadow} = SchoolInterior;
-  const LOCKER = {width: .90, height: 1.65, front: 1.75, column: .51, columns: 8, base: .09, cap: .044};
+  const LOCKER = {width: .90, height: 1.65, front: 1.75, column: .51, columns: 7, base: .09, cap: .044};
   const LOCKER_LENGTH = LOCKER.column * LOCKER.columns;
   const TIER_HEIGHT = (LOCKER.height - LOCKER.base - LOCKER.cap) / 2;
-  const BALL_RACK = {x: -1.56, z: .43, width: 2.12, depth: .63, height: 1.45};
+  const BALL_RACK = {x:-1.56,z:.43,width:2.12,depth:.63,height:1.45,topShelfY:1.043};
+  const BALL_RADIUS=.137, BALL_PITCH=.302;
   const MATS = {x: -5.96, z: 3.17, width: 1.05, depth: 1.93, height: .55};
   const BENCH = {x: 5.91, z: 6.30, width: .40, depth: 2.18, height: .49};
   const DESK = {width: 1.23, depth: .72};
   const SCREEN = {width: .525, height: .304, y: 1.056, z: -.103};
 
-  function lockerPosition(bank, column, tier, span) {
+  function lockerPosition(bank, column, tier) {
     return [bank.x + LOCKER.width / 2, LOCKER.base + (tier + .5) * TIER_HEIGHT,
-      LOCKER.front + (column + span / 2) * LOCKER.column];
+      LOCKER.front + (column + .5) * LOCKER.column];
   }
 
   function sportsLayout() {
@@ -24,20 +25,22 @@ const SportsComputerInteriors = (() => {
       {x: 3.3, finish: 'orange', color: '#c47b36'}
     ];
     const compartments = [
-      {bank: 0, column: 5, span: 2, tier: 1, id: 'ballLine', name: '공의 배열'},
-      {bank: 1, column: 2, span: 1, tier: 1, id: 'ballOrder', name: '회수표'}
+      {bank:1,column:2,tier:1,id:'ballOrder',name:'회수표'}
     ].map(slot => {
-      const position = lockerPosition(banks[slot.bank],slot.column,slot.tier,slot.span);
+      const position = lockerPosition(banks[slot.bank],slot.column,slot.tier);
       const [x,,z] = position;
-      const halfFront=LOCKER.column*slot.span/2+.05;
+      const halfFront=LOCKER.column/2+.05;
       return {...slot,position,trigger:[x+.54,x+1.47,z-halfFront,z+halfFront]};
     });
-    const clues = compartments.map(({id,name,span,position:[x,y,z]}) => ({
+    const clues = compartments.map(({id,name,position:[x,y,z]}) => ({
       id,name,xyz:[x+.044,y,z],rotationY:Math.PI/2,
-      surface:{width:LOCKER.column*span-.055,height:TIER_HEIGHT-.074},approach:{x:x+.97,z}
+      surface:{width:LOCKER.column-.055,height:TIER_HEIGHT-.074},approach:{x:x+.97,z}
     }));
-    const [faceX,faceY,faceZ]=compartments[0].position;
-    clues[0].inspectionView={wide:[faceX-.10,faceY-.07,faceZ-.46],compact:[faceX-.12,faceY-.53,faceZ]};
+    const rack=BALL_RACK, frontZ=rack.z+rack.depth/2+.02;
+    const ballY=rack.topShelfY+.028+BALL_RADIUS;
+    clues.push({id:'ballLine',name:'공 선반',xyz:[rack.x,ballY,frontZ],
+      surface:{width:rack.width,height:.60},approach:{x:rack.x,z:frontZ+2.75},
+      inspectionView:{wide:[rack.x+.75,ballY,frontZ],compact:[rack.x,ballY-.40,frontZ]}});
     const obstacles = banks.map(({x}, i) => [
       x - LOCKER.width/2 - .16,
       x + LOCKER.width/2 + (compartments.some(cell => cell.bank===i) ? .55 : .16),
@@ -50,7 +53,7 @@ const SportsComputerInteriors = (() => {
       obstacles.push([x-w/2-.16,x+w/2+.16,z-d/2-.16,z+d/2+.16]);
       occluders.push([x-w/2,x+w/2,0,h,z-d/2,z+d/2]);
     }
-    return {banks, compartments, clues, obstacles, occluders};
+    return {banks,columns:LOCKER.columns,compartments,clues,obstacles,occluders};
   }
 
   function computerLayout() {
@@ -199,12 +202,9 @@ const SportsComputerInteriors = (() => {
     g.restore();
   }
 
-  function ballRackDevice(compartment,width) {
-    const radius=.066, pitch=.151, y=-.066, z=-.148;
-    const tray=standard('#576568',.61,.20);
-    box(compartment,width-.065,.026,.30,0,-.145,-.213,tray);
-    box(compartment,width-.089,.021,.023,0,-.123,-.071,tray);
-    const geometry=new School3D.SphereGeometry(radius,36,24);
+  function shelfBalls(rack) {
+    const restingY=BALL_RACK.topShelfY+.028+BALL_RADIUS;
+    const geometry=new School3D.SphereGeometry(BALL_RADIUS,36,24);
     const balls=BALLS.map((label,i)=>{
       const map=InteriorArtwork.canvasMap(512,256,(g,w,h)=>{
         g.fillStyle=BALL_COLORS[i];g.fillRect(0,0,w,h);
@@ -220,32 +220,42 @@ const SportsComputerInteriors = (() => {
       });
       const mesh=new School3D.Mesh(geometry,new School3D.MeshStandardMaterial({map,roughness:.63}));
       mesh.userData.command=label;
-      mesh.position.set(0,y,z);
-      compartment.add(mesh);
+      mesh.position.set(0,restingY,.085);
+      rack.add(mesh);
       return {label,mesh,from:0,to:0};
     });
-    let progress=1;
+    let started=null,removed;
+    const slotX=index=>(index-(BALLS.length-1)/2)*BALL_PITCH;
     function setBalls(picked,animate=false){
-      const row=ballRowAfter(picked);
+      const row=ballRowAfter(picked), before=animate&&picked?ballRowAfter(picked-1):row;
+      removed=animate&&picked?schoolQuestion.pickup[picked-1]:null;
       for(const ball of balls){
-        const index=row.indexOf(ball.label);
-        ball.mesh.visible=index>=0;
-        if(index<0)continue;
-        ball.from=ball.mesh.position.x;
-        ball.to=(index-(BALLS.length-1)/2)*pitch;
-        if(!animate)ball.mesh.position.x=ball.to;
+        const i=before.indexOf(ball.label);
+        ball.mesh.visible=i>=0;
+        if(i<0)continue;
+        ball.from=slotX(i);
+        ball.to=ball.label===removed?ball.from:slotX(row.indexOf(ball.label));
+        ball.mesh.position.set(ball.from,restingY,.085);
       }
-      progress=animate?0:1;
+      started=removed?performance.now():null;
     }
     setBalls(0);
     return {
       commandPads:balls.map(ball=>ball.mesh),setBalls,
-      animate(dt,reducedMotion){
-        if(progress===1)return false;
-        progress=reducedMotion?1:Math.min(1,progress+dt/.46);
-        const t=progress*progress*(3-2*progress);
-        for(const {mesh,from,to} of balls)if(mesh.visible)mesh.position.x=School3D.MathUtils.lerp(from,to,t);
-        return progress<1;
+      animate(reducedMotion){
+        if(started===null)return false;
+        const elapsed=performance.now()-started;
+        const progress=Math.min(1,Math.max(0,(elapsed-BALL_REMOVE_MS)/BALL_SLIDE_MS));
+        const slide=reducedMotion?Number(elapsed>=BALL_REMOVE_MS):progress*progress*(3-2*progress);
+        for(const {label,mesh,from,to} of balls){
+          if(!mesh.visible)continue;
+          if(label===removed){
+            mesh.visible=elapsed<BALL_REMOVE_MS;
+            if(!reducedMotion)mesh.position.y=restingY+.18*Math.min(1,elapsed/BALL_REMOVE_MS);
+          }else mesh.position.x=School3D.MathUtils.lerp(from,to,slide);
+        }
+        if(progress===1)started=null;
+        return started!==null;
       }
     };
   }
@@ -258,7 +268,6 @@ const SportsComputerInteriors = (() => {
     const inside = standard('#777972',.82);
     const leaves = [];
     const orderCard=imageMap(await clueBoardArt(room.clues.find(clue=>clue.id==='ballOrder')));
-    let ballDevice;
     for (const [i,bank] of banks.entries()) {
       const {x,finish,color} = bank;
       const slot = compartments.find(cell => cell.bank === i);
@@ -285,63 +294,54 @@ const SportsComputerInteriors = (() => {
               lockerDoorArt(g,x,y,150,228,numberAt(col,tier),enamel.image);
             }
           }
-          if(open)g.clearRect((columns-open.column-open.span)*150+4,(1-open.tier)*228+4,open.span*150-8,220);
+          if(open)g.clearRect((columns-open.column-1)*150+4,(1-open.tier)*228+4,142,220);
         });
         const skin=patchPlane(scene,LOCKER_LENGTH,2*TIER_HEIGHT,x+side*w/2,(h+base-cap)/2,mid,face,!!open);
         skin.rotation.y=side*Math.PI/2;
         if (!open) continue;
         const [faceX,y,z] = open.position;
-        // 앞판 그림에서 잘라 낸 창은 클릭도 통과해야 안쪽 공과 회수표를 직접 누를 수 있다.
+        // 회수표가 들어 있는 칸은 열린 문틈을 통해 안쪽 종이를 직접 누를 수 있다.
         skin.userData.pickThrough=point=>Math.abs(point.y-y)<TIER_HEIGHT*(.5-4/228)&&
-          Math.abs(point.z-z)<column*(open.span/2-4/150);
+          Math.abs(point.z-z)<column*(.5-4/150);
         const compartment = new School3D.Group();
         compartment.userData.inspectId=open.id;
         compartment.position.set(faceX,y,z);
         compartment.rotation.y = Math.PI/2;
         scene.add(compartment);
-        const slotW=column*open.span-.019, slotH=TIER_HEIGHT-.016;
+        const slotW=column-.019, slotH=TIER_HEIGHT-.016;
         box(compartment,slotW-.02,slotH,.034,0,0,-.40,inside);
         for (const yy of [-slotH/2,slotH/2]) box(compartment,slotW,.018,.41,0,yy,-.212,aluminum);
         for (const xx of [-slotW/2,slotW/2]) box(compartment,.015,slotH,.41,xx,0,-.212,metal);
         const contents=new School3D.Group();
         contents.visible=false;
         compartment.add(contents);
-        if(open.id==='ballLine')ballDevice=ballRackDevice(contents,slotW);
-        else patchPlane(contents,.40,.235,.012,-.025,-.115,orderCard);
+        patchPlane(contents,.40,.235,.012,-.025,-.115,orderCard);
         const doorW=column-.023, doorH=TIER_HEIGHT-.025;
-        const flaps=[];
-        for(let offset=0;offset<open.span;offset++){
-          const hinge=open.span===2&&offset===0?-1:1;
-          const flap=new School3D.Group();
-          flap.position.set((offset-(open.span-1)/2)*column+hinge*doorW/2,0,.009);
-          compartment.add(flap);
-          const panelX=-hinge*doorW/2, doorNumber=numberAt(open.column+open.span-1-offset,open.tier);
-          const doorMap=InteriorArtwork.canvasMap(150,228,g=>lockerDoorArt(g,0,0,150,228,doorNumber,enamel.image,true));
-          const leaf=box(flap,doorW,doorH,.018,panelX,0,0,metal);
-          const frontPanel=patchPlane(flap,doorW,doorH,panelX,0,.010,doorMap);
-          leaf.userData.lockerDoor=frontPanel.userData.lockerDoor=open.id;
-          patchPlane(flap,doorW-.024,doorH-.024,panelX,0,-.010,enamel).rotation.y=Math.PI;
-          for(const hingeY of [-.22,.22])box(compartment,.019,.067,.020,flap.position.x,hingeY,.012,aluminum);
-          flaps.push({flap,hinge});
-        }
-        leaves.push({id:open.id,trigger:open.trigger,flaps,contents,requested:false,progress:0});
+        const flap=new School3D.Group();
+        flap.position.set(doorW/2,0,.009);compartment.add(flap);
+        const panelX=-doorW/2,doorNumber=numberAt(open.column,open.tier);
+        const doorMap=InteriorArtwork.canvasMap(150,228,g=>lockerDoorArt(g,0,0,150,228,doorNumber,enamel.image,true));
+        const leaf=box(flap,doorW,doorH,.018,panelX,0,0,metal);
+        const frontPanel=patchPlane(flap,doorW,doorH,panelX,0,.010,doorMap);
+        leaf.userData.lockerDoor=frontPanel.userData.lockerDoor=open.id;
+        patchPlane(flap,doorW-.024,doorH-.024,panelX,0,-.010,enamel).rotation.y=Math.PI;
+        for(const hingeY of [-.22,.22])box(compartment,.019,.067,.020,flap.position.x,hingeY,.012,aluminum);
+        leaves.push({id:open.id,trigger:open.trigger,flap,contents,requested:false,progress:0});
       }
     }
     return {
-      commandPads:ballDevice.commandPads,
-      setBalls:ballDevice.setBalls,
       onWalk(fromX,fromZ,toX,toZ) {
         for (const leaf of leaves) {
           if (!leaf.requested && passesLocker(leaf.trigger,fromX,fromZ,toX,toZ)) leaf.requested=true;
         }
       },
       animate(dt,reducedMotion) {
-        let moving=ballDevice.animate(dt,reducedMotion);
+        let moving=false;
         for (const leaf of leaves) {
           if (!leaf.requested || leaf.progress===1) continue;
           leaf.progress=reducedMotion?1:Math.min(1,leaf.progress+dt/.22);
           leaf.contents.visible=leaf.progress>0;
-          for(const {flap,hinge} of leaf.flaps)flap.rotation.y=hinge*1.58*(1-(1-leaf.progress)**3);
+          leaf.flap.rotation.y=1.58*(1-(1-leaf.progress)**3);
           moving=moving||leaf.progress<1;
         }
         return moving;
@@ -354,7 +354,7 @@ const SportsComputerInteriors = (() => {
           leaf.requested=false;
           leaf.progress=0;
           leaf.contents.visible=false;
-          for(const {flap} of leaf.flaps)flap.rotation.y=0;
+          leaf.flap.rotation.y=0;
         }
       }
     };
@@ -377,71 +377,34 @@ const SportsComputerInteriors = (() => {
     return enter<=leave;
   }
 
-  function sportsEquipment(scene, shadow) {
-    const wood=standard('#ab8960',.70), steel=standard('#606568',.57,.28);
-    const {x,z,width:w,depth:d,height:h}=BALL_RACK;
+  function ballShelf(scene,shadow) {
+    const {x,z,width:w,depth:d,height:h,topShelfY}=BALL_RACK;
+    const wood=standard('#ab8960',.70);
+    const rack=new School3D.Group();
+    rack.userData.inspectId='ballLine';
+    rack.position.set(x,0,z);scene.add(rack);
     shadow(w+.43,d+.42,x,z,.005,.91);
-    for (const dx of [-w/2+.033,w/2-.033]) {
-      for (const dz of [-d/2+.046,d/2-.046]) {
-        rounded(scene,.066,h,.064,x+dx,h/2,z+dz,wood,.009);
+    for(const dx of [-w/2+.033,w/2-.033]){
+      for(const dz of [-d/2+.046,d/2-.046]){
+        rounded(rack,.066,h,.064,dx,h/2,dz,wood,.009);
       }
     }
-    const shelves=[.105,.555,1.043];
-    for (const y of shelves) {
-      rounded(scene,w-.081,.056,d-.05,x,y,z,wood,.009);
-      box(scene,w-.12,.031,.027,x,y+.034,z+d/2-.046,wood);
+    for(const y of [.105,.555,topShelfY]){
+      rounded(rack,w-.081,.056,d-.05,0,y,0,wood,.009);
+      box(rack,w-.12,.031,.027,0,y+.034,d/2-.046,wood);
     }
-    box(scene,w-.057,.082,.045,x,h-.077,z-d/2+.048,wood);
+    box(rack,w-.057,.30,.045,0,topShelfY+.17,-d/2+.048,wood);
+    const cones=standard('#c96a44',.72),markers=standard('#cbaa55',.79);
+    for(const dx of [.24,.54]){
+      rounded(rack,.216,.029,.211,dx,.15,.05,cones,.008);
+      cylinder(rack,.017,.088,.222,dx,.272,.05,cones,28);
+    }
+    for(let i=0;i<3;i++)cylinder(rack,.067,.103,.025,-.53,.148+i*.015,.032,markers,28);
+    return shelfBalls(rack);
+  }
 
-    const orange=InteriorArtwork.canvasMap(360,180,(g,w,h)=>{
-      g.fillStyle='#bc6c3c';
-      g.fillRect(0,0,w,h);
-      g.fillStyle='#78462670';
-      for (let i=0;i<3750;i++) g.fillRect((i*73.819)%w,(i*141.612)%h,1.5,1.3);
-      g.lineWidth=3.9;
-      g.strokeStyle='#4f3329';
-      g.beginPath();
-      g.moveTo(0,h*.50);
-      g.lineTo(w,h*.50);
-      for (const u of [w*.20,w*.70]) {
-        g.moveTo(u,0);
-        g.bezierCurveTo(u-w*.14,h*.34,u+w*.14,h*.66,u,h);
-      }
-      g.stroke();
-    });
-    const volleyball=InteriorArtwork.canvasMap(360,180,(g,w,h)=>{
-      g.fillStyle='#e5e1d5';
-      g.fillRect(0,0,w,h);
-      for (const [i,color] of ['#416c9a','#cca342','#487399','#d6ab45'].entries()) {
-        const u=i*w/4;
-        g.fillStyle=color;
-        g.beginPath();
-        g.moveTo(u,0);
-        g.quadraticCurveTo(u+w*.17,h*.56,u,h);
-        g.lineTo(u+w*.092,h);
-        g.quadraticCurveTo(u+w*.25,h*.56,u+w*.092,0);
-        g.closePath();
-        g.fill();
-      }
-    });
-    const ballMaterials=[orange,volleyball].map(map=>new School3D.MeshStandardMaterial({map,roughness:.83}));
-    const sphere=new School3D.SphereGeometry(1,28,18);
-    for (const [dx,shelf,r,type,turn] of [
-      [-.60,2,.122,0,.40],[-.31,2,.122,0,1.72],[.34,2,.108,1,1.14],[-.43,1,.105,1,2.07],[.45,1,.107,1,3.0]
-    ]) {
-      const ball=new School3D.Mesh(sphere,ballMaterials[type]);
-      ball.scale.setScalar(r);
-      ball.position.set(x+dx,shelves[shelf]+.028+r,z+.018);
-      ball.rotation.set(.12,turn,.16);
-      scene.add(ball);
-    }
-    const cones=standard('#c96a44',.72), markers=standard('#cbaa55',.79);
-    for (const dx of [.24,.54]) {
-      rounded(scene,.216,.029,.211,x+dx,.15,z+.05,cones,.008);
-      cylinder(scene,.017,.088,.222,x+dx,.272,z+.05,cones,28);
-    }
-    for (let i=0;i<3;i++) cylinder(scene,.067,.103,.025,x-.53,.148+i*.015,z+.032,markers,28);
-
+  function sportsEquipment(scene,shadow){
+    const wood=standard('#ab8960',.70),steel=standard('#606568',.57,.28);
     shadow(MATS.width+.34,MATS.depth+.49,MATS.x,MATS.z,.006,.90);
     const pads=['#536c86','#465f7a'].map(color=>standard(color,.82));
     const straps=standard('#39485a',.91);
@@ -594,7 +557,8 @@ const SportsComputerInteriors = (() => {
     return digits=>{
       g.fillStyle='#203135';g.fillRect(14,15,188,53);
       g.fillStyle='#c5e1c8';g.font='bold 32px monospace';g.textAlign='center';g.textBaseline='middle';
-      for(let i=0;i<SCHOOL_PUZZLES.sports.answer.length;i++)g.fillText(digits[i]??'–',43+43*i,42);
+      const slots=schoolQuestion.pickup.length;
+      for(let i=0;i<slots;i++)g.fillText(digits[i]??'–',face.image.width/2+(i-(slots-1)/2)*48,42);
       face.needsUpdate=true;
     };
   }
@@ -616,14 +580,19 @@ const SportsComputerInteriors = (() => {
     Object.assign(canvas.dataset,{interior:room.kind,width,depth,area:width*depth});
     if (sports) {
       sportsEquipment(scene,shadow);
+      const shelf=ballShelf(scene,shadow);
       const furniture=await lockers(scene,room,artwork,shadow);
       const setDigits=sportsKeypad(scene,room.lock);
       const [x,y,z]=room.lock.center;
       const indicator=new School3D.MeshBasicMaterial({color:'#f38d72'});
       cylinder(scene,.009,.009,.007,x+room.lock.width*.40,y+room.lock.height*.477,z+.003,indicator,24).rotation.x=Math.PI/2;
-      canvas.dataset.artwork='sports-pin-v56';
+      canvas.dataset.artwork='sports-ball-shelf';
       return {
-        ...furniture,setDigits,
+        ...furniture,setDigits,setBalls:shelf.setBalls,commandPads:shelf.commandPads,
+        animate(dt,reducedMotion){
+          const movingBalls=shelf.animate(reducedMotion);
+          return furniture.animate(dt,reducedMotion)||movingBalls;
+        },
         setDoor(amount){
           swingDoor(amount);
           indicator.color.set(amount>0?'#74d5a9':'#f38d72');

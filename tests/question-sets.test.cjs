@@ -51,6 +51,7 @@ test('saved games from each of the original 22 sets still agree with their clues
       const changed=remaining.filter((b,i)=>row.indexOf(b)!==i).length;
       row=remaining;return String(changed);
     });
+    assert.equal(counts.length,3);assert.notEqual(counts[0],'0');
     assert.deepEqual([...counts],[...puzzles.sports.answer]);
     for(let slot=0;slot<7;slot++){
       let first=true;
@@ -195,7 +196,7 @@ function solution(ctx,room,q) {
         const index=remaining.indexOf(ball);assert.ok(index>=0);
         remaining.splice(index,1);return remaining.length-index;
       });
-      assert.equal(counts.length,4);assert.ok(counts.some(Boolean));
+      assert.equal(counts.length,3);assert.ok(counts[0]>0);
       assert.equal(counts.join(''),puzzles.sports.answer.join(''));return counts.join('');
     }
     case 'library': {
@@ -206,6 +207,20 @@ function solution(ctx,room,q) {
     case 'lobby': return switchSolutions(q)[0].join('-');
   }
 }
+
+test('every saved locker variant gives three distinct pickups and a three-digit PIN',()=>{
+  const ctx=gameContext(),bank=vm.runInContext('SchoolQuestions',ctx),codes=new Set();
+  assert.equal(solution(ctx,'sports',bank.get(0)),'233');
+  // These are the v1 indexes already present in student saves and shared lessons.
+  for(let variant=0;variant<359;variant++){
+    const q=bank.forRoom('sports',{variant,detail:0});
+    assert.equal(new Set(q.pickup).size,3);
+    const code=solution(ctx,'sports',q);
+    assert.match(code,/^[1-5][0-4][0-3]$/);
+    codes.add(code);
+  }
+  assert.equal(codes.size,100);
+});
 
 test('each of the seven room draws can change while the other six stay exactly the same',()=>{
   const ctx=gameContext(),bank=vm.runInContext('SchoolQuestions',ctx);

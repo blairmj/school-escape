@@ -51,7 +51,7 @@ function newRun(){
 let run,world,countdown,attempt,reviewJump,opening=false,finished=false;
 function restoreRun(saved,outdated){
   run=newRun();
-  if(saved&&(!outdated||puzzle.control==='shelf')){
+  if(saved&&(!outdated||puzzle.control==='shelf'||puzzle.control==='pin')){
     run.found=Array.isArray(saved.found)?saved.found.filter(id=>room.clues.some(clue=>clue.id===id)&&!(outdated&&id==='loanSlip')):[];
     // 예전 저장본에서 봉투만 주웠던 학생도 단서함에서 바로 쪽지를 읽을 수 있다.
     const hadEnvelope=saved.envelopePicked===true||(Array.isArray(saved.found)&&saved.found.includes('resetOrder'));
@@ -339,41 +339,33 @@ function shelfPanel(){
   draw();
 }
 
-function ballLockerPanel(){
+function ballShelfPanel(){
   if(run.solved)return;
   collectClue('ballLine');
+  world.setBalls(run.picked);
   const orderSlip=run.found.includes('ballOrder')
     ? '<p class="ball-order-slip"><strong>회수표</strong> '+schoolQuestion.pickup.join(' → ')+'</p>' : '';
-  modal('공 꺼내기','<p class="ball-task" id="ballTask" role="status"></p>'+
+  modal('공 선반','<p class="ball-task" id="ballTask" role="status"></p>'+
     orderSlip+
     '<div class="ball-slots" aria-hidden="true">'+BALLS.map((_,i)=>'<span>'+(i+1)+'</span>').join('')+'</div>'+
     '<div class="ball-lane" id="ballCurrent" role="group" aria-label="여섯 자리 공 선반"></div>'+
-    '<div class="ball-moves" id="ballMoves" role="status" aria-atomic="true" hidden><strong>움직인 공</strong><ol></ol></div>'+
-    '<p class="ball-feedback" id="entryFeedback" role="status"></p>','ball-locker');
+    '<p class="ball-feedback" id="entryFeedback" role="status"></p>','ball-shelf');
   const lane=byId('ballCurrent'),status=byId('ballTask'),feedback=byId('entryFeedback');
-  const moves=byId('ballMoves'),counts=moves.querySelector('ol');
+  lane.style.setProperty('--ball-slide-duration',BALL_SLIDE_MS+'ms');
   const controls=actions();
   let animating=false;
   const chips=BALLS.map((label,i)=>{
     const chip=action(lane,label,()=>pick(label));
-    chip.className='locker-ball';chip.dataset.command=label;
+    chip.className='shelf-ball';chip.dataset.command=label;
     chip.setAttribute('aria-label',label+' 공 빼기');
     chip.style.setProperty('--ball',BALL_COLORS[i]);return chip;
   });
   const replay=action(controls,'움직임 다시 보기',()=>animate(run.picked));
   const reset=action(controls,'공 다시 놓기',()=>{
     if(animating||countdown.check())return;
-    run.picked=0;run.entry=[];world.setBalls(0);save();draw(0);showCounts(0);prompt();
+    lane.classList.remove('sliding');
+    run.picked=0;run.entry=[];world.setBalls(0);world.setDigits(run.entry);save();draw(0);prompt();
   });
-  function showCounts(count){
-    moves.hidden=count===0;
-    counts.replaceChildren();
-    for(let i=0;i<count;i++){
-      const item=document.createElement('li'),value=document.createElement('b');
-      value.textContent=puzzle.answer[i]+'개';
-      item.append(schoolQuestion.pickup[i]+'를 뺀 뒤 ',value);counts.append(item);
-    }
-  }
   function draw(count){
     const balls=ballRowAfter(count);
     chips.forEach((chip,i)=>{
@@ -386,29 +378,30 @@ function ballLockerPanel(){
     const n=run.picked;
     if(!n)status.textContent=puzzle.instructions;
     else if(animating)status.textContent=schoolQuestion.pickup[n-1]+' 공을 빼는 중이에요.';
-    else status.textContent=schoolQuestion.pickup[n-1]+' 공을 빼자 남은 공 '+puzzle.answer[n-1]+'개가 왼쪽으로 움직였어요.';
+    else status.textContent=schoolQuestion.pickup[n-1]+' 공을 뺐어요.';
     const complete=!animating&&n===schoolQuestion.pickup.length;
     feedback.classList.toggle('ball-next-step',complete);
-    feedback.textContent=complete?'네 번의 기록을 문 옆 번호판에 차례로 입력하세요.':'';
+    feedback.textContent=complete?'문 옆 번호판에 세 자리 비밀번호를 입력하세요.':'';
     replay.hidden=reset.hidden=!n;
     replay.disabled=reset.disabled=animating;
   }
   function animate(n){
     if(animating||!n||countdown.check())return;
     animating=true;lane.classList.remove('sliding');draw(n-1);prompt();
+    world.setBalls(n,true);
     const removed=chips[BALLS.indexOf(schoolQuestion.pickup[n-1])];removed.classList.add('leaving');
     setTimeout(()=>{
       if(!lane.isConnected)return;
       removed.classList.remove('leaving');lane.classList.add('sliding');draw(n);
-      setTimeout(()=>{if(!lane.isConnected)return;animating=false;draw(n);showCounts(n);prompt()},850);
-    },340);
+      setTimeout(()=>{if(!lane.isConnected)return;animating=false;draw(n);prompt()},BALL_SLIDE_MS);
+    },BALL_REMOVE_MS);
   }
   function pick(label){
     if(animating||countdown.check()||run.solved)return;
     if(label!==schoolQuestion.pickup[run.picked]){logPlay('wrong');feedback.textContent='회수표에서 다음에 뺄 공을 확인해 보세요.';return}
-    run.picked++;save();world.setBalls(run.picked,true);animate(run.picked);
+    run.picked++;save();animate(run.picked);
   }
-  draw(run.picked);showCounts(run.picked);prompt();
+  draw(run.picked);prompt();
 }
 
 function sportsPinPanel(){
@@ -429,7 +422,7 @@ function sportsPinPanel(){
       run.entry.push(key);
       if(run.entry.length===puzzle.answer.length&&!correct()){
         logPlay('wrong');run.entry=[];
-        feedback.textContent='비밀번호가 맞지 않아요. 네 자리를 다시 눌러 보세요.';
+        feedback.textContent='비밀번호가 맞지 않아요. 세 자리를 다시 눌러 보세요.';
       }
     }
     draw();changed();
@@ -586,7 +579,7 @@ async function loadRoomWorld(){
       if(!countdown||countdown.check())return;
       if(room.kind==='lobby'&&command==='step'){LobbyGame.visit(Number(id.slice(4)));return}
       if(id===(room.lock?.id??'lock'))inspectLock(command);
-      else if(id==='ballLine')ballLockerPanel();
+      else if(id==='ballLine')ballShelfPanel();
       else if(id==='doorGuide')modal(puzzle.doorTitle??(room.place+' 탈출'),deviceInstructions(),'door-question');
       else inspectClue(id,command);
     }
@@ -672,7 +665,7 @@ async function start(){
     if(event.target!==dialog||mandatoryDialog())return;
     const r=dialog.getBoundingClientRect();
     if(event.clientX>=r.left&&event.clientX<=r.right&&event.clientY>=r.top&&event.clientY<=r.bottom)return;
-    const command=['mixer','shelf','ball-locker'].includes(dialog.dataset.panel)&&world.commandAt?.(event.clientX,event.clientY);
+    const command=['mixer','shelf','ball-shelf'].includes(dialog.dataset.panel)&&world.commandAt?.(event.clientX,event.clientY);
     if(command){
       content.querySelector('[data-command="'+command+'"]')?.click();
       return;

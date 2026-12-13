@@ -17,12 +17,13 @@ function svgText(x,y,label,size=24,color='#34454d'){
 }
 
 function ballDiagram(order){
-  const stride=order.length===6?86:132;
+  const isSlip=order.length<BALLS.length;
+  const stride=isSlip?150:86;
   return '<rect x="32" y="111" width="536" height="134" rx="8" fill="#dfe6e3" stroke="#a6b3b0"/>'+
     order.map((ball,i)=>{
       const x=300+(i-(order.length-1)/2)*stride, color=BALL_COLORS[BALLS.indexOf(ball)];
       return '<circle cx="'+x+'" cy="176" r="32" fill="'+color+'" stroke="#44575c" stroke-width="2"/>'+
-        svgText(x,187,ball,32,'#fff')+(order.length===4&&i<3?svgText(x+stride/2,186,'→',28):'');
+        svgText(x,187,ball,32,'#fff')+(isSlip&&i<order.length-1?svgText(x+stride/2,186,'→',28):'');
     }).join('');
 }
 

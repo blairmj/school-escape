@@ -71,19 +71,20 @@ for(const kind of ['classroom','music','art','sports','computer','library','scie
   assert.ok(balls&&Math.hypot(balls.xyz[0]-device.xyz[0],balls.xyz[2]-device.xyz[2])>4,
     'the ball shelf is a separate place to observe the moves');
   assert.equal(banks.length,3);
+  assert.equal(room.layout.columns,7);
+  assert.deepEqual(Array.from(compartments,slot=>slot.id),['ballOrder']);
   const [entryX,,entryZ]=room.start;
   assert.equal(room.firstView[0],entryX,'start straight down the locker aisle');
   assert.ok(open(entryX,entryZ+1.2)&&open(entryX,entryZ-1.2),'both walking buttons have a full first step');
-  const [near,far]=compartments[0].trigger;
-  assert.ok(entryX>near&&entryX<far,'walking down the starting aisle passes the ball compartment');
-  assert.equal(new Set(compartments.map(slot=>slot.bank)).size,2);
-  for(const [i,slot] of compartments.entries()){
-   const {x,z}=room.clues[i].approach;
+  assert.ok(Math.abs(balls.approach.x-entryX)<.1&&balls.xyz[2]<1,'the open ball shelf faces the starting aisle');
+  for(const slot of compartments){
+   const {x,z}=room.clues.find(clue=>clue.id===slot.id).approach;
    const [left,right,front,back]=slot.trigger;
    assert.ok(x>left&&x<right&&z>front&&z<back,'walking up to the compartment crosses its trigger');
    assert.ok(room.start[2]>back,'the starting position cannot reveal a compartment');
    assert.ok(left>banks[slot.bank].x&&right<banks[slot.bank+1].x,'only the aisle facing this door opens it');
-   assert.ok(x>banks[slot.bank].x&&x<banks[slot.bank+1].x&&open(x,z),'find each clue in a different internal aisle');
+   assert.ok(x>banks[slot.bank].x&&x<banks[slot.bank+1].x&&open(x,z),'the pickup slip can be taken from its aisle');
+   assert.ok(Math.hypot(slot.position[0]-balls.xyz[0],slot.position[2]-balls.xyz[2])>2.5,'balls live on a separate shelf');
   }
  }
  if(kind==='computer'){
@@ -505,7 +506,6 @@ test('only the two feasible print schedules succeed and the ticket display prese
  assert.deepEqual(solutions.sort(),[['별','','달','별','','달'].join(','),['달','','별','달','','별'].join(',')].sort());
  assert.equal(new Set(ct.tickets.map(t=>t.class)).size,1);
  assert.equal(new Set(ct.tickets.map(t=>t.id)).size,2);
- assert.equal(vm.runInContext("SCHOOL_PUZZLES.sports.answer.join('')",layoutContext),'2331');
 });
 
 test('the covered shelf can hold the requested book in any slot and a midpoint search always fits the allowance',()=>{

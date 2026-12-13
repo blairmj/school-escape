@@ -1,21 +1,21 @@
-#inspect[data-panel=ball-locker]{
+#inspect[data-panel=ball-shelf]{
   background:#fbfaf5;
   color:#273c45;
   border-color:#aab5b2;
   border-radius:7px;
   box-shadow:0 10px 32px #27373548;
 }
-#inspect[data-panel=ball-locker]::backdrop{background:#202b3019}
-#inspect[data-panel=ball-locker] .panel-top{padding-bottom:5px}
-#inspect[data-panel=ball-locker] #dismiss:hover{background:#e8eeeb}
+#inspect[data-panel=ball-shelf]::backdrop{background:#202b3019}
+#inspect[data-panel=ball-shelf] .panel-top{padding-bottom:5px}
+#inspect[data-panel=ball-shelf] #dismiss:hover{background:#e8eeeb}
 .spot[data-object=ballLine]{touch-action:none}
 #spots [data-object=ballLine] span{display:none}
 .ball-task{margin:.3rem 0 .45rem;font-size:.9375rem;font-weight:650}
 .ball-order-slip{margin:.35rem 0 .6rem;padding:.35rem .65rem;background:#eef2ed;border-left:3px solid #47756b;color:#263f39}
 .ball-order-slip strong{margin-right:.4rem}
 .school-clue svg{max-height:max(6rem,calc(100dvh - 9.5rem))}
-.locker-ball{border-radius:50%}
-.locker-ball,.locker-ball:hover,.locker-ball:disabled{
+.shelf-ball{border-radius:50%}
+.shelf-ball,.shelf-ball:hover,.shelf-ball:disabled{
   display:grid;
   place-items:center;
   padding:0;
@@ -25,18 +25,12 @@
   font-size:1.0625rem;
   font-weight:750;
 }
-button.locker-ball:hover:enabled{box-shadow:0 0 0 2px #346456}
-button.locker-ball:active:enabled{filter:brightness(.92)}
-button.locker-ball:disabled{cursor:default}
+button.shelf-ball:hover:enabled{box-shadow:0 0 0 2px #346456}
+button.shelf-ball:active:enabled{filter:brightness(.92)}
+button.shelf-ball:disabled{cursor:default}
 .ball-feedback{margin:.5rem 0 0;color:#9a4032;font-size:.875rem;font-weight:650}
 .ball-feedback:empty{display:none}
 .ball-feedback.ball-next-step{color:#31594c}
-.ball-moves{margin:.65rem 0;color:#284843}
-.ball-moves>strong{display:block;margin-bottom:.25rem;font-size:.8rem}
-.ball-moves ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem;margin:0;padding:0;list-style:none}
-.ball-moves li{display:grid;justify-items:center;padding:.22rem 0;background:#edf1ec;border:1px solid #becac4;border-radius:4px;font-size:.77rem}
-.ball-moves li:last-child{border-color:#47756b;background:#e0eee7}
-.ball-moves b{font-size:1.1rem;font-variant-numeric:tabular-nums}
 #inspect[data-panel=sports-pin]{--panel-width:clamp(22rem,41vw,28rem)}
 .pin-device{
   width:min(100%,14rem);margin:.8rem auto;padding:.75rem;
@@ -61,9 +55,9 @@ button.locker-ball:disabled{cursor:default}
 .ball-slots,.ball-lane{width:100%;max-width:33rem;margin-inline:auto}
 .ball-slots{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;font-size:.8rem;font-weight:600;color:#52626a}
 .ball-lane{position:relative;height:clamp(3.5rem,12vw,4.5rem);margin-top:.2rem;border-bottom:4px solid #7c8988;background:repeating-linear-gradient(90deg,#ecf0eb 0 calc(16.6667% - 1px),#c7d2cb calc(16.6667% - 1px) 16.6667%);border-radius:4px}
-.ball-lane .locker-ball{position:absolute;top:50%;transform:translate(-50%,-50%);width:min(13%,3.25rem);min-height:0;line-height:1;aspect-ratio:1;font-size:clamp(1rem,4vw,1.5rem);transition:opacity .25s}
-.ball-lane.sliding .locker-ball{transition:left .8s ease-in-out}
-.ball-lane .locker-ball:disabled{opacity:1}.ball-lane .locker-ball.leaving{opacity:.22}
-#inspect[data-panel=ball-locker] .actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.4rem}
-#inspect[data-panel=ball-locker] .actions button{flex:0 1 auto;padding:.35rem .65rem}
-@media(prefers-reduced-motion:reduce){.ball-lane.sliding .locker-ball{transition:none}}
+.ball-lane .shelf-ball{position:absolute;top:50%;transform:translate(-50%,-50%);width:min(13%,3.25rem);min-height:0;line-height:1;aspect-ratio:1;font-size:clamp(1rem,4vw,1.5rem);transition:opacity .25s}
+.ball-lane.sliding .shelf-ball{transition:left var(--ball-slide-duration) ease-in-out}
+.ball-lane .shelf-ball:disabled{opacity:1}.ball-lane .shelf-ball.leaving{opacity:.22}
+#inspect[data-panel=ball-shelf] .actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.4rem}
+#inspect[data-panel=ball-shelf] .actions button{flex:0 1 auto;padding:.35rem .65rem}
+@media(prefers-reduced-motion:reduce){.ball-lane.sliding .shelf-ball{transition:none}}

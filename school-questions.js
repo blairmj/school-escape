@@ -43,6 +43,11 @@ const SchoolQuestions = (() => {
     {gaps:[[6,10],[11,15],[8,12]],arrows:[[12,16],[5,1]]},
     {gaps:[[6,7],[11,12],[14,15]],arrows:[[15,16],[2,1]]}
   ].map((layout,boardId)=>({...layout,boardId}));
+  // 기존 회수표의 앞 세 공을 사용한다. 맨 오른쪽 F가 첫 공이었던 표는
+  // 처음 두 공을 바꿔 비밀번호의 첫 자리가 0이 되지 않게 한다.
+  function lockerSlip([first,second,third]){
+    return first==='F'?[second,first,third]:[first,second,third];
+  }
   const sets=forms.map(([hour,minuteMark,columns,pickup,loan],id)=>{
     const error=(9+7*id)%16,correct=['1100','0110','0011','1001'];
     const lights=correct.map((_,row)=>Array.from({length:4},(_,col)=>{
@@ -56,7 +61,7 @@ const SchoolQuestions = (() => {
       .find(pairs=>pairs.every(([a,b])=>a*b!==hour*minuteMark)).map(([a,b])=>({a,b,value:a*b}));
     const top=id%3===2?'right':'left',lower=id%3===1?'right':'left';
     const album=hallway(photoForms[id*7%photoForms.length],randomFrom(id+1));
-    return {id,error,lights,clock,score,art,pickup:[...pickup],loan,top,lower,...album,...floorForms[id%floorForms.length]};
+    return {id,error,lights,clock,score,art,pickup:lockerSlip(pickup),loan,top,lower,...album,...floorForms[id%floorForms.length]};
   });
   function get(id){return Number.isInteger(id)&&sets[id]?sets[id]:sets[0]}
 
@@ -88,7 +93,8 @@ const SchoolQuestions = (() => {
     classroom:Array.from({length:16}, (_, error) => ({error})),
     music:clocks,
     art:[...paintings.values()],
-    sports:arrangements([...'ABCDEF'], 4).filter(balls => balls.join('') !== 'FEDC').map(pickup => ({pickup})),
+    // Preserve the variant indexes used by saved games and shared v1 links.
+    sports:arrangements([...'ABCDEF'], 4).filter(balls => balls.join('') !== 'FEDC').map(order => ({pickup:lockerSlip(order)})),
     library:Array.from({length:18}, (_, i) => ({loan:46 + i})),
     science:['left', 'right'].flatMap(top => ['left', 'right'].map(lower => ({top, lower}))),
     lobby:floorForms
