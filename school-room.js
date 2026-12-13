@@ -42,7 +42,7 @@ function restoreRun(saved,outdated){
   if(!saved)return;
   if(!outdated||puzzle.control==='shelf'||puzzle.control==='pin'){
     run.found=Array.isArray(saved.found)?saved.found.filter(id=>room.clues.some(clue=>clue.id===id)&&!(outdated&&id==='loanSlip')):[];
-    // 예전 저장본에서 봉투만 주웠던 학생도 단서함에서 바로 쪽지를 읽을 수 있다.
+    // 예전에 봉투를 주운 기록도 쪽지를 이미 펼쳐 본 것으로 이어 간다.
     const hadEnvelope=saved.envelopePicked===true||(Array.isArray(saved.found)&&saved.found.includes('resetOrder'));
     if(room.kind==='classroom'&&hadEnvelope&&!run.found.includes('powerNote')){
       run.found.push('powerNote');
@@ -202,7 +202,6 @@ function solve(revealMs=0){
 }
 function collectClue(id){
   if(!run.found.includes(id)){run.found.push(id);save();logPlay('clue',id)}
-  byId('bag').hidden=false;
 }
 
 function inspectClue(id,command){
@@ -240,16 +239,6 @@ function inspectClue(id,command){
     },true);
   }
 }
-function inventory(){
-  if(room.kind==='lobby'){LobbyGame.clues();return}
-  modal('찾은 단서','<div class="collected-clues" id="collectedClues"></div>');
-  for(const clue of room.clues.filter(clue=>run.found.includes(clue.id))){
-    action(byId('collectedClues'),clue.id==='powerNote'?'봉투 속 점검 쪽지':clue.name,()=>{
-      inspectClue(clue.id);
-    });
-  }
-}
-
 function deviceInstructions(text=puzzle.instructions){
   return text?'<p class="object-note" id="deviceInstructions">'+text+'</p>':'';
 }
@@ -446,7 +435,8 @@ async function start(){
     updated=true;
   }
   if(updated)writeSchoolBook(bookKey,progress);
-  byId('dismiss').onclick=close;byId('bag').onclick=inventory;byId('map').onclick=directory;
+  byId('dismiss').onclick=close;
+  byId('map').onclick=directory;
   // A touch released in the room can open this dialog before the browser sends its click.
   let pressStartedInDialog=false;
   document.addEventListener('pointerdown',event=>{
@@ -471,7 +461,7 @@ async function start(){
   window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
   try{
     await loadRoomWorld();
-    resetWorld();byId('bag').hidden=!run.found.length;
+    resetWorld();
     if(!beginTimer())return;
     if(room.kind==='lobby'&&!run.solved)LobbyGame.start();
     if(run.solved)showExit();

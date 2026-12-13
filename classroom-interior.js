@@ -212,7 +212,15 @@ const ClassroomInterior=(()=>{
       g.strokeStyle='#9dbab1';g.lineWidth=2;g.beginPath();g.arc(w/2,h*.61,12,0,Math.PI*2);g.stroke();
     });
     flat(packet,w,h,0,0,0,folds);
-    return packet;
+    const noteMap=InteriorArtwork.canvasMap(420,210,(g,width,height)=>{
+      g.fillStyle='#fffdf2';g.fillRect(0,0,width,height);
+      g.fillStyle='#384650';g.font='24px "Malgun Gothic", sans-serif';
+      CT.clues.powerNote.slice(1).forEach((line,i)=>g.fillText(line,22,75+i*62,width-44));
+    });
+    const note=flat(packet,w*.90,h*.87,.023,.003,.029,noteMap);
+    note.rotation.z=.08;
+    note.visible=false;
+    return opened=>{note.visible=opened};
   }
 
   async function build(scene,room){
@@ -235,7 +243,7 @@ const ClassroomInterior=(()=>{
     rounded(scene,4.54,.035,.126,-.89,1.154,.102,frame,.010);
     const shadow=groundShadow(scene);
     buildDesks(scene,artwork,shadow,silver);
-    const packet=deskEnvelope(scene);
+    const setEnvelopePicked=deskEnvelope(scene);
     readingCorner(scene,artwork,shadow,silver);
     const plaque=InteriorArtwork.canvasMap(460,115,(g,w,h)=>{
       g.fillStyle='#c6a483';g.fillRect(0,0,w,h);
@@ -247,8 +255,7 @@ const ClassroomInterior=(()=>{
     patchPlane(scene,1.07,.265,doorway.x,2.624,.032,plaque);
     const setDigits=recoveryPanel(scene,silver);
     document.getElementById('roomView').dataset.interior='classroom';
-    return {setDoor,setDigits,setEnvelopePicked(picked){packet.visible=!picked},
-      canInspect(id){return id!==envelope.id||packet.visible}};
+    return {setDoor,setDigits,setEnvelopePicked};
   }
   return {definition,build};
 })();

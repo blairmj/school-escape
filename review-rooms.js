@@ -142,13 +142,14 @@ function setupRoomNavigation(number) {
   jump.append(summary, links);
   location.append(jump);
   document.addEventListener('click', event => { if (!jump.contains(event.target)) jump.open = false; });
-  const paths={bag:'M12 5Q7 2 3 4V20Q7 18 12 21Q17 18 21 20V4Q17 2 12 5V21',map:'M3 5L9 3L15 5L21 3V19L15 21L9 19L3 21ZM9 3V19M15 5V21'};
-  for(const [id,path]of Object.entries(paths)){
-    const button=document.getElementById(id),label=button.textContent;
-    button.setAttribute('aria-label',label);button.title=label;button.classList.add('menu-icon');
-    button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="'+path+'"/></svg>';
-    const caption=document.createElement('span');caption.className='menu-caption';caption.textContent=label;
-    button.append(caption);
-  }
+  const map = document.getElementById('map');
+  const caption = document.createElement('span');
+  caption.className = 'menu-caption';
+  caption.textContent = map.textContent;
+  map.setAttribute('aria-label', caption.textContent);
+  map.title = caption.textContent;
+  map.classList.add('menu-icon');
+  map.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5L9 3L15 5L21 3V19L15 21L9 19L3 21ZM9 3V19M15 5V21"/></svg>';
+  map.append(caption);
   return jump;
 }

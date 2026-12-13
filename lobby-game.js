@@ -62,20 +62,21 @@ const LobbyGame=(()=>{
     }
     return true;
   }
-  function clues(atDoor=false,id=''){
-    const title=atDoor?puzzle.title:(LobbyFloor.signTitles[id]??'찾은 단서');
-    modal(title,atDoor?deviceInstructions():'','floor-sign');
-    if(!atDoor){
-      for(const sign of id?[id]:run.found){
-        const line=document.createElement('p');
-        line.textContent=sign==='oneWaySign'?room.circuit.arrows.map(([a,b])=>a+'번 → '+b+'번').join(' / ')+' 방향으로만 지날 수 있어요.':'정문 스위치는 6번이에요. 다른 번호를 모두 켠 뒤 마지막에 6번을 켜세요.';
-        content.append(line);
-      }
+  function panel(signId){
+    if(signId){
+      modal(LobbyFloor.signTitles[signId],'','floor-sign');
+      const line=document.createElement('p');
+      line.textContent=signId==='oneWaySign'
+        ?room.circuit.arrows.map(([a,b])=>a+'번 → '+b+'번').join(' / ')+' 방향으로만 지날 수 있어요.'
+        :'정문 스위치는 6번이에요. 다른 번호를 모두 켠 뒤 마지막에 6번을 켜세요.';
+      content.append(line);
+    }else{
+      modal(puzzle.title,deviceInstructions(),'floor-sign');
     }
     action(actions(),'스위치판 보기',goToFloor,true);
-    if(atDoor)appendRoomTextHint(content,countdown,puzzle.hint);
+    if(!signId)appendRoomTextHint(content,countdown,puzzle.hint);
   }
-  function inspectSign(id){collectClue(id);clues(false,id)}
+  function inspectSign(id){collectClue(id);panel(id)}
   function celebrate(){
     // 색종이는 장식이다. 설문 버튼을 가리지 않고, 동작 줄이기를 켜면 가장자리에 가만히 놓인다.
     const field=document.createElement('div');
@@ -143,5 +144,5 @@ const LobbyGame=(()=>{
       }else if(digit)visit(digit);
     });
   }
-  return {start,visit,miss,clues,inspectSign,panel:()=>clues(true),celebrate};
+  return {start,visit,miss,inspectSign,panel,celebrate};
 })();
