@@ -47,7 +47,7 @@
 
 ## 원하는 교실부터 테스트하기
 
-첫 화면에서 **교실 바로가기 → 음악실**을 누르면 그 자리에서 악보를 집고 시계를 살펴볼 수 있습니다. 퍼즐을 풀면 문이 열리고 미술실로 이어집니다. 바로가기로 시작한 테스트도 제한 시간은 전체 20분입니다. 플레이 도중 교실을 바꾸면 남은 시간이 이어집니다. 테스트 진행은 현재 탭에 저장됩니다.
+게임을 시작한 뒤 왼쪽 위의 **교실 바로가기 → 음악실**을 누르면 그 자리에서 악보를 집고 시계를 살펴볼 수 있습니다. 퍼즐을 풀면 문이 열리고 미술실로 이어집니다. 바로가기로 시작한 테스트도 제한 시간은 전체 20분입니다. 플레이 도중 교실을 바꾸면 남은 시간이 이어집니다. 테스트 진행은 현재 탭에 저장됩니다.
 
 [우리 반 교실](https://blairmj.github.io/school-escape/?test=1) · [음악실](https://blairmj.github.io/school-escape/music.html?test=1) · [미술실](https://blairmj.github.io/school-escape/art.html?test=1) · [락커룸](https://blairmj.github.io/school-escape/sports.html?test=1) · [도서실](https://blairmj.github.io/school-escape/library.html?test=1) · [과학실](https://blairmj.github.io/school-escape/science.html?test=1) · [학교 로비](https://blairmj.github.io/school-escape/lobby.html?test=1)
 

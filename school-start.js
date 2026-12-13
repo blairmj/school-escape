@@ -5,11 +5,11 @@ function seatEntry(){
   const form=document.createElement('form');
   form.className='seat-entry';
   form.innerHTML='<label for="seatNumber">출석번호</label>'+
-    '<input id="seatNumber" name="seat" type="text" inputmode="numeric" pattern="[0-9]{1,2}" required autocomplete="off" placeholder="예: 12" aria-describedby="seatNotice">'+
+    '<div class="seat-start-row"><input id="seatNumber" name="seat" type="text" inputmode="numeric" pattern="[0-9]{1,2}" required autocomplete="off" placeholder="예: 12" aria-describedby="seatNotice">'+
+    '<button type="submit" class="primary">게임 시작</button></div>'+
     '<p id="seatNotice">입력한 번호와 게임 기록은 선생님의 수업 기록에 저장돼요.</p>'+
     '<p id="seatError" role="alert" hidden></p>'+
-    '<div class="seat-actions"><button type="submit" class="primary">게임 시작</button>'+
-    '<button type="button" id="startSolo" aria-describedby="soloNotice">번호 입력 없이 플레이하기</button></div>'+
+    '<button type="button" id="startSolo" aria-describedby="soloNotice">번호 입력 없이 플레이하기</button>'+
     '<p id="soloNotice">번호 없이 플레이하면 진행 상황은 이 브라우저에만 저장돼요.</p>';
   form.noValidate=true;
   content.append(form);

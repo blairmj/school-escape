@@ -166,26 +166,91 @@ dialog p.floorplan-notice{
 #inspect[data-panel=map] .lesson-access a{display:inline-flex;align-items:center;min-height:2.5rem;text-underline-offset:.18em}
 
 #inspect:is([data-panel=welcome],[data-panel=game-guide]){
-  --panel-width:23.5rem;
-  --panel-padding:1.05rem;
-  top:auto;
-  bottom:max(1rem,var(--edge-bottom));
-  margin:0 auto;
-  border-radius:.65rem;
+  --panel-width:27rem;
+  --panel-padding:clamp(.9rem,3vw,1.45rem);
+  --guide-blue:#28428b;
+  --photo-inset:var(--panel-padding);
+  --photo-width:6.65rem;
+  border:1px solid #bcc6d8;border-radius:.85rem;
+  box-shadow:0 .75rem 2.8rem #101b3a48;color:#23304a;
 }
-#inspect:is([data-panel=welcome],[data-panel=game-guide])::backdrop{background:#1525282b}
+#inspect:is([data-panel=welcome],[data-panel=game-guide])::backdrop{background:#15244166}
 #inspect:is([data-panel=welcome],[data-panel=error]) #dismiss{display:none}
-#inspect #guideFirstMove{margin:.7rem 0}
-#inspect #guideTime{margin:.9rem 0 .3rem;padding-top:.65rem;border-top:1px solid #dee5e5;color:#425750}
-@media(min-width:800px) and (min-aspect-ratio:5/4){
-  #inspect[data-panel=game-guide]{
-    left:max(1.5rem,var(--edge-left));bottom:max(1.5rem,var(--edge-bottom));margin:0;
-  }
+#musicGame:has(#inspect[open]:is([data-panel=welcome],[data-panel=game-guide])) .room-head .review-jump{visibility:hidden}
+#inspect:is([data-panel=welcome],[data-panel=game-guide]) .panel-top{
+  position:relative;isolation:isolate;min-height:5.45rem;padding:.65rem var(--panel-padding) 1rem;
+  color:#fff;background-color:var(--guide-blue);
+  background-image:linear-gradient(90deg,#ffffff0d 1px,transparent 1px),linear-gradient(#ffffff0d 1px,transparent 1px);
+  background-size:1.05rem 1.05rem;
 }
-#inspect[data-panel=welcome]{--panel-width:25rem;inset:var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);margin:auto;border-top:5px solid #346389}
-#inspect[data-panel=welcome]::backdrop{background:#13233855}
-#inspect[data-panel=welcome] .primary{font-weight:700;padding-inline:1.6rem}
-#inspect[data-panel=welcome] .panel-top{flex-wrap:wrap;gap:.5rem}
-#inspect[data-panel=welcome] .review-jump[open]{flex-basis:100%}
-#inspect[data-panel=welcome] .review-jump nav{position:static;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;max-height:35dvh;margin-top:.3rem}
+/* The photo shows the actual door and pad the player will look for in the first room. */
+#inspect:is([data-panel=welcome],[data-panel=game-guide]) .panel-top::after{
+  content:"";position:absolute;z-index:-1;right:var(--photo-inset);top:50%;width:var(--photo-width);aspect-ratio:1.55;
+  transform:translateY(-50%) rotate(3deg);pointer-events:none;
+  background:#d5c6bd url("rooms/interiors/classroom-guide.webp") center/cover no-repeat;
+  border:.16rem solid #fff;border-radius:.15rem;box-shadow:0 .13rem .35rem #0e193455;
+}
+#inspect:is([data-panel=welcome],[data-panel=game-guide]) .panel-top::before{
+  content:"";position:absolute;right:calc(var(--photo-inset) + var(--photo-width) * .38);top:.3rem;
+  width:1.9rem;height:.51rem;transform:rotate(-6deg);background:#ffe28d;pointer-events:none;
+}
+#inspect:is([data-panel=welcome],[data-panel=game-guide]) #panelTitle{
+  position:relative;font-size:2rem;line-height:1.17;font-weight:800;letter-spacing:-.055em;
+}
+#inspect:is([data-panel=welcome],[data-panel=game-guide]) #panelTitle::after{
+  content:"";position:absolute;bottom:-.28em;left:.04em;width:1.25em;height:.1em;
+  transform:rotate(-3deg);border-radius:50%;background:#ffda70;
+}
+#inspect[data-panel=game-guide]{--photo-inset:3.2rem}
+#inspect[data-panel=game-guide] #dismiss{
+  position:absolute;top:.25rem;right:.25rem;color:white;border-radius:50%;
+}
+#inspect[data-panel=game-guide] #dismiss:hover{background:#ffffff20}
+#guideTime{
+  display:grid;grid-template-columns:1fr 1fr;align-items:center;
+  margin:0 calc(0px - var(--panel-padding)) .85rem;padding:.48rem var(--panel-padding);
+  background:#eef2ff;color:#283d80;border-bottom:1px solid #d9e0f1;
+}
+#guideTime div{display:flex;align-items:baseline;flex-wrap:wrap;gap:.08rem .45rem}
+#guideTime div+div{padding-left:.8rem;border-left:1px solid #bdc8e2}
+#guideTime dt{font-size:.83rem;font-weight:650}
+#guideTime dd{margin:0;font-size:1.05rem;font-weight:800;font-variant-numeric:tabular-nums}
+#guideStory{margin:0 0 .7rem;font-size:.98rem;line-height:1.48}
+#guideStory strong{display:block;margin-bottom:.12rem;font-size:1.1rem;color:#1c2943}
+#guideFirstMove{margin:0 0 .5rem;font-size:.96rem}
+#guideFirstMove strong{color:#203a76;background:linear-gradient(transparent 67%,#ffe290 67%)}
+#guideControls{display:flex;flex-wrap:wrap;gap:.32rem 1.2rem;color:#405375;font-size:.83rem;font-weight:600}
+#guideControls>span{display:inline-flex;align-items:center;gap:.14rem;white-space:nowrap}
+#guideControls kbd{
+  display:inline-grid;place-items:center;min-width:1.24rem;height:1.22rem;padding:0 .12rem;
+  border:1px solid #bdc8d9;border-bottom-width:2px;border-radius:.25rem;
+  background:#f6f8fc;color:#2c4064;font:700 .82rem/1 system-ui,sans-serif;
+}
+#guideControls kbd+kbd{margin-right:.22rem}
+#inspect p.guide-status{margin:.85rem 0 0;padding:.55rem .72rem;border-left:3px solid #cf9b42;background:#fff8e8;font-size:.9rem}
+#inspect:is([data-panel=welcome],[data-panel=game-guide]) .actions,
+#inspect .seat-entry{margin:1rem 0 0;padding-top:.8rem;border-top:1px solid #dce2ed}
+#inspect:is([data-panel=welcome],[data-panel=game-guide]) .actions{gap:.4rem}
+#inspect:is([data-panel=welcome],[data-panel=game-guide]) .actions button{max-width:none;border-radius:.48rem}
+#inspect:is([data-panel=welcome],[data-panel=game-guide]) button:focus-visible{outline:2px solid #1e3b7c;outline-offset:2px}
+#inspect[data-panel=game-guide] #dismiss:focus-visible{outline-color:#ffdc77;outline-offset:-3px}
+#inspect:is([data-panel=welcome],[data-panel=game-guide]) button.primary{
+  position:relative;max-width:none;min-height:2.65rem;padding:.45rem 1.55rem;border:1px solid #233d84;
+  border-radius:.48rem;background:var(--guide-blue);box-shadow:none;color:white;font-weight:750;
+}
+#inspect:is([data-panel=welcome],[data-panel=game-guide]) button.primary:enabled:hover{background:#1c3374}
+#inspect:is([data-panel=welcome],[data-panel=game-guide]) button.primary::after{
+  content:"";display:inline-block;width:.35em;height:.35em;margin-left:.6em;vertical-align:.15em;
+  border:solid currentColor;border-width:.12em .12em 0 0;transform:rotate(45deg);
+}
+#inspect:is([data-panel=welcome],[data-panel=game-guide]) button:disabled{opacity:.65;cursor:default}
+@media(max-width:430px){
+  #inspect:is([data-panel=welcome],[data-panel=game-guide]){--photo-width:5.5rem}
+  #inspect:is([data-panel=welcome],[data-panel=game-guide]) .panel-top{min-height:4.65rem}
+  #inspect:is([data-panel=welcome],[data-panel=game-guide]) #panelTitle{font-size:1.75rem}
+}
+@media(max-height:480px){
+  #inspect:is([data-panel=welcome],[data-panel=game-guide]){overflow-y:auto;overscroll-behavior:contain}
+  #inspect:is([data-panel=welcome],[data-panel=game-guide]) #panelBody{flex:none;overflow:visible}
+}
 .movement button:active{background:#c9dce9;color:#143951}

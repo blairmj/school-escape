@@ -105,7 +105,7 @@ function close(){
   }
   byId('roomView').focus({preventScroll:true});
 }
-function placeJumpInDialog(){
+function placeJumpInTimeout(){
   if(!reviewJump)return;
   reviewJump.open=false;
   panelTop.prepend(reviewJump);
@@ -276,16 +276,23 @@ function showGameGuide(onStart,offerResume=false,retryRoom=null,askSeat=false){
   const entering=!!onStart||askSeat;
   const running=!entering&&schoolEscapeTimer(book());
   const minutes=(running?SchoolRecords.attemptLimit(running):SCHOOL_ESCAPE_DURATION)/60_000;
-  const timeLead=askSeat||offerResume?'새 게임의 제한 시간은 총 ':'로비 정문을 열 때까지 주어진 시간은 총 ';
-  modal('학교 탈출',
-    '<p id="guideStory">하교 종이 울렸는데 문이 잠겼어요. 여섯 개의 방을 탈출하고 로비에서 문을 열고 나가요.</p>'+
-    '<p id="guideFirstMove">먼저 <strong>문 옆의 출입 패드</strong>를 눌러 문제를 보세요. 아래의 <strong>‹ ›</strong>로 방향을 돌리고 <strong>↑ ↓</strong>로 걸어요.</p>'+
-    '<p id="guideTime">'+timeLead+minutes+'분이에요.'+(entering&&!offerResume&&!retryRoom?' 플레이를 시작하면 시간이 흘러요.':'')+' 힌트 한 번에 '+HINT_COST_SECONDS+'초가 줄어요.</p>'+
-    (retryRoom?'<p>'+retryRoom.place+'에서 시간이 끝났어요. 다시 도전하면 그곳에서 시작해요.</p>':'')+
-    (offerResume?'<p>풀던 게임이 있어요. 남은 시간으로 이어서 풀거나 처음부터 다시 시작할 수 있어요.</p>':''),
-    entering?'welcome':'game-guide');
-  dialog.setAttribute('aria-describedby','guideStory guideFirstMove guideTime');
-  if(entering)placeJumpInDialog();
+  const timeLabel=offerResume?'새 게임 시간':entering?'게임 시작부터':'제한 시간';
+  modal('학교 탈출',`
+    <dl id="guideTime">
+      <div><dt>${timeLabel}</dt><dd>${minutes}분</dd></div>
+      <div><dt>힌트 한 번</dt><dd>−${HINT_COST_SECONDS}초</dd></div>
+    </dl>
+    <p id="guideStory"><strong>하교 종이 울렸는데 문이 잠겼어요.</strong> 여섯 개의 방을 탈출하고 로비에서 문을 열고 나가요.</p>
+    <p id="guideFirstMove">먼저 <strong>문 옆의 출입 패드</strong>를 눌러 문제를 보세요.</p>
+    <div id="guideControls">
+      <span class="sr-only">화면 아래 이동 버튼을 사용해요. </span>
+      <span><kbd aria-hidden="true">‹</kbd><kbd aria-hidden="true">›</kbd><span class="sr-only">왼쪽·오른쪽 버튼으로 </span>방향 돌리기</span>
+      <span><kbd aria-hidden="true">↑</kbd><kbd aria-hidden="true">↓</kbd><span class="sr-only">위·아래 버튼으로 </span>앞뒤로 걷기</span>
+    </div>
+    ${retryRoom?'<p class="guide-status">'+retryRoom.place+'에서 시간이 끝났어요. 다시 도전하면 그곳에서 시작해요.</p>':''}
+    ${offerResume?'<p class="guide-status">풀던 게임이 있어요. 남은 시간으로 이어서 풀거나 처음부터 다시 시작할 수 있어요.</p>':''}
+  `,entering?'welcome':'game-guide');
+  dialog.setAttribute('aria-describedby','guideStory guideFirstMove guideControls guideTime');
   if(askSeat){seatEntry();return}
   const buttons=actions();
   const startLabel=SchoolRecords.sharedKey?'같은 문제로 다시 시작':'새 문제로 시작';
@@ -332,7 +339,7 @@ function beginTimer(){
     world.leaveWorkbench?.();
     world.clearKeys();opening=false;roomHead.inert=true;
     byId('escape').hidden=true;
-    placeJumpInDialog();
+    placeJumpInTimeout();
     showSchoolTimeout(dialog,()=>location.replace(schoolRetryLink(attempt)),reason==='wrong'?'구슬이 도착한 순서가 관찰 일지와 달라 '+RAIL_MISS_SECONDS+'초가 줄었어요.':undefined);
     const progress=book();
     if(!progress.surveyTimeoutRoom&&schoolEscapeTimer(progress)?.startedAt===attempt){
