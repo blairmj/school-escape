@@ -6,7 +6,8 @@ const SportsComputerInteriors = (() => {
   const LOCKER = {width: .90, height: 1.65, front: 2.26, column: .51, columns: 6, base: .09, cap: .044};
   const LOCKER_LENGTH = LOCKER.column * LOCKER.columns;
   const TIER_HEIGHT = (LOCKER.height - LOCKER.base - LOCKER.cap) / 2;
-  const BALL_RACK = {x:-1.56,z:.43,width:2.12,depth:.63,height:1.45,topShelfY:1.043};
+  // 공을 꺼내는 면은 세 라커 줄의 끝을 향한다. 그 사이의 바닥이 선반 앞 통로다.
+  const BALL_RACK = {x:-1.56,z:depth-.48,width:2.12,depth:.63,height:1.45,topShelfY:1.043,rotationY:Math.PI};
   const BALL_RADIUS=.137, BALL_PITCH=.302;
   const MATS = {x: -5.96, z: 3.17, width: 1.05, depth: 1.93, height: .55};
   const BENCH = {x: 5.91, z: 6.30, width: .40, depth: 2.18, height: .49};
@@ -36,11 +37,11 @@ const SportsComputerInteriors = (() => {
       id,name,xyz:[x+.044,y,z],rotationY:Math.PI/2,
       surface:{width:LOCKER.column-.055,height:TIER_HEIGHT-.074},approach:{x:x+.97,z}
     }));
-    const rack=BALL_RACK, frontZ=rack.z+rack.depth/2+.02;
+    const rack=BALL_RACK, frontZ=rack.z-rack.depth/2-.02;
     const ballY=rack.topShelfY+.028+BALL_RADIUS;
-    clues.push({id:'ballLine',name:'공 선반',xyz:[rack.x,ballY,frontZ],
-      surface:{width:rack.width,height:.60},approach:{x:rack.x,z:frontZ+2.75},
-      inspectionView:{wide:[rack.x+.75,ballY,frontZ],compact:[rack.x,ballY-.40,frontZ]}});
+    clues.push({id:'ballLine',name:'공 선반',xyz:[rack.x,ballY,frontZ],rotationY:rack.rotationY,
+      surface:{width:rack.width,height:.60},approach:{x:rack.x,z:frontZ-2.55},
+      inspectionView:{wide:[rack.x-.75,ballY,frontZ],compact:[rack.x,ballY-.40,frontZ]}});
     const obstacles = banks.map(({x}, i) => [
       x - LOCKER.width/2 - .16,
       x + LOCKER.width/2 + (compartments.some(cell => cell.bank===i) ? .55 : .16),
@@ -90,7 +91,8 @@ const SportsComputerInteriors = (() => {
     const lock={center:[doorway.x-doorway.width/2-.52,1.28,.073],width:sports ? .36 : .64,height:sports ? .49 : .45};
     const targets=[{id:'lock',name:SCHOOL_PUZZLES[kind].title,xyz:lock.center,surface:lock,
       approach:{x:lock.center[0],z:.99}},...clues];
-    const startX = sports ? -1.54 : 0;
+    const startX = sports ? BALL_RACK.x : 0;
+    const facingZ = sports ? depth : 0;
     return {
       ...RECOVERY_ROOMS.find(item => item.kind === kind),
       interior:true, kind, wall:{width,height,z:0,back:depth}, depth, ceilingMinimum:height,
@@ -99,9 +101,9 @@ const SportsComputerInteriors = (() => {
       doorReveal:sports?{x:4.32,z:2.79}:{x:4.42,z:2.76},
       obstacles, occluders, clues,
       targets,
-      // 락커룸은 라커 사이 통로를 정면으로 보고 시작한다. 첫 자리에서도 뒤로 한 걸음 갈 수 있다.
-      start:[startX,1.55,depth-(sports?1.65:.32)], firstView:[sports?startX:0,1.27,0],
-      portraitView:[startX,1.31,0],
+      // 입구에서 라커 줄 사이로 공 선반이 보인다.
+      start:[startX,1.55,sports?1.65:depth-.32], firstView:[startX,1.27,facingZ],
+      portraitView:[startX,1.31,facingZ],
       stops:[...targets.map(target=>target.xyz),[width/2,1.42,depth/2],
         [0,1.42,depth],[-width/2,1.42,depth/2]]
     };
@@ -382,7 +384,9 @@ const SportsComputerInteriors = (() => {
     const wood=standard('#ab8960',.70);
     const rack=new School3D.Group();
     rack.userData.inspectId='ballLine';
-    rack.position.set(x,0,z);scene.add(rack);
+    rack.position.set(x,0,z);
+    rack.rotation.y=BALL_RACK.rotationY;
+    scene.add(rack);
     shadow(w+.43,d+.42,x,z,.005,.91);
     for(const dx of [-w/2+.033,w/2-.033]){
       for(const dz of [-d/2+.046,d/2-.046]){

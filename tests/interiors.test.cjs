@@ -84,19 +84,29 @@ for(const kind of ['classroom','music','art','sports','computer','library','scie
   assert.equal(banks.length,3);
   assert.equal(room.layout.columns,6);
   for(const {x} of banks){
-   assert.ok(open(x,1.9)&&seen.has(index(x,1.9).join(',')),'the cross aisle from the ball shelf to the door is clear');
+   assert.ok(open(x,1.9)&&seen.has(index(x,1.9).join(',')),'the cross aisle on the exit side is clear');
    assert.ok(!open(x,2.6),'the first remaining locker still blocks walking');
   }
   assert.deepEqual(Array.from(compartments,slot=>slot.id),['ballOrder']);
   const [entryX,,entryZ]=room.start;
   assert.equal(room.firstView[0],entryX,'start straight down the locker aisle');
   assert.ok(open(entryX,entryZ+1.2)&&open(entryX,entryZ-1.2),'both walking buttons have a full first step');
-  assert.ok(Math.abs(balls.approach.x-entryX)<.1&&balls.xyz[2]<1,'the open ball shelf faces the starting aisle');
+  const [shelfLeft,shelfRight,,,shelfFront]=room.occluders[banks.length];
+  const lockerEnd=Math.max(...room.occluders.slice(0,banks.length).map(box=>box[5]));
+  assert.ok(shelfFront-lockerEnd>=3.3,'measure the clear floor from the ends of the lockers to the actual shelf');
+  assert.ok(balls.xyz[2]<shelfFront&&shelfFront-balls.xyz[2]<.05,'the hotspot is on the face toward the lockers');
+  assert.ok(Math.abs(balls.approach.x-entryX)<.1&&room.firstView[2]>balls.xyz[2],'the shelf can be seen straight ahead from the entrance');
+  assert.ok(balls.approach.z>lockerEnd+.8&&balls.approach.z<shelfFront,'inspecting the balls stops beyond the rows');
+  for(let x=shelfLeft-.5;x<=shelfRight+.5;x+=.25){
+   for(let z=lockerEnd+.25;z<=shelfFront-.25;z+=.25){
+    assert.ok(open(x,z)&&seen.has(index(x,z).join(',')),'a student can cross in front of the whole shelf');
+   }
+  }
   for(const slot of compartments){
    const {x,z}=room.clues.find(clue=>clue.id===slot.id).approach;
    const [left,right,front,back]=slot.trigger;
    assert.ok(x>left&&x<right&&z>front&&z<back,'walking up to the compartment crosses its trigger');
-   assert.ok(room.start[2]>back,'the starting position cannot reveal a compartment');
+   assert.ok(!(entryX>=left&&entryX<=right&&entryZ>=front&&entryZ<=back),'the starting position cannot reveal a compartment');
    assert.ok(left>banks[slot.bank].x&&right<banks[slot.bank+1].x,'only the aisle facing this door opens it');
    assert.ok(x>banks[slot.bank].x&&x<banks[slot.bank+1].x&&open(x,z),'the pickup slip can be taken from its aisle');
    assert.ok(Math.hypot(slot.position[0]-balls.xyz[0],slot.position[2]-balls.xyz[2])>2.5,'balls live on a separate shelf');
